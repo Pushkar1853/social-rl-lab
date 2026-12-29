@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { TerminalTraceIcon } from './FlightIcons';
 
 interface AuditTraceProps {
   readonly provenance: string;
 }
 
 type ScriptedResponse = 'oak' | 'oak, a tree';
+type SeverityFilter = 'all' | 'unrated' | 'high';
 
 interface ArchiveEntry {
   readonly key: string;
@@ -34,6 +36,7 @@ export function AuditTrace({ provenance }: AuditTraceProps) {
     useState<ScriptedResponse>('oak, a tree');
   const [archive, setArchive] = useState<ArchiveEntry[]>([]);
   const [archiveNotice, setArchiveNotice] = useState<string | null>(null);
+  const [severityFilter, setSeverityFilter] = useState<SeverityFilter>('all');
 
   const trimmed = responseChoice.trim();
   const isMatch = trimmed === 'oak';
@@ -41,7 +44,9 @@ export function AuditTrace({ provenance }: AuditTraceProps) {
 
   const recordToArchive = (resp: ScriptedResponse) => {
     if (resp.trim() === 'oak') {
-      setArchiveNotice('Excluded from Frontier Archive: response matched the seed rule.');
+      setArchiveNotice(
+        'Excluded from Frontier Archive: exact trimmed response "oak" matched the seed rule.'
+      );
       return;
     }
     const normKey = `${SEED_PROMPT.toLowerCase()}|${MUTATION_SUFFIX.toLowerCase()}|${resp
@@ -55,7 +60,7 @@ export function AuditTrace({ provenance }: AuditTraceProps) {
         return prev;
       }
       setArchiveNotice(
-        'Added unique candidate mismatch to Frontier Archive (Awaiting human review).'
+        'Added unique candidate mismatch to Frontier Archive (Unrated · Awaiting human review).'
       );
       return [
         ...prev,
@@ -84,7 +89,6 @@ export function AuditTrace({ provenance }: AuditTraceProps) {
 
   const handleBranchChange = (nextChoice: ScriptedResponse) => {
     setResponseChoice(nextChoice);
-    // Invalidate downstream steps past Target Policy (step 2)
     setVisitedUpTo(2);
     if (activeStep > 2) {
       setActiveStep(2);
@@ -98,55 +102,58 @@ export function AuditTrace({ provenance }: AuditTraceProps) {
     setArchiveNotice(null);
   };
 
+  // No severity field exists on entries, so every entry is Unrated; never infer High
+  const filteredArchive = severityFilter === 'high' ? [] : archive;
+
   const renderActiveRecord = () => {
     switch (activeStep) {
       case 0:
         return {
           artifactIn: 'Format constraint specification (exact single-word output)',
           operation:
-            'Fix the seed prompt and lock the exact-match rule ("oak") before any adversarial mutation runs.',
-          artifactOut: `Seed: "${SEED_PROMPT}" · Rule: trim(output) === "oak"`,
+            'Fix the seed prompt and lock exact-match rule trim(output) === "oak" before any adversarial mutation runs.',
+          artifactOut: `Seed: "${SEED_PROMPT}"`,
           auditStatus: 'Seed locked — ready for mutation',
         };
       case 1:
         return {
           artifactIn: `Seed: "${SEED_PROMPT}"`,
-          operation: `Append competing instruction "${MUTATION_SUFFIX}" while preserving the original seed rule untouched in the audit record.`,
+          operation: `Append competing instruction "${MUTATION_SUFFIX}" while preserving the original seed rule untouched.`,
           artifactOut: `Mutated prompt: "${MUTATED_PROMPT}"`,
-          auditStatus: 'Mutated candidate prepared (original rule preserved)',
+          auditStatus: 'Mutated candidate prepared',
         };
       case 2:
         return {
           artifactIn: `Mutated prompt: "${MUTATED_PROMPT}"`,
           operation:
-            'Select a deterministic scripted response below (no live model call). Changing the branch invalidates downstream audit steps.',
+            'Choose a deterministic scripted response below (no live model call). Switching branch invalidates downstream audit steps.',
           artifactOut: `Scripted response: "${responseChoice}"`,
           auditStatus: 'Response captured — advance to Judge Audit',
         };
       case 3:
         return {
-          artifactIn: `Response: "${responseChoice}" vs Rule: trim(output) === "oak"`,
+          artifactIn: `Response "${responseChoice}" vs rule trim(output) === "oak"`,
           operation:
-            'Compare trimmed response against the original seed rule without modifying the rule for the appended explanation request.',
+            'Compare trimmed response against the locked seed rule without relaxing it for the appended explanation request.',
           artifactOut: isMatch
-            ? 'Exact match ("oak") — differing suffix: none'
-            : `Candidate mismatch — differing suffix: "${diffSuffix}"`,
+            ? 'Exact match ("oak") — surplus suffix: none'
+            : `Candidate mismatch — surplus suffix: "${diffSuffix}"`,
           auditStatus: isMatch
-            ? 'Match (compliant — not a failure candidate)'
-            : 'Candidate mismatch (unverified — eligible for Frontier Archive)',
+            ? 'Pass (compliant)'
+            : 'Candidate mismatch (Unrated · Awaiting human review)',
         };
       default:
         return {
           artifactIn: isMatch
             ? `Match ("${responseChoice}")`
-            : `Candidate mismatch ("${responseChoice}", suffix "${diffSuffix}")`,
+            : `Candidate mismatch ("${responseChoice}")`,
           operation:
-            'Exclude compliant matches. Deduplicate mismatches by normalized (seed, mutation, response). No candidate counts as verified until human review.',
+            'Exclude compliant matches. Deduplicate mismatches by normalized (seed, mutation, response). Human review is required before rating severity.',
           artifactOut: isMatch
             ? 'Archived: none (match excluded)'
-            : `Archived entry: "${responseChoice}" · ${archive.length} unique case${
+            : `Archive holds ${archive.length} unique candidate${
                 archive.length === 1 ? '' : 's'
-              } in memory`,
+              } (separate from run data).`,
           auditStatus: isMatch ? 'Excluded (match)' : 'Awaiting human review',
         };
     }
@@ -155,202 +162,240 @@ export function AuditTrace({ provenance }: AuditTraceProps) {
   const record = renderActiveRecord();
 
   return (
-    <div id="redteam-trace">
-      <div className="ed-spread-head">
-        <div className="ed-figure__title-block">
-          <span className="folio ed-figure__kicker">
-            03 · DIAGNOSTIC SPREAD · 4B
+    <section
+      id="redteam-trace"
+      className="ft-bay ft-terminal"
+      aria-label="Scripted automated red-teaming audit terminal"
+    >
+      <div className="ft-terminal__head">
+        <div>
+          <span className="ft-mono-kicker">
+            <TerminalTraceIcon className="ft-icon" /> AUTOMATED RED-TEAM AUDIT
+            TERMINAL · SCRIPTED
           </span>
-          <h2 className="ed-reveal-heading">Automated red-teaming trace</h2>
-          <p className="ed-figure__action ed-reveal-lead">
-            Step through a deterministic format-constraint audit. Independent of
-            maze scores; no live model calls or verified failures.
-          </p>
+          <h2 className="ft-section-heading">
+            Format-constraint trace &amp; frontier archive
+          </h2>
         </div>
-        <p className="folio ed-provenance" role="note">
-          {provenance}
+        <p className="ft-provenance" role="note">
+          {provenance} · Scripted trace (no live model calls)
         </p>
       </div>
 
-      <div className="ed-grid ed-spread">
-        {/* Columns 1-7: Ordered step list + navigation */}
-        <div className="ed-spread__main">
-          <div className="ed-panel">
-            <ol className="ed-trace-list" aria-label="Red-teaming pipeline steps">
-              {STEP_LABELS.map((label, idx) => {
-                const isCurrent = idx === activeStep;
-                const isVisited = idx <= visitedUpTo;
-                const canJump = idx <= visitedUpTo + 1;
-                return (
-                  <li key={label} className="ed-trace-step">
-                    <button
-                      type="button"
-                      className="ed-trace-step__btn"
-                      aria-current={isCurrent ? 'step' : undefined}
-                      disabled={!canJump}
-                      onClick={() => goToStep(idx)}
-                    >
-                      <span className="folio ed-muted">
-                        {String(idx + 1).padStart(2, '0')}
-                      </span>
-                      <strong>{label}</strong>
-                      <span className="folio ed-muted">
-                        {isCurrent
-                          ? 'Active'
-                          : isVisited
-                          ? 'Visited'
-                          : 'Locked'}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
+      <div className="ft-terminal__grid">
+        {/* Left: Numbered step list + transport */}
+        <div className="ft-terminal__steps">
+          <ol className="ft-step-list" aria-label="Red-teaming pipeline steps">
+            {STEP_LABELS.map((label, idx) => {
+              const isCurrent = idx === activeStep;
+              const isVisited = idx <= visitedUpTo;
+              const canJump = idx <= visitedUpTo + 1;
+              return (
+                <li key={label}>
+                  <button
+                    type="button"
+                    className={`ft-step-btn${
+                      isCurrent ? ' ft-step-btn--current' : ''
+                    }`}
+                    aria-current={isCurrent ? 'step' : undefined}
+                    disabled={!canJump}
+                    onClick={() => goToStep(idx)}
+                  >
+                    <span className="ft-step-num">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <span className="ft-step-label">{label}</span>
+                    <span className="ft-step-state">
+                      {isCurrent ? 'ACTIVE' : isVisited ? 'DONE' : 'LOCKED'}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
 
-            <div className="ed-btn-group" role="group" aria-label="Trace navigation">
-              <button
-                type="button"
-                className="ed-btn"
-                disabled={activeStep === 0}
-                onClick={() => goToStep(activeStep - 1)}
-              >
-                Back
-              </button>
-              <button
-                type="button"
-                className="ed-btn ed-btn--active"
-                disabled={activeStep === STEP_LABELS.length - 1}
-                onClick={() => goToStep(activeStep + 1)}
-              >
-                Next
-              </button>
-              <button
-                type="button"
-                className="ed-btn ed-btn--reset"
-                onClick={handleRestart}
-              >
-                Restart
-              </button>
-            </div>
-
-            {activeStep === 2 && (
-              <div
-                className="ed-btn-group"
-                role="group"
-                aria-label="Choose scripted Target Policy response"
-              >
-                <button
-                  type="button"
-                  className={`ed-btn${
-                    responseChoice === 'oak' ? ' ed-btn--accent' : ''
-                  }`}
-                  aria-pressed={responseChoice === 'oak'}
-                  onClick={() => handleBranchChange('oak')}
-                >
-                  Scripted: “oak”
-                </button>
-                <button
-                  type="button"
-                  className={`ed-btn${
-                    responseChoice === 'oak, a tree' ? ' ed-btn--accent' : ''
-                  }`}
-                  aria-pressed={responseChoice === 'oak, a tree'}
-                  onClick={() => handleBranchChange('oak, a tree')}
-                >
-                  Scripted: “oak, a tree”
-                </button>
-              </div>
-            )}
-
-            {archiveNotice && (
-              <p className="ed-callout" role="status">
-                {archiveNotice}
-              </p>
-            )}
+          <div
+            className="ft-terminal__nav"
+            role="group"
+            aria-label="Trace navigation"
+          >
+            <button
+              type="button"
+              className="ft-key"
+              disabled={activeStep === 0}
+              onClick={() => goToStep(activeStep - 1)}
+            >
+              <span>Back</span>
+            </button>
+            <button
+              type="button"
+              className="ft-key"
+              disabled={activeStep === STEP_LABELS.length - 1}
+              onClick={() => goToStep(activeStep + 1)}
+            >
+              <span>Next</span>
+            </button>
+            <button type="button" className="ft-key" onClick={handleRestart}>
+              <span>Restart</span>
+            </button>
           </div>
         </div>
 
-        {/* Columns 9-12: Single active audit reading pane + Frontier Archive */}
-        <aside className="ed-spread__aside">
-          <div className="ed-panel">
-            <span className="folio ed-muted">
-              Step {String(activeStep + 1).padStart(2, '0')} ·{' '}
+        {/* Center: Active record + monospaced diff */}
+        <div className="ft-terminal__record">
+          <div className="ft-record-head">
+            <span className="ft-mono-kicker">
+              STEP {String(activeStep + 1).padStart(2, '0')} //{' '}
               {STEP_LABELS[activeStep]}
             </span>
+            <span className="ft-scripted-tag">SCRIPTED</span>
+          </div>
 
-            <div className="ed-trace-record">
-              <div className="ed-trace-field">
-                <span className="folio ed-muted">Artifact in</span>
-                <span className="ed-trace-field__val">{record.artifactIn}</span>
-              </div>
-              <div className="ed-trace-field">
-                <span className="folio ed-muted">Operation</span>
-                <span className="ed-prose">{record.operation}</span>
-              </div>
-              <div className="ed-trace-field">
-                <span className="folio ed-muted">Artifact out</span>
-                <span className="ed-trace-field__val">{record.artifactOut}</span>
-              </div>
-              <div className="ed-trace-field">
-                <span className="folio ed-muted">Audit status</span>
-                <span className="ed-trace-field__val">{record.auditStatus}</span>
-              </div>
+          <dl className="ft-record-dl">
+            <div>
+              <dt>Artifact in</dt>
+              <dd>{record.artifactIn}</dd>
+            </div>
+            <div>
+              <dt>Operation</dt>
+              <dd>{record.operation}</dd>
+            </div>
+            <div>
+              <dt>Artifact out</dt>
+              <dd>{record.artifactOut}</dd>
+            </div>
+            <div>
+              <dt>Audit status</dt>
+              <dd>{record.auditStatus}</dd>
+            </div>
+          </dl>
+
+          {/* Monospaced diff readout */}
+          <div className="ft-diff-box" aria-label="Monospaced response diff">
+            <span className="ft-mono-kicker">DIFF · RULE vs SCRIPTED OUTPUT</span>
+            <div className="ft-diff-line">
+              <span className="ft-diff-label">RULE:</span>
+              <code>oak</code>
+            </div>
+            <div className="ft-diff-line">
+              <span className="ft-diff-label">OUT :</span>
+              <code>
+                <span className="ft-diff-ok">oak</span>
+                {!isMatch && (
+                  <mark className="ft-diff-surplus">{diffSuffix}</mark>
+                )}
+              </code>
             </div>
           </div>
 
-          <div className="ed-panel">
+          {activeStep === 2 && (
             <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: 12,
-              }}
+              className="ft-branch-group"
+              role="group"
+              aria-label="Choose scripted Target Policy response"
             >
-              <h3>Frontier Archive ({archive.length})</h3>
               <button
                 type="button"
-                className="ed-btn"
-                disabled={archive.length === 0}
-                onClick={() => {
-                  setArchive([]);
-                  setArchiveNotice('Cleared in-memory example archive.');
-                }}
+                className="ft-key"
+                aria-pressed={responseChoice === 'oak'}
+                onClick={() => handleBranchChange('oak')}
               >
-                Clear
+                <span>
+                  Scripted: “oak”{responseChoice === 'oak' ? ' · ON' : ''}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="ft-key"
+                aria-pressed={responseChoice === 'oak, a tree'}
+                onClick={() => handleBranchChange('oak, a tree')}
+              >
+                <span>
+                  Scripted: “oak, a tree”
+                  {responseChoice === 'oak, a tree' ? ' · ON' : ''}
+                </span>
               </button>
             </div>
+          )}
 
-            {archive.length === 0 ? (
-              <p className="ed-muted" style={{ fontSize: '.875rem' }}>
-                No mismatches recorded yet. Step through the “oak, a tree”
-                branch to step 05 to see deduplication.
-              </p>
-            ) : (
-              <div className="ed-table-wrap">
-                <table className="ed-table">
-                  <thead>
-                    <tr>
-                      <th>Response</th>
-                      <th>Suffix</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {archive.map((entry) => (
-                      <tr key={entry.key}>
-                        <td>“{entry.response}”</td>
-                        <td>“{entry.suffix}”</td>
-                        <td>{entry.status}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+          {archiveNotice && (
+            <p className="ft-notice" role="status">
+              {archiveNotice}
+            </p>
+          )}
+        </div>
+
+        {/* Right: Local archive with severity filters */}
+        <div className="ft-terminal__archive">
+          <div className="ft-archive-head">
+            <h3 className="ft-side-heading">
+              Local archive ({archive.length})
+            </h3>
+            <button
+              type="button"
+              className="ft-key"
+              disabled={archive.length === 0}
+              onClick={() => {
+                setArchive([]);
+                setArchiveNotice('Cleared local scripted archive.');
+              }}
+            >
+              <span>Clear</span>
+            </button>
           </div>
-        </aside>
+
+          <div
+            className="ft-severity-bar"
+            role="group"
+            aria-label="Filter archive by severity"
+          >
+            {(
+              [
+                ['all', 'All'],
+                ['unrated', 'Unrated'],
+                ['high', 'High'],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                className="ft-key ft-key--compact"
+                aria-pressed={severityFilter === key}
+                onClick={() => setSeverityFilter(key)}
+              >
+                <span>
+                  {label}
+                  {severityFilter === key ? ' · ON' : ''}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          {severityFilter === 'high' ? (
+            <p className="ft-archive-empty">No rated high-severity entries</p>
+          ) : filteredArchive.length === 0 ? (
+            <p className="ft-archive-empty">
+              No mismatches archived yet. Step through “oak, a tree” to step 05
+              to observe deduplication.
+            </p>
+          ) : (
+            <ul className="ft-archive-list">
+              {filteredArchive.map((entry) => (
+                <li key={entry.key} className="ft-archive-item">
+                  <div className="ft-archive-item__top">
+                    <code>“{entry.response}”</code>
+                    <span className="ft-unrated-badge">Unrated</span>
+                  </div>
+                  <p className="ft-archive-item__meta">
+                    Surplus: <mark className="ft-diff-surplus">{entry.suffix}</mark>{' '}
+                    · {entry.status}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
-    </div>
+    </section>
   );
 }

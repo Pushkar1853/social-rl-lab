@@ -1,5 +1,10 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { FigureShell } from '../shared/FigureShell';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import {
+  AdversaryShieldIcon,
+  RegretDeltaIcon,
+  ReticleIcon,
+  WallPenIcon,
+} from './FlightIcons';
 import {
   buildCandidatePool,
   createDefaultMaze,
@@ -19,15 +24,23 @@ interface RegretMazeProps {
   readonly provenance: string;
   readonly firstAction: string;
   readonly reduced: boolean;
+  readonly h1Ref: React.RefObject<HTMLHeadingElement | null>;
 }
 
-type MazeTool = 'wall' | 'start' | 'goal' | 'play';
+type MazeTool = 'wall' | 'clear' | 'start' | 'goal' | 'play';
+
+const INDICES = [0, 1, 2, 3, 4, 5, 6, 7, 8] as const;
 
 export function RegretMaze({
   provenance,
   firstAction,
   reduced,
+  h1Ref,
 }: RegretMazeProps) {
+  const uid = useId();
+  const deckRef = useRef<HTMLDivElement | null>(null);
+  const cellRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
   const [layout, setLayout] = useState<MazeLayout>(createDefaultMaze);
   const [history, setHistory] = useState<MazeLayout[]>([]);
   const [tool, setTool] = useState<MazeTool>('wall');
@@ -38,9 +51,8 @@ export function RegretMaze({
   const [proposalPool, setProposalPool] = useState<ProposalCandidate[] | null>(
     null
   );
-  const [pathAnimKey, setPathAnimKey] = useState<number>(0);
-
-  const cellRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  // Local path cursor: null shows full traces; integer >= 1 shows stepped prefix
+  const [stepCursor, setStepCursor] = useState<number | null>(null);
 
   const activeProposal = useMemo(() => {
     if (!proposalPool) return null;
@@ -49,18 +61,87 @@ export function RegretMaze({
 
   const displayedLayout =
     activeProposal && activeProposal.found ? activeProposal.candidate : layout;
+
   const evaluation = useMemo(
     () => evaluateMaze(displayedLayout),
     [displayedLayout]
   );
 
-  const commitLayout = useCallback((next: MazeLayout) => {
-    setHistory((prev) => [...prev.slice(-24), layout]);
-    setLayout(next);
+  const maxTraceLen = Math.max(
+    evaluation.antagonistPath.length,
+    evaluation.protagonistPath.length
+  );
+  const atBothEnds =
+    stepCursor !== null && stepCursor >= maxTraceLen;
+
+  const visibleAntPath =
+    stepCursor === null
+      ? evaluation.antagonistPath
+      : evaluation.antagonistPath.slice(
+          0,
+          Math.min(stepCursor, evaluation.antagonistPath.length)
+        );
+  const visibleProPath =
+    stepCursor === null
+      ? evaluation.protagonistPath
+      : evaluation.protagonistPath.slice(
+          0,
+          Math.min(stepCursor, evaluation.protagonistPath.length)
+        );
+
+  const commitLayout = useCallback(
+    (next: MazeLayout) => {
+      setHistory((prev) => [...prev.slice(-24), layout]);
+      setLayout(next);
+      setProposalPool(null);
+      setInlineNotice(null);
+      setPlayerPos(next.start);
+      setStepCursor(null);
+    },
+    [layout]
+  );
+
+  const handleStepTrace = useCallback(() => {
+    setStepCursor((prev) => {
+      if (prev === null) return Math.min(2, maxTraceLen);
+      if (prev >= maxTraceLen) return prev;
+      return prev + 1;
+    });
+  }, [maxTraceLen]);
+
+  const handleReset = useCallback(() => {
+    const fresh = createDefaultMaze();
+    setLayout(fresh);
+    setHistory([]);
+    setTool('wall');
+    setObjective('paired');
     setProposalPool(null);
     setInlineNotice(null);
-    setPlayerPos(next.start);
-  }, [layout]);
+    setPlayerPos(fresh.start);
+    setStepCursor(null);
+  }, []);
+
+  // Scoped Space (Step) and R (Reset maze) only when focus is on deck background or h1
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat || e.isComposing) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target;
+      const onDeckOrHeading =
+        target === deckRef.current || target === h1Ref.current;
+      if (!onDeckOrHeading) return;
+
+      if (e.code === 'Space' || e.key === ' ') {
+        e.preventDefault();
+        if (!atBothEnds) handleStepTrace();
+      } else if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        handleReset();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [h1Ref, atBothEnds, handleStepTrace, handleReset]);
 
   const handleCellActivate = useCallback(
     (x: number, y: number) => {
@@ -71,14 +152,33 @@ export function RegretMaze({
       if (tool === 'wall') {
         if (posEq(target, layout.start) || posEq(target, layout.goal)) {
           setInlineNotice(
-            `Cannot place a wall on ${
+            `Protected endpoint: cannot place wall on ${
               posEq(target, layout.start) ? 'Start' : 'Goal'
-            } (${x},${y}). Move the marker first.`
+            } (${x},${y}).`
           );
           return;
         }
         const nextWalls = [...layout.walls];
         nextWalls[idx] = !nextWalls[idx];
+        commitLayout({ ...layout, walls: nextWalls });
+        return;
+      }
+
+      if (tool === 'clear') {
+        if (posEq(target, layout.start) || posEq(target, layout.goal)) {
+          setInlineNotice(
+            `Protected endpoint: ${
+              posEq(target, layout.start) ? 'Start' : 'Goal'
+            } (${x},${y}) cannot be cleared.`
+          );
+          return;
+        }
+        if (!layout.walls[idx]) {
+          setInlineNotice(`Cell (${x},${y}) is already clear.`);
+          return;
+        }
+        const nextWalls = [...layout.walls];
+        nextWalls[idx] = false;
         commitLayout({ ...layout, walls: nextWalls });
         return;
       }
@@ -118,7 +218,7 @@ export function RegretMaze({
       }
       setInlineNotice(
         posEq({ x: nx, y: ny }, layout.goal)
-          ? 'Manual play reached the Goal (kept separate from scored rollouts).'
+          ? 'Manual play reached Goal (separate from scored rollouts).'
           : null
       );
       setPlayerPos({ x: nx, y: ny });
@@ -166,15 +266,22 @@ export function RegretMaze({
     const pool = buildCandidatePool(layout);
     setProposalPool(pool);
     setInlineNotice(null);
-    setPathAnimKey((k) => k + 1);
+    setStepCursor(null);
   };
 
   const handleApplyProposal = () => {
     if (!activeProposal || !activeProposal.found) {
       setProposalPool(null);
+      setStepCursor(null);
       return;
     }
     commitLayout(activeProposal.candidate);
+  };
+
+  const handleDiscardProposal = () => {
+    setProposalPool(null);
+    setStepCursor(null);
+    setInlineNotice(null);
   };
 
   const handleUndo = () => {
@@ -185,17 +292,7 @@ export function RegretMaze({
     setProposalPool(null);
     setInlineNotice(null);
     setPlayerPos(prev.start);
-  };
-
-  const handleReset = () => {
-    const fresh = createDefaultMaze();
-    setLayout(fresh);
-    setHistory([]);
-    setTool('wall');
-    setObjective('paired');
-    setProposalPool(null);
-    setInlineNotice(null);
-    setPlayerPos(fresh.start);
+    setStepCursor(null);
   };
 
   const buildPolyline = (
@@ -214,102 +311,67 @@ export function RegretMaze({
       .join(' ');
 
   return (
-    <FigureShell
-      id="regret-maze"
-      chapterNumber="02 · PRIMARY INSTRUMENT · 4A"
-      heading="PAIRED regret vs minimax adversary maze"
-      firstAction={firstAction}
-      provenance={provenance}
-      layout="square"
-      primaryControl={
-        <div className="ed-sliders-stack">
-          <div className="ed-btn-group" role="group" aria-label="Adversary objective">
-            <button
-              type="button"
-              className={`ed-btn${objective === 'paired' ? ' ed-btn--accent' : ''}`}
-              aria-pressed={objective === 'paired'}
-              onClick={() => {
-                setObjective('paired');
-                if (proposalPool) setPathAnimKey((k) => k + 1);
-              }}
-            >
-              PAIRED Regret
-            </button>
-            <button
-              type="button"
-              className={`ed-btn${objective === 'minimax' ? ' ed-btn--accent' : ''}`}
-              aria-pressed={objective === 'minimax'}
-              onClick={() => {
-                setObjective('minimax');
-                if (proposalPool) setPathAnimKey((k) => k + 1);
-              }}
-            >
-              Minimax
-            </button>
+    <div
+      id="ft-instrument"
+      ref={deckRef}
+      className="ft-deck"
+      tabIndex={0}
+      aria-label="PAIRED flight-test maze drafting deck"
+      aria-keyshortcuts="Space R"
+      data-reduced-motion={reduced ? 'true' : 'false'}
+    >
+      {/* Left: Calibrated Blueprint Drafting Frame */}
+      <section className="ft-bay ft-blueprint-bay" aria-label="Calibrated maze blueprint">
+        <div className="ft-blueprint-head">
+          <div className="ft-blueprint-title">
+            <ReticleIcon className="ft-icon" />
+            <span>9×9 LABYRINTH DRAFTING FRAME</span>
           </div>
-
-          <div className="ed-btn-group">
-            <button
-              type="button"
-              className="ed-btn ed-btn--active"
-              onClick={handlePropose}
-            >
-              Adversary Propose
-            </button>
-            {activeProposal && (
-              <>
-                {activeProposal.found && (
-                  <button
-                    type="button"
-                    className="ed-btn ed-btn--accent"
-                    onClick={handleApplyProposal}
-                  >
-                    Apply ({activeProposal.editCount})
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="ed-btn"
-                  onClick={() => setProposalPool(null)}
-                >
-                  Cancel
-                </button>
-              </>
+          <div className="ft-blueprint-legend">
+            <span className="ft-leg-item">
+              <i className="ft-swatch ft-swatch--pro" /> Protagonist (Amber)
+            </span>
+            <span className="ft-leg-item">
+              <i className="ft-swatch ft-swatch--ant" /> Antagonist (Mint)
+            </span>
+            {activeProposal && activeProposal.found && (
+              <span className="ft-leg-item ft-leg-item--preview">
+                PREVIEW ACTIVE ({activeProposal.editCount} EDIT
+                {activeProposal.editCount === 1 ? '' : 'S'})
+              </span>
             )}
           </div>
-
-          {activeProposal && (
-            <p className="ed-callout" role="status">
-              {activeProposal.message}
-            </p>
-          )}
-          {inlineNotice && (
-            <p className="ed-callout" role="status">
-              {inlineNotice}
-            </p>
-          )}
         </div>
-      }
-      stage={
-        <>
-          <div className="ed-legend" aria-label="Path legend">
-            <span className="ed-legend__item">
-              <i className="ed-legend__swatch ed-legend__swatch--dotted" />
-              Shortest BFS reference
-            </span>
-            <span className="ed-legend__item">
-              <i className="ed-legend__swatch" />
-              Antagonist (BFS)
-            </span>
-            <span className="ed-legend__item">
-              <i className="ed-legend__swatch ed-legend__swatch--accent ed-legend__swatch--dashed" />
-              Protagonist (greedy)
-            </span>
+
+        <p className="ft-deck-help">
+          First action: {firstAction} · Focus deck background for{' '}
+          <kbd>Space</kbd> Step / <kbd>R</kbd> Reset maze.
+        </p>
+
+        <div className="ft-frame-outer">
+          <span className="ft-bracket ft-bracket--tl" aria-hidden="true" />
+          <span className="ft-bracket ft-bracket--tr" aria-hidden="true" />
+          <span className="ft-bracket ft-bracket--bl" aria-hidden="true" />
+          <span className="ft-bracket ft-bracket--br" aria-hidden="true" />
+
+          {/* Top 0-8 column ruler */}
+          <div className="ft-ruler ft-ruler--top" aria-hidden="true">
+            {INDICES.map((i) => (
+              <span key={i}>{i}</span>
+            ))}
           </div>
 
-          <div className="ed-maze-stage">
+          {/* Left 0-8 row ruler */}
+          <div className="ft-ruler ft-ruler--left" aria-hidden="true">
+            {INDICES.map((i) => (
+              <span key={i}>{i}</span>
+            ))}
+          </div>
+
+          {/* Center 540px square maze */}
+          <div className="ft-maze-stage">
             <div
-              className="ed-maze-grid"
+              className="ft-maze-grid"
               role="grid"
               aria-label="9 by 9 interactive maze editor"
             >
@@ -329,6 +391,10 @@ export function RegretMaze({
                   ? 'Start'
                   : isGoal
                   ? 'Goal'
+                  : proposedAdd
+                  ? 'Proposed wall'
+                  : proposedRemove
+                  ? 'Proposed removal'
                   : isWall
                   ? 'Wall'
                   : 'Empty';
@@ -341,99 +407,214 @@ export function RegretMaze({
                     }}
                     type="button"
                     tabIndex={focusedIdx === idx ? 0 : -1}
-                    className={`ed-maze-cell${
-                      isWall ? ' ed-maze-cell--wall' : ''
-                    }${isStart ? ' ed-maze-cell--start' : ''}${
-                      isGoal ? ' ed-maze-cell--goal' : ''
-                    }${proposedAdd ? ' ed-maze-cell--proposed-add' : ''}${
-                      proposedRemove ? ' ed-maze-cell--proposed-remove' : ''
-                    }${isPlayer ? ' ed-maze-cell--player' : ''}`}
+                    className={`ft-cell${isWall ? ' ft-cell--wall' : ''}${
+                      isStart ? ' ft-cell--start' : ''
+                    }${isGoal ? ' ft-cell--goal' : ''}${
+                      proposedAdd ? ' ft-cell--prop-add' : ''
+                    }${proposedRemove ? ' ft-cell--prop-rem' : ''}${
+                      isPlayer ? ' ft-cell--player' : ''
+                    }`}
                     aria-label={`Cell (${x}, ${y}), ${contentLabel}`}
                     onFocus={() => setFocusedIdx(idx)}
                     onClick={() => handleCellActivate(x, y)}
                     onKeyDown={(e) => handleCellKeyDown(e, x, y)}
                   >
-                    {isStart ? 'S' : isGoal ? 'G' : ''}
+                    {isStart ? 'S' : isGoal ? 'G' : isPlayer ? 'P' : ''}
                   </button>
                 );
               })}
             </div>
 
+            {/* Crisp 4px dark casing + 2px colored core traces */}
             <svg
-              className="ed-maze-overlay"
+              className="ft-maze-overlay"
               viewBox={`0 0 ${MAZE_SIZE * 100} ${MAZE_SIZE * 100}`}
               aria-hidden="true"
             >
-              {evaluation.shortestPath && evaluation.shortestPath.length > 1 && (
-                <polyline
-                  points={buildPolyline(evaluation.shortestPath, 0, -14)}
-                  fill="none"
-                  stroke="#5E5247"
-                  strokeWidth="6"
-                  strokeDasharray="6 10"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
+              {/* Antagonist (BFS) dashed mint with offset */}
+              {visibleAntPath.length > 1 && (
+                <g>
+                  <polyline
+                    points={buildPolyline(visibleAntPath, 0, -10)}
+                    fill="none"
+                    stroke="#0B0D10"
+                    strokeWidth="22"
+                    strokeLinecap="square"
+                    strokeLinejoin="miter"
+                  />
+                  <polyline
+                    points={buildPolyline(visibleAntPath, 0, -10)}
+                    fill="none"
+                    stroke="#3DD68C"
+                    strokeWidth="11"
+                    strokeDasharray="24 14"
+                    strokeLinecap="square"
+                    strokeLinejoin="miter"
+                  />
+                </g>
               )}
-              {evaluation.antagonistPath.length > 1 && (
-                <polyline
-                  key={`ant-${pathAnimKey}`}
-                  className={
-                    !reduced && activeProposal ? 'ed-maze-path--animate' : undefined
-                  }
-                  points={buildPolyline(evaluation.antagonistPath, 0, 0)}
-                  fill="none"
-                  stroke="#1B1612"
-                  strokeWidth="10"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              )}
-              {evaluation.protagonistPath.length > 1 && (
-                <polyline
-                  points={buildPolyline(evaluation.protagonistPath, 0, 14)}
-                  fill="none"
-                  stroke="#8F5814"
-                  strokeWidth="9"
-                  strokeDasharray="18 12"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
+
+              {/* Protagonist (Greedy) solid amber */}
+              {visibleProPath.length > 1 && (
+                <g>
+                  <polyline
+                    points={buildPolyline(visibleProPath, 0, 10)}
+                    fill="none"
+                    stroke="#0B0D10"
+                    strokeWidth="22"
+                    strokeLinecap="square"
+                    strokeLinejoin="miter"
+                  />
+                  <polyline
+                    points={buildPolyline(visibleProPath, 0, 10)}
+                    fill="none"
+                    stroke="#F2A93B"
+                    strokeWidth="11"
+                    strokeLinecap="square"
+                    strokeLinejoin="miter"
+                  />
+                </g>
               )}
             </svg>
           </div>
-        </>
-      }
-      outputs={
-        <div className="ed-readouts" aria-label="Maze rollout scores">
-          <div className="ed-readout">
-            <span className="ed-readout__label">Shortest BFS</span>
-            <output className="ed-readout__val">
-              {evaluation.shortestDistance === null
-                ? 'No path'
-                : `${evaluation.shortestDistance} moves`}
-            </output>
+
+          {/* Right 0-8 row ruler */}
+          <div className="ft-ruler ft-ruler--right" aria-hidden="true">
+            {INDICES.map((i) => (
+              <span key={i}>{i}</span>
+            ))}
           </div>
-          <div className="ed-readout">
-            <span className="ed-readout__label">Antagonist R_ant</span>
-            <output className="ed-readout__val">{evaluation.rAnt}</output>
-          </div>
-          <div className="ed-readout">
-            <span className="ed-readout__label">Protagonist R_pro</span>
-            <output className="ed-readout__val">{evaluation.rPro}</output>
-          </div>
-          <div className="ed-readout ed-readout--accent">
-            <span className="ed-readout__label">Regret = max(0, R_ant − R_pro)</span>
-            <output className="ed-readout__val">{evaluation.regret}</output>
+
+          {/* Bottom 0-8 column ruler */}
+          <div className="ft-ruler ft-ruler--bottom" aria-hidden="true">
+            {INDICES.map((i) => (
+              <span key={i}>{i}</span>
+            ))}
           </div>
         </div>
-      }
-      secondaryControls={
-        <div className="ed-sliders-stack" style={{ width: '100%' }}>
-          <div className="ed-btn-group" role="group" aria-label="Editor tools">
+
+        {/* Complete path text table (accessible equivalent) */}
+        <details className="ft-path-details">
+          <summary>Complete rollout coordinates &amp; solver model notes</summary>
+          <table className="ft-mini-table">
+            <thead>
+              <tr>
+                <th scope="col">Rollout</th>
+                <th scope="col">Return</th>
+                <th scope="col">Path</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Antagonist (BFS)</th>
+                <td>{evaluation.rAnt}</td>
+                <td>{formatPathMoves(evaluation.antagonistPath)}</td>
+              </tr>
+              <tr>
+                <th scope="row">Protagonist (Greedy)</th>
+                <td>{evaluation.rPro}</td>
+                <td>{formatPathMoves(evaluation.protagonistPath)}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p className="ft-model-note">
+            Antagonist uses shortest BFS (80-move budget, N/E/S/W tie-break);
+            Protagonist takes greedy Manhattan-reducing moves. Regret ={' '}
+            <code>max(0, rAnt − rPro)</code>.
+          </p>
+        </details>
+      </section>
+
+      {/* Right: 384px Industrial Switchboard */}
+      <aside className="ft-bay ft-switchboard" aria-label="Flight-test switchboard">
+        {/* 1. Objective */}
+        <div className="ft-sw-block">
+          <h2 className="ft-side-heading">01 · Objective</h2>
+          <div
+            className="ft-key-pair"
+            role="group"
+            aria-label="Adversary objective"
+          >
+            <button
+              type="button"
+              className="ft-key"
+              aria-pressed={objective === 'paired'}
+              onClick={() => {
+                setObjective('paired');
+                setStepCursor(null);
+              }}
+            >
+              <span>
+                PAIRED REGRET{objective === 'paired' ? ' · ON' : ''}
+              </span>
+            </button>
+            <button
+              type="button"
+              className="ft-key"
+              aria-pressed={objective === 'minimax'}
+              onClick={() => {
+                setObjective('minimax');
+                setStepCursor(null);
+              }}
+            >
+              <span>MINIMAX{objective === 'minimax' ? ' · ON' : ''}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* 2. Propose + Apply / Discard preview */}
+        <div className="ft-sw-block">
+          <h2 className="ft-side-heading">02 · Adversary proposal</h2>
+          <button
+            type="button"
+            className="ft-key ft-key--full"
+            onClick={handlePropose}
+          >
+            <span>
+              <AdversaryShieldIcon className="ft-icon" /> Propose candidate
+            </span>
+          </button>
+
+          {activeProposal && (
+            <div className="ft-preview-box" role="status">
+              <span className="ft-preview-tag">
+                {activeProposal.found
+                  ? `PREVIEW · ${activeProposal.editCount} EDIT${
+                      activeProposal.editCount === 1 ? '' : 'S'
+                    }`
+                  : 'NO CANDIDATE'}
+              </span>
+              <p className="ft-preview-msg">{activeProposal.message}</p>
+              <div className="ft-key-pair">
+                {activeProposal.found && (
+                  <button
+                    type="button"
+                    className="ft-key ft-key--apply"
+                    onClick={handleApplyProposal}
+                  >
+                    <span>Apply preview</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="ft-key"
+                  onClick={handleDiscardProposal}
+                >
+                  <span>Discard</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* 3. Tools */}
+        <div className="ft-sw-block">
+          <h2 className="ft-side-heading">03 · Drafting tools</h2>
+          <div className="ft-tool-grid" role="group" aria-label="Editor tools">
             {(
               [
                 ['wall', 'Wall'],
+                ['clear', 'Clear'],
                 ['start', 'Start'],
                 ['goal', 'Goal'],
                 ['play', 'Play'],
@@ -442,7 +623,7 @@ export function RegretMaze({
               <button
                 key={key}
                 type="button"
-                className={`ed-btn${tool === key ? ' ed-btn--active' : ''}`}
+                className="ft-key"
                 aria-pressed={tool === key}
                 onClick={() => {
                   setTool(key);
@@ -450,106 +631,153 @@ export function RegretMaze({
                   if (key === 'play') setPlayerPos(layout.start);
                 }}
               >
-                {label}
+                <span>
+                  {key === 'wall' && <WallPenIcon className="ft-icon" />}
+                  {label}
+                  {tool === key ? ' · ON' : ''}
+                </span>
               </button>
             ))}
             <button
               type="button"
-              className="ed-btn"
+              className="ft-key"
               disabled={history.length === 0}
               onClick={handleUndo}
             >
-              Undo
+              <span>Undo ({history.length})</span>
             </button>
           </div>
 
           {tool === 'play' && (
-            <div>
-              <span className="folio ed-muted" style={{ display: 'block', marginBottom: 6 }}>
-                Manual Play ({playerPos.x},{playerPos.y})
+            <div className="ft-dpad-wrap">
+              <span className="ft-mono-kicker">
+                MANUAL PLAY ({playerPos.x},{playerPos.y})
               </span>
-              <div className="ed-dpad" role="group" aria-label="Manual play directional pad">
+              <div
+                className="ft-dpad"
+                role="group"
+                aria-label="Manual play directional controls"
+              >
                 <button
                   type="button"
-                  className="ed-btn ed-dpad__up"
+                  className="ft-key ft-dpad__n"
                   aria-label="Move north"
                   onClick={() => movePlayer(0, -1)}
                 >
-                  N
+                  <span>N</span>
                 </button>
                 <button
                   type="button"
-                  className="ed-btn ed-dpad__left"
+                  className="ft-key ft-dpad__w"
                   aria-label="Move west"
                   onClick={() => movePlayer(-1, 0)}
                 >
-                  W
+                  <span>W</span>
                 </button>
                 <button
                   type="button"
-                  className="ed-btn ed-dpad__down"
+                  className="ft-key ft-dpad__s"
                   aria-label="Move south"
                   onClick={() => movePlayer(0, 1)}
                 >
-                  S
+                  <span>S</span>
                 </button>
                 <button
                   type="button"
-                  className="ed-btn ed-dpad__right"
+                  className="ft-key ft-dpad__e"
                   aria-label="Move east"
                   onClick={() => movePlayer(1, 0)}
                 >
-                  E
+                  <span>E</span>
                 </button>
               </div>
             </div>
           )}
+
+          {inlineNotice && (
+            <p className="ft-notice" role="status">
+              {inlineNotice}
+            </p>
+          )}
         </div>
-      }
-      onReset={handleReset}
-      caption="From the default board, Minimax prefers a full vertical barrier that defeats both players (Regret = 0), while PAIRED places a single wall at (1,4) that traps the greedy protagonist yet leaves a 10-move BFS detour (Regret = 1)."
-      modelNotes={
-        <>
-          <p>
-            The BFS antagonist and greedy Manhattan-reducing protagonist are fixed
-            deterministic stand-ins for learned policies (80-move budget, N/E/S/W
-            tie-break). Return is 1 on reaching Goal and 0 otherwise.
+
+        {/* 4. Telemetry: Three two-state binary gauges + shortest BFS */}
+        <div className="ft-sw-block">
+          <h2 className="ft-side-heading">
+            <RegretDeltaIcon className="ft-icon" /> 04 · Binary return gauges
+          </h2>
+          <div className="ft-gauges" aria-label="Binary return gauges">
+            <div
+              className={`ft-gauge${
+                evaluation.rAnt === 1 ? ' ft-gauge--mint' : ''
+              }`}
+            >
+              <span className="ft-mono-kicker">rAnt</span>
+              <output className="ft-gauge__val">{evaluation.rAnt}</output>
+              <span className="ft-gauge__bar" aria-hidden="true" />
+            </div>
+            <div
+              className={`ft-gauge${
+                evaluation.rPro === 1 ? ' ft-gauge--amber' : ''
+              }`}
+            >
+              <span className="ft-mono-kicker">rPro</span>
+              <output className="ft-gauge__val">{evaluation.rPro}</output>
+              <span className="ft-gauge__bar" aria-hidden="true" />
+            </div>
+            <div
+              className={`ft-gauge${
+                evaluation.regret === 1 ? ' ft-gauge--amber' : ''
+              }`}
+            >
+              <span className="ft-mono-kicker">regret</span>
+              <output className="ft-gauge__val">{evaluation.regret}</output>
+              <span className="ft-gauge__bar" aria-hidden="true" />
+            </div>
+          </div>
+
+          <div className="ft-telemetry-row">
+            <span className="ft-mono-kicker">SHORTEST BFS</span>
+            <output
+              className={`ft-bfs-val${
+                evaluation.shortestPath === null ? ' ft-bfs-val--blocked' : ''
+              }`}
+            >
+              {evaluation.shortestPath === null
+                ? 'BLOCKED'
+                : `${evaluation.shortestDistance} MOVES`}
+            </output>
+          </div>
+          <p className="ft-regret-note" id={`ft-regret-exp-${uid}`}>
+            Regret = rAnt − rPro (clamped at 0). A blocked maze yields rAnt = 0,
+            rPro = 0, regret = 0.
           </p>
-          <p>
-            “Adversary Propose” evaluates the current layout, every legal
-            single-wall toggle, and every complete interior row or column barrier
-            that omits Start and Goal, deduplicated by wall bitmap. Minimax
-            maximizes <code>−R_pro</code> with disconnection as a deliberate
-            tie-break to show that failure alone does not incentivize
-            feasibility; PAIRED maximizes <code>max(0, R_ant − R_pro)</code>.
-          </p>
-        </>
-      }
-      tableAlternative={
-        <div className="ed-table-wrap">
-          <table className="ed-table">
-            <thead>
-              <tr>
-                <th>Rollout</th>
-                <th>Return</th>
-                <th>Path</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>Antagonist (BFS)</td>
-                <td>{evaluation.rAnt}</td>
-                <td>{formatPathMoves(evaluation.antagonistPath)}</td>
-              </tr>
-              <tr>
-                <td>Protagonist (Greedy)</td>
-                <td>{evaluation.rPro}</td>
-                <td>{formatPathMoves(evaluation.protagonistPath)}</td>
-              </tr>
-            </tbody>
-          </table>
         </div>
-      }
-    />
+
+        {/* 5. Step / Reset maze */}
+        <div className="ft-sw-block">
+          <div className="ft-key-pair">
+            <button
+              type="button"
+              className="ft-key"
+              disabled={atBothEnds}
+              onClick={handleStepTrace}
+            >
+              <span>
+                Step trace
+                {stepCursor !== null ? ` (${stepCursor}/${maxTraceLen})` : ''}
+              </span>
+            </button>
+            <button type="button" className="ft-key" onClick={handleReset}>
+              <span>Reset maze</span>
+            </button>
+          </div>
+        </div>
+
+        <p className="ft-provenance" role="note">
+          {provenance}
+        </p>
+      </aside>
+    </div>
   );
 }
