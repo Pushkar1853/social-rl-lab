@@ -101,7 +101,8 @@ export const WORLD_REGISTRY: readonly WorldEntry[] = [
     ],
     releaseNote: 'Live interactive world — click to enter full experience.',
     thumbnailSrc: './thumbnails/agreement-machine.webp',
-    thumbnailAlt: 'Preview of Agreement Machine live world',
+    thumbnailAlt:
+      'The Agreement Machine — monumental YES. typography beside an interactive model-response instrument.',
   },
   {
     id: 'kl-judges',
