@@ -4,7 +4,8 @@ export type WorldId =
   | 'offline-rl-dpo'
   | 'social-influence'
   | 'paired-arena'
-  | 'upcoming-labs';
+  | 'upcoming-labs'
+  | 'ai-parliament';
 
 export type WorldStatus = 'LIVE' | 'Upcoming';
 
@@ -196,6 +197,35 @@ export const WORLD_REGISTRY: readonly WorldEntry[] = [
     ],
     releaseNote:
       'Each upcoming world unlocks and updates live as each sprint ships.',
+  },
+  {
+    id: 'ai-parliament',
+    indexLabel: '07',
+    label: '07 · AI Parliament',
+    shortLabel: 'AI Parliament',
+    status: 'LIVE',
+    sprintTag: 'Research World · arXiv:2612.07908',
+    launchable: true,
+    researchQuestion:
+      'Can autonomous AI agents self-govern a shared mathematical library through peer proposals, jury voting, and graduated or immediate sanctions?',
+    summary:
+      'Interactive 3D parliamentary metaphor and research essay for "AI Agents Can Self-Govern" (Paglieri et al., Google DeepMind, Dec 2026) across 100 Lean 4 prover agents and 71 formal conjectures.',
+    architectureSteps: [
+      '100 Lean 4 prover agents',
+      'Shared 71-problem library',
+      '3-of-5 / 5-of-7 jury votes',
+      'Coalition capture vs independent jury',
+    ],
+    evaluationProtocol:
+      'Compare No Governance, Peer Governance (5-prover jury), and Independent 7-Member Jury across 5%–75% exploiter shares and coordinated coalitions (213 runs, 37 conditions).',
+    metricSlots: [
+      { label: 'Surviving hacks (Peer Gov)', value: '0 / 71' },
+      { label: 'Genuine proofs (Peer Gov)', value: '44.0 / 71' },
+      { label: 'Honest agents sanctioned', value: '0' },
+      { label: 'Total experimental runs', value: '213' },
+    ],
+    releaseNote:
+      'Live interactive 3D world and research essay — click to enter.',
   },
 ];
 

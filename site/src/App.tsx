@@ -27,10 +27,21 @@ import {
   type WorldId,
 } from './worlds/registry';
 import { WorldPortal, type PortalPhase } from './worlds/WorldPortal';
+import {
+  clearWorldRoute,
+  pushWorldRoute,
+  resolveWorldFromLocation,
+} from './worlds/worldRoute';
 
 const AgreementMachineWorld = lazy(() =>
   import('./worlds/AgreementMachineWorld').then((m) => ({
     default: m.AgreementMachineWorld,
+  }))
+);
+
+const AIParliamentWorld = lazy(() =>
+  import('./worlds/ai-parliament/AIParliamentWorld').then((m) => ({
+    default: m.AIParliamentWorld,
   }))
 );
 
@@ -67,13 +78,6 @@ function createInitialWindows(): ManagedWindowState[] {
   ];
 }
 
-function hasRecordHash(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    /^#record=([a-z0-9-]+)$/i.test(window.location.hash)
-  );
-}
-
 export function App() {
   const [reducedMotion, setReducedMotion] = useState<boolean>(
     readInitialReducedMotion
@@ -81,10 +85,12 @@ export function App() {
   const [preset, setPreset] = useState<LandscapePreset>('clear');
   const [timeOfDay, setTimeOfDay] = useState<number>(13.0);
 
-  const [activeWorld, setActiveWorld] = useState<WorldId | null>(() =>
-    hasRecordHash() ? 'agreement-machine' : null
+  const [activeWorld, setActiveWorld] = useState<WorldId | null>(
+    resolveWorldFromLocation
   );
   const [portalPhase, setPortalPhase] = useState<PortalPhase>('idle');
+  const [portalWorldId, setPortalWorldId] =
+    useState<WorldId>('agreement-machine');
   const [portalRect, setPortalRect] = useState<DOMRect | null>(null);
 
   const [windows, setWindows] = useState<ManagedWindowState[]>(
@@ -126,14 +132,10 @@ export function App() {
     };
   }, [activeWorld]);
 
-  // Browser back/forward navigation between Desktop Hub and World 1
+  // Browser back/forward navigation between Desktop Hub and Worlds
   useEffect(() => {
     const onPopState = () => {
-      if (hasRecordHash() || window.location.hash === '#world/agreement-machine') {
-        setActiveWorld('agreement-machine');
-      } else {
-        setActiveWorld(null);
-      }
+      setActiveWorld(resolveWorldFromLocation());
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -248,24 +250,19 @@ export function App() {
     []
   );
 
-  // Enter World 1 via cinematic 750ms portal, or open preview window for upcoming worlds
-  const enterWorld1 = useCallback(
-    (origin?: DOMRect) => {
-      if (portalPhase !== 'idle' || activeWorld === 'agreement-machine') return;
+  // Enter a live world via cinematic 750ms portal
+  const enterWorld = useCallback(
+    (worldId: WorldId, origin?: DOMRect) => {
+      if (portalPhase !== 'idle' || activeWorld === worldId) return;
       lastFocusedElRef.current = document.activeElement as HTMLElement | null;
+      setPortalWorldId(worldId);
       setPortalRect(origin ?? null);
       setPortalPhase('entering');
 
       const durationMs = reducedMotion ? 240 : 750;
       window.setTimeout(() => {
-        setActiveWorld('agreement-machine');
-        if (!hasRecordHash()) {
-          window.history.pushState(
-            { world: 'agreement-machine' },
-            '',
-            '#world/agreement-machine'
-          );
-        }
+        setActiveWorld(worldId);
+        pushWorldRoute(worldId);
         window.setTimeout(() => {
           setPortalPhase('idle');
         }, 120);
@@ -276,15 +273,14 @@ export function App() {
 
   const exitWorldToDesktop = useCallback(() => {
     if (portalPhase !== 'idle' || activeWorld === null) return;
+    setPortalWorldId(activeWorld);
     setPortalPhase('exiting');
 
     const durationMs = reducedMotion ? 220 : 520;
     window.setTimeout(() => {
       setActiveWorld(null);
       window.scrollTo(0, 0);
-      if (window.location.hash) {
-        window.history.pushState(null, '', window.location.pathname);
-      }
+      clearWorldRoute();
       setPortalPhase('idle');
       window.setTimeout(() => {
         lastFocusedElRef.current?.focus();
@@ -294,15 +290,15 @@ export function App() {
 
   const handleActivateWorld = useCallback(
     (world: WorldEntry, rect?: DOMRect) => {
-      if (world.id === 'agreement-machine') {
-        enterWorld1(rect);
+      if (world.launchable) {
+        enterWorld(world.id, rect);
       } else if (world.id === 'upcoming-labs') {
         openOrFocusWindow('upcoming-labs');
       } else {
         openOrFocusWindow(`preview:${world.id}`);
       }
     },
-    [enterWorld1, openOrFocusWindow]
+    [enterWorld, openOrFocusWindow]
   );
 
   const handleOpenWorldById = useCallback(
@@ -352,6 +348,7 @@ export function App() {
       {/* Cinematic card-to-fullscreen World Portal */}
       <WorldPortal
         phase={portalPhase}
+        worldId={portalWorldId}
         originRect={portalRect}
         reducedMotion={reducedMotion}
       />
@@ -366,6 +363,25 @@ export function App() {
           }
         >
           <AgreementMachineWorld
+            reducedMotion={reducedMotion}
+            onExitToDesktop={exitWorldToDesktop}
+          />
+        </Suspense>
+      )}
+
+      {/* World 7: AI Parliament (lazy-loaded & cleanly unmounted on exit) */}
+      {activeWorld === 'ai-parliament' && (
+        <Suspense
+          fallback={
+            <div
+              className="world-loading-screen"
+              style={{ background: '#0B1212', color: '#EDF2EC' }}
+            >
+              <span>Opening World 07 · AI Parliament…</span>
+            </div>
+          }
+        >
+          <AIParliamentWorld
             reducedMotion={reducedMotion}
             onExitToDesktop={exitWorldToDesktop}
           />
