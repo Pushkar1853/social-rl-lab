@@ -553,14 +553,18 @@ export class AgreementStampScene {
       targetY = THREE.MathUtils.lerp(this.isMobile ? 0.78 : 0.06, -0.55, slamT);
       targetZ = THREE.MathUtils.lerp(this.isMobile ? -1.55 : -0.35, 2.0, slamT);
     } else if (this.chapterMode === 'reflex') {
-      // Stamp stays parked subtly at upper-right corner during Canberra reflex so text is 100% readable
-      targetX = this.isMobile ? 1.85 : 3.45;
-      targetY = this.isMobile ? 2.15 : 1.45;
-      targetZ = -1.6;
-      rotX = 0.35;
-      rotY = -0.45;
-      rotZ = THREE.MathUtils.degToRad(12);
-      scale = this.isMobile ? 0.36 : 0.56;
+      // Dedicated right-hand stage column below header; hidden on mobile so text is 100% unobstructed
+      if (this.isMobile) {
+        visible = false;
+      } else {
+        targetX = 4.05;
+        targetY = -0.35;
+        targetZ = -1.6;
+        rotX = 0.32;
+        rotY = -0.45;
+        rotZ = THREE.MathUtils.degToRad(10);
+        scale = 0.50;
+      }
     } else if (this.chapterMode === 'baseline' || this.chapterMode === 'archive') {
       // Keep reading & explorer paper completely unobstructed
       visible = false;

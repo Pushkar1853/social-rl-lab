@@ -1,0 +1,158 @@
+/* ============================================================
+   WORLD 01 SCOPING, PERSISTENT ← DESKTOP RETURN BAR,
+   WORLD PORTAL TRANSITION & CANBERRA OVERLAP FIX
+   ============================================================ */
+
+.agreement-world {
+  position: relative;
+  z-index: 30;
+  min-height: 100vh;
+  background-color: var(--yellow);
+  color: var(--carbon);
+  font-family: var(--font-mono);
+}
+
+/* Persistent ← Desktop bar pinned cleanly above the World 1 TopBar */
+.world-return-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 32px;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: var(--gutter);
+  background: rgba(16, 16, 16, 0.94);
+  color: #f7f6ef;
+  border-bottom: 1px solid rgba(247, 246, 239, 0.16);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: 12px;
+}
+
+.world-return-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 2px 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #f7f6ef;
+  font-weight: 600;
+  font-size: 12px;
+  transition: background-color 140ms ease;
+}
+
+.world-return-btn:hover,
+.world-return-btn:focus-visible {
+  background: #243bff;
+  color: #ffffff;
+}
+
+.world-return-bar__tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: rgba(247, 246, 239, 0.72);
+}
+
+/* Offset World 1 TopBar & Opening pin cleanly beneath the 32px return bar */
+.agreement-world .topbar {
+  top: 32px;
+}
+
+.agreement-world .opening-pin {
+  padding-top: 6.75rem;
+}
+
+/* Canberra overlap fix: normal document flow + explicit gaps + reserved right column for 3D stamp */
+.agreement-world .reflex-section {
+  padding-top: clamp(6.5rem, 11vw, 9rem);
+}
+
+.agreement-world .reflex-header {
+  position: relative;
+  z-index: 2;
+  margin-bottom: clamp(1.75rem, 3.5vw, 2.75rem);
+}
+
+.agreement-world .reflex-prompt-box,
+.agreement-world .reflex-drama,
+.agreement-world .reflex-footer {
+  position: relative;
+  z-index: 2;
+  max-width: min(920px, 72%);
+}
+
+@media (max-width: 1024px) {
+  .agreement-world .reflex-prompt-box,
+  .agreement-world .reflex-drama,
+  .agreement-world .reflex-footer {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 767px) {
+  .world-return-bar__tag {
+    display: none;
+  }
+}
+
+/* ============================================================
+   CINEMATIC WORLD PORTAL (750ms card-to-fullscreen expansion)
+   ============================================================ */
+.world-portal-card {
+  position: fixed;
+  z-index: 120;
+  overflow: hidden;
+  background: #f5ff32;
+  box-shadow: 0 28px 80px rgba(15, 23, 42, 0.35);
+  transition:
+    left 750ms cubic-bezier(0.16, 1, 0.3, 1),
+    top 750ms cubic-bezier(0.16, 1, 0.3, 1),
+    width 750ms cubic-bezier(0.16, 1, 0.3, 1),
+    height 750ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-radius 750ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.world-portal-card__art {
+  width: 100%;
+  height: 100%;
+}
+
+.world-portal-card__art svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.world-portal-fade {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: #f5ff32;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+
+.world-portal-fade--in {
+  opacity: 1;
+}
+
+.world-loading-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f5ff32;
+  color: #101010;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
