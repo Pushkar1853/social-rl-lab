@@ -162,6 +162,60 @@ export function getStackArtwork(worldId: WorldId): StackCardArtwork {
         front: <WorldThumbnail worldId={worldId} />,
       };
 
+    case 'ai-parliament':
+      return {
+        // Rear left: Lean 4 formal proof & audit ledger
+        backLeft: (
+          <svg viewBox="0 0 76 54" width="76" height="54" aria-hidden="true">
+            <rect width="76" height="54" fill="#101B1B" />
+            <rect x="6" y="7" width="64" height="40" rx="2.5" fill="#192727" stroke="#C7A66A" strokeWidth="1.2" />
+            <rect x="11" y="13" width="32" height="3" rx="1" fill="#65D6A4" />
+            <rect x="11" y="20" width="48" height="2.5" rx="1" fill="#A7B9B3" opacity="0.65" />
+            <rect x="11" y="26" width="40" height="2.5" rx="1" fill="#F1BB65" />
+            <rect x="11" y="33" width="22" height="6" rx="1.5" fill="#124633" stroke="#65D6A4" strokeWidth="0.9" />
+            <rect x="37" y="33" width="22" height="6" rx="1.5" fill="#493022" stroke="#C7A66A" strokeWidth="0.9" />
+          </svg>
+        ),
+        // Rear right: 5-juror cyan ballot tally
+        backRight: (
+          <svg viewBox="0 0 76 54" width="76" height="54" aria-hidden="true">
+            <rect width="76" height="54" fill="#0B1212" />
+            <rect x="7" y="9" width="62" height="36" rx="2.5" fill="#101B1B" stroke="#83D8E8" strokeWidth="1.1" />
+            <circle cx="18" cy="24" r="4" fill="#83D8E8" />
+            <circle cx="28" cy="24" r="4" fill="#83D8E8" />
+            <circle cx="38" cy="24" r="4" fill="#83D8E8" />
+            <circle cx="48" cy="24" r="4" fill="#65D6A4" />
+            <circle cx="58" cy="24" r="4" fill="#EA7777" />
+            <rect x="15" y="34" width="46" height="3.5" rx="1.5" fill="#C7A66A" opacity="0.85" />
+          </svg>
+        ),
+        // Foreground: House of Commons opposing emerald benches, oak paneling & brass Table
+        front: (
+          <svg viewBox="0 0 76 54" width="76" height="54" aria-hidden="true">
+            <rect width="76" height="54" fill="#0B1212" />
+            {/* Oak side walls */}
+            <rect x="0" y="0" width="9" height="54" fill="#493022" />
+            <rect x="67" y="0" width="9" height="54" fill="#493022" />
+            {/* Clerestory light glow */}
+            <polygon points="18,0 58,0 48,38 28,38" fill="#C7A66A" opacity="0.11" />
+            {/* Speaker canopy at far end */}
+            <rect x="29" y="6" width="18" height="10" rx="2" fill="#805339" stroke="#C7A66A" strokeWidth="1" />
+            {/* Opposing emerald leather benches */}
+            <rect x="10" y="18" width="14" height="28" rx="1.5" fill="#124633" stroke="#24674B" strokeWidth="1" />
+            <rect x="52" y="18" width="14" height="28" rx="1.5" fill="#124633" stroke="#24674B" strokeWidth="1" />
+            {/* Central brass Table of the House */}
+            <rect x="30" y="23" width="16" height="19" rx="1.5" fill="#493022" stroke="#C7A66A" strokeWidth="1.2" />
+            {/* Subtle agent visor dots */}
+            <circle cx="15" cy="24" r="1.4" fill="#65D6A4" />
+            <circle cx="20" cy="31" r="1.4" fill="#83D8E8" />
+            <circle cx="15" cy="38" r="1.4" fill="#65D6A4" />
+            <circle cx="61" cy="24" r="1.4" fill="#65D6A4" />
+            <circle cx="56" cy="31" r="1.4" fill="#F1BB65" />
+            <circle cx="61" cy="38" r="1.4" fill="#65D6A4" />
+          </svg>
+        ),
+      };
+
     case 'upcoming-labs':
     default:
       return {

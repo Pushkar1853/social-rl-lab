@@ -234,8 +234,15 @@ body.os-desktop-mode {
   flex-direction: column;
   justify-content: space-between;
   align-items: flex-end;
+  gap: 6px;
   pointer-events: auto;
   max-height: calc(100vh - 128px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.os-stacks-rail::-webkit-scrollbar {
+  display: none;
 }
 
 @keyframes osRevealUp {
