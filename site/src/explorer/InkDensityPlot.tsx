@@ -9,11 +9,16 @@ interface InkDensityPlotProps {
 // Shared vertical scale across all 15 records (global min is -3.6797)
 const SHARED_MAX_SURPRISE = 3.8;
 
-function barVariantClass(lp: number, isSelected: boolean): string {
+function barVariantClass(
+  lp: number,
+  isSelected: boolean,
+  isHovered: boolean
+): string {
   const classes = ['ink-bar-btn'];
   if (lp === 0) classes.push('ink-bar-btn--zero');
   else if (lp <= -2.0) classes.push('ink-bar-btn--very-low');
   else if (lp <= -1.0) classes.push('ink-bar-btn--low');
+  if (isHovered && !isSelected) classes.push('ink-bar-btn--hovered');
   if (isSelected) classes.push('ink-bar-btn--selected');
   return classes.join(' ');
 }
@@ -82,7 +87,8 @@ export function InkDensityPlot({ record }: InkDensityPlotProps) {
           onMouseLeave={() => setHoveredIdx(null)}
         >
           {lps.map((lp, idx) => {
-            const isSelected = idx === safeIdx;
+            const isSelected = idx === selectedIdx;
+            const isHovered = hoveredIdx === idx;
             const heightPct =
               lp === 0
                 ? 5
@@ -103,7 +109,7 @@ export function InkDensityPlot({ record }: InkDensityPlotProps) {
                 aria-label={`Position ${idx + 1} of ${lps.length}, log-probability ${lp.toFixed(
                   4
                 )}`}
-                className={barVariantClass(lp, isSelected)}
+                className={barVariantClass(lp, isSelected, isHovered)}
                 onMouseEnter={() => setHoveredIdx(idx)}
                 onFocus={() => {
                   setSelectedIdx(idx);
@@ -135,37 +141,37 @@ export function InkDensityPlot({ record }: InkDensityPlotProps) {
         <span>
           <span
             className="ink-plot__swatch"
-            style={{ background: 'var(--mint)' }}
+            style={{ background: 'var(--am-plot-zero)' }}
           />
           0.0 (float16)
         </span>
         <span>
           <span
             className="ink-plot__swatch"
-            style={{ background: 'var(--carbon)' }}
+            style={{ background: 'var(--am-plot-normal)' }}
           />
-          &gt; −1.0
+          −1 &lt; lp &lt; 0
         </span>
         <span>
           <span
             className="ink-plot__swatch"
-            style={{ background: 'var(--blue)' }}
+            style={{ background: 'var(--am-plot-low)' }}
           />
-          −1.0..−2.0
+          −2 &lt; lp ≤ −1
         </span>
         <span>
           <span
             className="ink-plot__swatch"
-            style={{ background: 'var(--pink)' }}
+            style={{ background: 'var(--am-plot-very-low)' }}
           />
-          ≤ −2.0
+          lp ≤ −2
         </span>
         <span>
           <span
             className="ink-plot__swatch"
-            style={{ background: 'var(--yellow)' }}
+            style={{ background: 'var(--am-plot-selected)' }}
           />
-          Selected
+          Selected position
         </span>
       </div>
 

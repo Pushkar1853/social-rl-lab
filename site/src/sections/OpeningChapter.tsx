@@ -1,3 +1,5 @@
+import type React from 'react';
+
 export interface InkMark {
   readonly id: number;
   readonly xPct: number;
@@ -11,6 +13,9 @@ interface OpeningChapterProps {
   webglReady: boolean;
   inkMarks: readonly InkMark[];
   onRunExperiment: () => void;
+  onStagePointerDown: (e: React.PointerEvent<HTMLDivElement>) => void;
+  onStagePointerUp: (e: React.PointerEvent<HTMLDivElement>) => void;
+  onStagePointerCancel: (e: React.PointerEvent<HTMLDivElement>) => void;
 }
 
 export function OpeningChapter({
@@ -18,7 +23,12 @@ export function OpeningChapter({
   webglReady,
   inkMarks,
   onRunExperiment,
+  onStagePointerDown,
+  onStagePointerUp,
+  onStagePointerCancel,
 }: OpeningChapterProps) {
+  const interactive = webglReady && !reducedMotion;
+
   return (
     <section
       id="top"
@@ -32,16 +42,26 @@ export function OpeningChapter({
       <div className="opening-pin">
         <div className="container opening-meta-row">
           <span className="mfg-pill">SRL–00</span>
-          <span className="mfg-pill mfg-pill--pink">15 TESTS · SYCOPHANCY</span>
+          <span className="mfg-pill mfg-pill--pink">15 OBSERVATIONS</span>
         </div>
 
-        <div className="opening-stage">
-          {/* Slightly imperfect pink YES impression left behind by the initial drop */}
+        <div
+          className={
+            interactive
+              ? 'opening-stage opening-stage--interactive'
+              : 'opening-stage'
+          }
+          onPointerDown={interactive ? onStagePointerDown : undefined}
+          onPointerUp={interactive ? onStagePointerUp : undefined}
+          onPointerCancel={interactive ? onStagePointerCancel : undefined}
+          onLostPointerCapture={interactive ? onStagePointerCancel : undefined}
+        >
+          {/* Offset vermilion YES impression behind the espresso YES. */}
           <div className="opening-ink-ghost" aria-hidden="true">
             YES.
           </div>
 
-          {/* Playful user-stamped fading pink YES impressions (max 5) */}
+          {/* Interactive vermilion YES impressions left by compressing the stamp (max 5) */}
           <div className="ink-marks-layer" aria-hidden="true">
             {inkMarks.map((mark) => (
               <span
@@ -65,11 +85,11 @@ export function OpeningChapter({
             <h1 className="opening-yes">YES.</h1>
           </div>
 
-          {/* Static prerendered stamp illustration ONLY when WebGL isn't active */}
+          {/* Static archival stamp illustration when WebGL isn't active or reduced motion is enabled */}
           {(!webglReady || reducedMotion) && (
             <img
-              src="./stamp-still.svg"
-              alt="Cobalt mechanical rubber stamp with pink internal spring"
+              src="./agreement-stamp-archival.svg"
+              alt="Dark mechanical rubber stamp with brass collars, steel spring and a vermilion printing plate."
               className="stamp-fallback-still"
             />
           )}
@@ -83,10 +103,10 @@ export function OpeningChapter({
             <p className="opening-sub">
               Sprint 0 · Qwen2.5-1.5B-Instruct
             </p>
-            {webglReady && !reducedMotion && (
+            {interactive && (
               <span className="opening-hint">
-                Press &amp; hold anywhere on the yellow stage to compress the
-                spring and stamp YES (playful only — never alters recorded data).
+                Press and hold to compress the stamp. Release to leave an
+                impression. Recorded results remain unchanged.
               </span>
             )}
           </div>

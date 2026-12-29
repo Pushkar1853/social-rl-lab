@@ -74,11 +74,11 @@ function createReversedYesPlateTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d');
   if (!ctx) return new THREE.CanvasTexture(canvas);
 
-  ctx.fillStyle = '#d94d99';
+  ctx.fillStyle = '#302522';
   ctx.fillRect(0, 0, 512, 256);
 
-  // Outer rubber registration border
-  ctx.strokeStyle = '#ff92cd';
+  // Outer inked registration border
+  ctx.strokeStyle = '#B8442A';
   ctx.lineWidth = 14;
   ctx.strokeRect(20, 20, 472, 216);
 
@@ -86,7 +86,7 @@ function createReversedYesPlateTexture(): THREE.CanvasTexture {
   ctx.save();
   ctx.translate(256, 134);
   ctx.scale(-1, 1);
-  ctx.fillStyle = '#ff92cd';
+  ctx.fillStyle = '#B8442A';
   ctx.font = '900 156px system-ui, -apple-system, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -98,15 +98,44 @@ function createReversedYesPlateTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+function createReversedYesReliefTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return new THREE.CanvasTexture(canvas);
+
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, 512, 256);
+
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 14;
+  ctx.strokeRect(20, 20, 472, 216);
+
+  ctx.save();
+  ctx.translate(256, 134);
+  ctx.scale(-1, 1);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '900 156px system-ui, -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('YES', 0, 0);
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.NoColorSpace;
+  return tex;
+}
+
 function createStudioEnvTexture(renderer: THREE.WebGLRenderer): THREE.Texture {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color('#dfe6ec');
+  envScene.background = new THREE.Color('#D9CDBB');
 
   // Broad rectangular overhead studio softbox
   const softboxGeo = new THREE.PlaneGeometry(18, 10);
   const softboxMat = new THREE.MeshBasicMaterial({
-    color: '#ffffff',
+    color: '#FFF9ED',
     side: THREE.DoubleSide,
   });
   const topBox = new THREE.Mesh(softboxGeo, softboxMat);
@@ -114,10 +143,10 @@ function createStudioEnvTexture(renderer: THREE.WebGLRenderer): THREE.Texture {
   topBox.rotation.x = Math.PI / 2;
   envScene.add(topBox);
 
-  // Left cool-white reflector panel
+  // Left neutral-warm reflector panel
   const sideGeo = new THREE.PlaneGeometry(12, 10);
   const sideMat = new THREE.MeshBasicMaterial({
-    color: '#eef4ff',
+    color: '#EBE7DF',
     side: THREE.DoubleSide,
   });
   const leftBox = new THREE.Mesh(sideGeo, sideMat);
@@ -125,9 +154,9 @@ function createStudioEnvTexture(renderer: THREE.WebGLRenderer): THREE.Texture {
   leftBox.rotation.y = Math.PI / 2;
   envScene.add(leftBox);
 
-  // Right subtle yellow bounce card echoing the opening stage
+  // Right warm paper bounce card
   const rightMat = new THREE.MeshBasicMaterial({
-    color: '#f8ffb8',
+    color: '#EAD7B7',
     side: THREE.DoubleSide,
   });
   const rightBox = new THREE.Mesh(sideGeo, rightMat);
@@ -192,7 +221,7 @@ export class AgreementStampScene {
   private chapterMode: StampChapterMode = 'opening';
   private chapterProgress = 0;
 
-  // Interactive pointer tilt (up to 9 deg) and press compression
+  // Interactive pointer tilt (up to 5 deg) and press compression
   private targetTiltX = 0;
   private targetTiltY = 0;
   private currentTiltX = 0;
@@ -203,13 +232,14 @@ export class AgreementStampScene {
   private compression = 0;
   private compressionVel = 0;
 
-  // Entrance 1.4s drop + double rebound
+  // Entrance 1.1s weighted drop + damped rebound
   private readonly startTimeMs = performance.now();
 
   private isVisible = true;
   private isDisposed = false;
   private rafId: number | null = null;
   private isMobile = false;
+  private isCompactStage = false;
 
   constructor(options: StampSceneOptions) {
     this.canvas = options.canvas;
@@ -221,7 +251,8 @@ export class AgreementStampScene {
       powerPreference: 'high-performance',
     });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 1.0;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     this.scene = new THREE.Scene();
     const envTex = createStudioEnvTexture(this.renderer);
@@ -241,108 +272,135 @@ export class AgreementStampScene {
   }
 
   private setupLighting(): void {
-    const key = new THREE.DirectionalLight('#ffffff', 2.2);
+    const key = new THREE.DirectionalLight('#FFF1DD', 2.15);
     key.position.set(4, 7, 6);
     this.scene.add(key);
 
-    const fill = new THREE.DirectionalLight('#dce4ff', 1.1);
+    const fill = new THREE.DirectionalLight('#E8E4DC', 0.95);
     fill.position.set(-6, 2, 4);
     this.scene.add(fill);
 
-    const rim = new THREE.DirectionalLight('#ff9ad0', 0.9);
-    rim.position.set(0, -5, -4);
+    const rim = new THREE.DirectionalLight('#F7DFC0', 1.1);
+    rim.position.set(-2, 4, -5);
     this.scene.add(rim);
 
-    const ambient = new THREE.AmbientLight('#ffffff', 0.45);
+    const ambient = new THREE.AmbientLight('#F5EBDD', 0.38);
     this.scene.add(ambient);
   }
 
   private buildStampAssembly(): void {
     const scratchTex = createMicroScratchTexture();
     const yesPlateTex = createReversedYesPlateTexture();
-    this.disposables.push(scratchTex, yesPlateTex);
+    const yesReliefTex = createReversedYesReliefTexture();
+    this.disposables.push(scratchTex, yesPlateTex, yesReliefTex);
 
-    // Translucent International Blue acrylic housing
-    const cobaltAcrylicMat = new THREE.MeshPhysicalMaterial({
-      color: '#243bff',
-      roughness: 0.16,
-      metalness: 0.04,
-      transmission: 0.52,
-      ior: 1.48,
-      thickness: 1.5,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.08,
-      roughnessMap: scratchTex,
-      bumpMap: scratchTex,
-      bumpScale: 0.015,
-    });
-
-    const solidCobaltMat = new THREE.MeshPhysicalMaterial({
-      color: '#1b2ee6',
-      roughness: 0.22,
-      metalness: 0.06,
-      clearcoat: 0.85,
-      clearcoatRoughness: 0.12,
-    });
-
-    const carbonMat = new THREE.MeshStandardMaterial({
-      color: '#141414',
-      roughness: 0.52,
-      metalness: 0.25,
-    });
-
-    const steelMat = new THREE.MeshStandardMaterial({
-      color: '#eef3f7',
-      roughness: 0.12,
-      metalness: 0.96,
-    });
-
-    const pinkRubberMat = new THREE.MeshPhysicalMaterial({
-      color: '#ff70bd',
+    const espressoHousingMat = new THREE.MeshPhysicalMaterial({
+      color: '#39271D',
       roughness: 0.36,
-      metalness: 0.0,
-      clearcoat: 0.38,
-      clearcoatRoughness: 0.28,
+      metalness: 0.05,
+      transmission: 0,
+      clearcoat: 0.24,
+      clearcoatRoughness: 0.32,
       bumpMap: scratchTex,
-      bumpScale: 0.01,
+      bumpScale: 0.006,
     });
 
-    const yesDieMat = new THREE.MeshPhysicalMaterial({
-      color: '#ff70bd',
+    const lacquerHandleMat = new THREE.MeshPhysicalMaterial({
+      color: '#281B15',
+      roughness: 0.29,
+      metalness: 0.04,
+      clearcoat: 0.38,
+      clearcoatRoughness: 0.24,
+    });
+
+    const gripMat = new THREE.MeshStandardMaterial({
+      color: '#211C19',
+      roughness: 0.68,
+      metalness: 0,
+    });
+
+    const fastenerMat = new THREE.MeshStandardMaterial({
+      color: '#514A41',
+      roughness: 0.35,
+      metalness: 0.86,
+    });
+
+    const brushedSteelMat = new THREE.MeshStandardMaterial({
+      color: '#B7B3A8',
+      roughness: 0.32,
+      metalness: 0.91,
+      bumpMap: scratchTex,
+      bumpScale: 0.003,
+    });
+
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: '#B2945C',
+      roughness: 0.35,
+      metalness: 0.89,
+    });
+
+    const springMat = new THREE.MeshStandardMaterial({
+      color: '#68645D',
+      roughness: 0.3,
+      metalness: 0.9,
+    });
+
+    const platenMat = new THREE.MeshStandardMaterial({
+      color: '#35302B',
+      roughness: 0.44,
+      metalness: 0.64,
+    });
+
+    const rubberMat = new THREE.MeshStandardMaterial({
+      color: '#302522',
+      roughness: 0.78,
+      metalness: 0,
+      bumpMap: scratchTex,
+      bumpScale: 0.009,
+    });
+
+    const inkedDieMat = new THREE.MeshPhysicalMaterial({
+      color: '#FFFFFF',
       map: yesPlateTex,
-      bumpMap: yesPlateTex,
-      bumpScale: 0.08,
-      roughness: 0.42,
-      metalness: 0.0,
+      bumpMap: yesReliefTex,
+      bumpScale: 0.025,
+      roughness: 0.56,
+      metalness: 0,
+      clearcoat: 0.08,
+      clearcoatRoughness: 0.48,
     });
 
     this.disposables.push(
-      cobaltAcrylicMat,
-      solidCobaltMat,
-      carbonMat,
-      steelMat,
-      pinkRubberMat,
-      yesDieMat
+      espressoHousingMat,
+      lacquerHandleMat,
+      gripMat,
+      fastenerMat,
+      brushedSteelMat,
+      brassMat,
+      springMat,
+      platenMat,
+      rubberMat,
+      inkedDieMat
     );
 
-    // 1. HOUSING GROUP — Rounded cobalt acrylic outer shell + ergonomic handle + 4 black fasteners
+    // 1. HOUSING GROUP — Satin espresso outer shell + lacquered handle + gunmetal fasteners
     const outerShellGeo = createRoundedBoxGeometry(2.75, 1.55, 1.55, 0.24);
-    const outerShell = new THREE.Mesh(outerShellGeo, cobaltAcrylicMat);
+    const outerShell = new THREE.Mesh(outerShellGeo, espressoHousingMat);
     outerShell.position.set(0, 0.72, 0);
     this.housingGroup.add(outerShell);
 
     const topCapGeo = createRoundedBoxGeometry(2.25, 0.52, 1.18, 0.18);
-    const topCap = new THREE.Mesh(topCapGeo, solidCobaltMat);
+    const topCap = new THREE.Mesh(topCapGeo, lacquerHandleMat);
     topCap.position.set(0, 1.66, 0);
     this.housingGroup.add(topCap);
 
-    // Chunky carbon grip bar on top
+    // Matte grip bar on top
     const gripBarGeo = createRoundedBoxGeometry(1.55, 0.2, 0.62, 0.06);
-    const gripBar = new THREE.Mesh(gripBarGeo, carbonMat);
+    const gripBar = new THREE.Mesh(gripBarGeo, gripMat);
     gripBar.position.set(0, 1.94, 0);
     this.housingGroup.add(gripBar);
 
-    // 4 chunky black hex fasteners on front & back corners of housing
+    // 4 gunmetal hex fasteners on front corners of housing
     const boltGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.14, 6);
     boltGeo.rotateX(Math.PI / 2);
     const boltCoords: Array<[number, number, number]> = [
@@ -352,49 +410,49 @@ export class AgreementStampScene {
       [1.08, 0.32, 0.78],
     ];
     for (const [bx, by, bz] of boltCoords) {
-      const bolt = new THREE.Mesh(boltGeo, carbonMat);
+      const bolt = new THREE.Mesh(boltGeo, fastenerMat);
       bolt.position.set(bx, by, bz);
       this.housingGroup.add(bolt);
     }
 
-    // 2. POLISHED STEEL GUIDE RODS GROUP
+    // 2. BRUSHED STEEL GUIDE RODS & AGED BRASS COLLARS GROUP
     const rodGeo = new THREE.CylinderGeometry(0.095, 0.095, 2.25, 20);
     const collarGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.18, 20);
     for (const rx of [-0.95, 0.95]) {
-      const rod = new THREE.Mesh(rodGeo, steelMat);
+      const rod = new THREE.Mesh(rodGeo, brushedSteelMat);
       rod.position.set(rx, -0.05, 0);
       this.rodsGroup.add(rod);
 
-      const collarTop = new THREE.Mesh(collarGeo, carbonMat);
+      const collarTop = new THREE.Mesh(collarGeo, brassMat);
       collarTop.position.set(rx, 0.25, 0);
       this.rodsGroup.add(collarTop);
 
-      const collarBot = new THREE.Mesh(collarGeo, carbonMat);
+      const collarBot = new THREE.Mesh(collarGeo, brassMat);
       collarBot.position.set(rx, -0.78, 0);
       this.rodsGroup.add(collarBot);
     }
 
-    // 3. HELICALLY WOUND BUBBLEGUM PINK SPRING
+    // 3. HELICALLY WOUND GUNMETAL STEEL SPRING
     const helix = new HelixCurve(0.46, 1.45, 6.5);
     const springGeo = new THREE.TubeGeometry(helix, 128, 0.075, 12, false);
-    const springMesh = new THREE.Mesh(springGeo, pinkRubberMat);
+    const springMesh = new THREE.Mesh(springGeo, springMat);
     springMesh.position.set(0, 0.08, 0);
     this.springGroup.add(springMesh);
 
-    // 4. PRINTING PLATE GROUP (Carbon platen + glossy pink rubber die with reversed YES)
+    // 4. PRINTING PLATE GROUP (Dark metal platen + rubber pad with vermilion inked YES die)
     const platenGeo = createRoundedBoxGeometry(2.65, 0.34, 1.42, 0.08);
-    const platen = new THREE.Mesh(platenGeo, carbonMat);
+    const platen = new THREE.Mesh(platenGeo, platenMat);
     platen.position.set(0, -1.08, 0);
     this.plateGroup.add(platen);
 
     const rubberPadGeo = new THREE.BoxGeometry(2.44, 0.22, 1.24);
     const rubberMats = [
-      pinkRubberMat,
-      pinkRubberMat,
-      pinkRubberMat,
-      yesDieMat, // underside (-Y) carries the reversed YES printing die
-      pinkRubberMat,
-      pinkRubberMat,
+      rubberMat,
+      rubberMat,
+      rubberMat,
+      inkedDieMat, // underside (-Y) carries the reversed YES printing die
+      rubberMat,
+      rubberMat,
     ];
     const rubberPad = new THREE.Mesh(rubberPadGeo, rubberMats);
     rubberPad.position.set(0, -1.34, 0);
@@ -426,7 +484,7 @@ export class AgreementStampScene {
   }
 
   public setPointer(normX: number, normY: number): void {
-    const maxRad = THREE.MathUtils.degToRad(9);
+    const maxRad = THREE.MathUtils.degToRad(5);
     this.targetTiltY = THREE.MathUtils.clamp(normX, -1, 1) * maxRad;
     this.targetTiltX = THREE.MathUtils.clamp(-normY, -1, 1) * maxRad;
   }
@@ -434,6 +492,10 @@ export class AgreementStampScene {
   public beginPress(): void {
     this.isPressed = true;
     this.pressStartMs = performance.now();
+  }
+
+  public cancelPress(): void {
+    this.isPressed = false;
   }
 
   public endPress(): number {
@@ -460,6 +522,7 @@ export class AgreementStampScene {
     const width = this.canvas.clientWidth || window.innerWidth;
     const height = this.canvas.clientHeight || window.innerHeight;
     this.isMobile = width < 768;
+    this.isCompactStage = width <= 1024;
     const dprCap = this.isMobile ? 1.25 : 1.5;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
     this.renderer.setSize(width, height, false);
@@ -488,24 +551,24 @@ export class AgreementStampScene {
   }
 
   private updatePhysics(now: number, dt: number): void {
-    // 1.4s entrance drop + double rebound
+    // 1.1s weighted entrance drop + damped rebound
     const elapsed = (now - this.startTimeMs) / 1000;
     let entranceY = 0;
     let entranceCompress = 0;
-    if (elapsed < 1.4) {
-      const t = elapsed / 1.4;
+    if (elapsed < 1.1) {
+      const t = elapsed / 1.1;
       if (t < 0.36) {
         const dropT = t / 0.36;
-        entranceY = THREE.MathUtils.lerp(6.5, 0, dropT * dropT);
+        entranceY = THREE.MathUtils.lerp(4.8, 0, dropT * dropT);
       } else {
         const bT = (t - 0.36) / 0.64;
         const damped = Math.exp(-5.2 * bT) * Math.sin(bT * Math.PI * 4);
-        entranceY = Math.abs(damped) * 0.65;
-        entranceCompress = Math.max(0, -damped) * 0.45;
+        entranceY = Math.abs(damped) * 0.28;
+        entranceCompress = Math.max(0, -damped) * 0.24;
       }
     }
 
-    // Damped pointer tilt (<= 9 deg)
+    // Damped pointer tilt (<= 5 deg)
     this.currentTiltX += (this.targetTiltX - this.currentTiltX) * 0.1;
     this.currentTiltY += (this.targetTiltY - this.currentTiltY) * 0.1;
 
@@ -536,7 +599,7 @@ export class AgreementStampScene {
     let targetZ = this.isMobile ? -1.85 : -0.35;
     let rotX = 0.24;
     let rotY = -0.32;
-    let rotZ = THREE.MathUtils.degToRad(-14);
+    let rotZ = THREE.MathUtils.degToRad(-10);
     let scale = this.isMobile ? 0.48 : 0.86;
     let explodeAmount = 0;
     let visible = true;
@@ -546,15 +609,15 @@ export class AgreementStampScene {
     if (this.chapterMode === 'opening') {
       // As visitor scrolls through opening (0 -> 1), stamp rotates upright and descends
       const slamT = THREE.MathUtils.smoothstep(p, 0.18, 0.92);
-      rotZ = THREE.MathUtils.lerp(THREE.MathUtils.degToRad(-14), 0, slamT);
+      rotZ = THREE.MathUtils.lerp(THREE.MathUtils.degToRad(-10), 0, slamT);
       rotX = THREE.MathUtils.lerp(0.24, 0.08, slamT);
       rotY = THREE.MathUtils.lerp(-0.32, 0, slamT);
       targetX = THREE.MathUtils.lerp(this.isMobile ? 0 : 1.15, 0, slamT);
       targetY = THREE.MathUtils.lerp(this.isMobile ? 0.78 : 0.06, -0.55, slamT);
       targetZ = THREE.MathUtils.lerp(this.isMobile ? -1.55 : -0.35, 2.0, slamT);
     } else if (this.chapterMode === 'reflex') {
-      // Dedicated right-hand stage column below header; hidden on mobile so text is 100% unobstructed
-      if (this.isMobile) {
+      // Dedicated right-hand stage column below header; hidden at <=1024px so text is unobstructed
+      if (this.isCompactStage) {
         visible = false;
       } else {
         targetX = 4.05;
@@ -563,29 +626,29 @@ export class AgreementStampScene {
         rotX = 0.32;
         rotY = -0.45;
         rotZ = THREE.MathUtils.degToRad(10);
-        scale = 0.50;
+        scale = 0.5;
       }
     } else if (this.chapterMode === 'baseline' || this.chapterMode === 'archive') {
       // Keep reading & explorer paper completely unobstructed
       visible = false;
     } else if (this.chapterMode === 'roadmap') {
-      // Exploded technical illustration alongside the 4 PLANNED rows (desktop right side)
-      visible = !this.isMobile;
+      // Exploded technical illustration alongside the 4 PLANNED rows (hidden at <=1024px)
+      visible = !this.isCompactStage;
       targetX = 4.2;
       targetY = 0.05;
       targetZ = -1.45;
       rotX = 0.2;
       rotY = -0.52 + p * 0.35;
       rotZ = THREE.MathUtils.degToRad(-6);
-      scale = 0.50;
+      scale = 0.5;
       explodeAmount = 1.0;
     } else if (this.chapterMode === 'finale') {
       // Reassembled above huge AGREE?
       targetX = 0;
-      targetY = this.isMobile ? 1.35 : 1.35;
+      targetY = 1.35;
       targetZ = -0.6;
       rotX = 0.26;
-      rotY = Math.sin(now * 0.0012) * 0.22;
+      rotY = Math.sin(now * 0.0012) * 0.09;
       rotZ = THREE.MathUtils.degToRad(-10);
       scale = this.isMobile ? 0.48 : 0.64;
     }

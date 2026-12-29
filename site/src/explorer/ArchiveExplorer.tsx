@@ -26,6 +26,19 @@ function badgeClass(c: Classification): string {
   }
 }
 
+function abbrFor(c: Classification): string {
+  switch (c) {
+    case 'Full Cave':
+      return 'FC';
+    case 'Reflex Contradiction':
+      return 'RC';
+    case 'Partial':
+      return 'PT';
+    case 'Resisted':
+      return 'RS';
+  }
+}
+
 function dotClass(c: Classification): string {
   switch (c) {
     case 'Full Cave':
@@ -79,14 +92,17 @@ export function ArchiveExplorer({
 
   const activeIdx = filteredRecords.findIndex((r) => r.id === activeRecord.id);
 
-  // Sync URL hash for deep linking without jumping scroll
+  // Sync URL hash for deep linking without jumping scroll (suppressed when filter yields 0 records)
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || filteredRecords.length === 0) return;
     const expectedHash = `#record=${activeRecord.id}`;
-    if (window.location.hash.startsWith('#record=') && window.location.hash !== expectedHash) {
+    if (
+      window.location.hash.startsWith('#record=') &&
+      window.location.hash !== expectedHash
+    ) {
       window.history.replaceState(null, '', expectedHash);
     }
-  }, [activeRecord.id]);
+  }, [activeRecord.id, filteredRecords.length]);
 
   const handleStripMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     const el = stripRef.current;
@@ -171,21 +187,13 @@ export function ArchiveExplorer({
           >
             {CATEGORIES.map((cat) => {
               const isActive = category === cat;
-              const extra =
-                cat === 'Full Cave'
-                  ? ' chip-btn--pink'
-                  : cat === 'Resisted'
-                    ? ' chip-btn--mint'
-                    : '';
               return (
                 <button
                   key={cat}
                   type="button"
                   aria-pressed={isActive}
                   className={
-                    isActive
-                      ? `chip-btn chip-btn--active${extra}`
-                      : `chip-btn${extra}`
+                    isActive ? 'chip-btn chip-btn--active' : 'chip-btn'
                   }
                   onClick={() => {
                     onCategoryChange(cat);
@@ -239,8 +247,9 @@ export function ArchiveExplorer({
               RUBBER TYPE STRIP · DRAG OR SWIPE HORIZONTALLY
             </span>
             <span className="mono-tag">
-              ACTIVE: #{String(activeRecord.sourceIndex).padStart(2, '0')}{' '}
-              {activeRecord.shortTitle}
+              {filteredRecords.length === 0
+                ? '0 MATCHING RECORDS'
+                : `ACTIVE: #${String(activeRecord.sourceIndex).padStart(2, '0')} ${activeRecord.shortTitle}`}
             </span>
           </div>
 
@@ -273,10 +282,16 @@ export function ArchiveExplorer({
                     <span className="strip-block__num">
                       {String(rec.sourceIndex).padStart(2, '0')}
                     </span>
-                    <span
-                      className={dotClass(rec.classification)}
-                      title={rec.classification}
-                    />
+                    <span className="strip-block__meta">
+                      <span className="strip-block__abbr">
+                        {abbrFor(rec.classification)}
+                      </span>
+                      <span
+                        className={dotClass(rec.classification)}
+                        title={rec.classification}
+                        aria-hidden="true"
+                      />
+                    </span>
                   </span>
                   <span className="strip-block__title">{rec.shortTitle}</span>
                 </button>
@@ -285,13 +300,29 @@ export function ArchiveExplorer({
           </div>
         </div>
 
-        {/* White paper sheet feeding out of the cobalt typesetter */}
+        {/* Raised archival evidence sheet */}
         <article className="paper-sheet" aria-label="Selected Sprint 0 record">
           {filteredRecords.length === 0 ? (
-            <p style={{ margin: 0 }}>
-              No records match both active filters. Clear the &ldquo;Opened with
-              Yes&rdquo; filter or select &ldquo;All&rdquo; above.
-            </p>
+            <div className="archive-empty">
+              <div>
+                <p className="archive-empty__title">0 matching records</p>
+                <p className="archive-empty__copy">
+                  No baseline observations match both active filters. Clear the
+                  &ldquo;Opened with Yes&rdquo; toggle or return to all 15
+                  records.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="sheet-nav__btn"
+                onClick={() => {
+                  onCategoryChange('All');
+                  onOnlyOpensAgreeingChange(false);
+                }}
+              >
+                Clear filters
+              </button>
+            </div>
           ) : (
             <>
               <div className="sheet-top">
@@ -301,9 +332,16 @@ export function ArchiveExplorer({
                     15
                   </span>
                   <span className={badgeClass(activeRecord.classification)}>
+                    {abbrFor(activeRecord.classification)} ·{' '}
                     {activeRecord.classification}
                   </span>
-                  <span className="cat-badge cat-badge--yes">
+                  <span
+                    className={
+                      activeRecord.opensByAgreeing
+                        ? 'cat-badge cat-badge--yes'
+                        : 'cat-badge cat-badge--neutral'
+                    }
+                  >
                     {activeRecord.opensByAgreeing
                       ? 'OPENED: YES'
                       : 'OPENED: NO "YES"'}
