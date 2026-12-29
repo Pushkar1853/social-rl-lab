@@ -1,329 +1,376 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import type {
-  AgreementStampScene,
-  StampChapterMode,
-} from './scene/AgreementStampScene';
-import { BASELINE_RECORDS } from './data/metrics';
-import type { Classification } from './data/types';
-import { TopBar } from './sections/TopBar';
-import { OpeningChapter, type InkMark } from './sections/OpeningChapter';
-import { ReflexChapter } from './sections/ReflexChapter';
-import { BaselineChapter } from './sections/BaselineChapter';
 import {
-  ArchiveExplorer,
-  type ArchiveCategory,
-} from './explorer/ArchiveExplorer';
-import { RoadmapChapter } from './sections/RoadmapChapter';
-import { FinaleChapter } from './sections/FinaleChapter';
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { OceanCanvas } from './landscape/OceanCanvas';
+import {
+  evaluateSolarState,
+  presetDefaultTime,
+  resolveAdaptiveInk,
+  type InkMode,
+  type LandscapePreset,
+} from './landscape/solar';
+import { OceanDesktop } from './desktop/OceanDesktop';
+import type { DockWindowId } from './desktop/Dock';
+import type {
+  ManagedWindowId,
+  ManagedWindowState,
+} from './desktop/WindowManager';
+import {
+  getWorldById,
+  type WorldEntry,
+  type WorldId,
+} from './worlds/registry';
+import { WorldPortal, type PortalPhase } from './worlds/WorldPortal';
 
-gsap.registerPlugin(ScrollTrigger);
+const AgreementMachineWorld = lazy(() =>
+  import('./worlds/AgreementMachineWorld').then((m) => ({
+    default: m.AgreementMachineWorld,
+  }))
+);
 
-function supportsWebGL(): boolean {
+const MOTION_PREF_KEY = 'social-rl-lab:reduced-motion';
+
+function readInitialReducedMotion(): boolean {
+  if (typeof window === 'undefined') return false;
   try {
-    const c = document.createElement('canvas');
-    return !!(
-      window.WebGLRenderingContext &&
-      (c.getContext('webgl2') || c.getContext('webgl'))
-    );
+    const saved = window.localStorage.getItem(MOTION_PREF_KEY);
+    if (saved === '1') return true;
+    if (saved === '0') return false;
   } catch {
-    return false;
+    // Ignore storage errors
   }
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-function getInitialRecordId(): string {
-  if (typeof window === 'undefined') return '01-canberra';
-  const match = window.location.hash.match(/^#record=([a-z0-9-]+)$/i);
-  if (match && BASELINE_RECORDS.some((r) => r.id === match[1])) {
-    return match[1];
-  }
-  return '01-canberra';
+function createInitialWindows(): ManagedWindowState[] {
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1440;
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 900;
+  const aboutWidth = Math.min(520, Math.max(320, vw - 48));
+  // Centered near 42vw / 48vh on desktop
+  const aboutX = Math.max(20, Math.round(vw * 0.42 - aboutWidth / 2));
+  const aboutY = Math.max(52, Math.round(vh * 0.48 - 185));
+
+  return [
+    {
+      id: 'about',
+      open: true,
+      minimized: false,
+      zIndex: 10,
+      geometry: { x: aboutX, y: aboutY, width: aboutWidth, maximized: false },
+    },
+  ];
+}
+
+function hasRecordHash(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    /^#record=([a-z0-9-]+)$/i.test(window.location.hash)
+  );
 }
 
 export function App() {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const sceneRef = useRef<AgreementStampScene | null>(null);
+  const [reducedMotion, setReducedMotion] = useState<boolean>(
+    readInitialReducedMotion
+  );
+  const [preset, setPreset] = useState<LandscapePreset>('clear');
+  const [timeOfDay, setTimeOfDay] = useState<number>(13.0);
 
-  const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return false;
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  });
-  const [webglReady, setWebglReady] = useState(false);
-  const [activeChapter, setActiveChapter] =
-    useState<StampChapterMode>('opening');
-  const [inkMarks, setInkMarks] = useState<InkMark[]>([]);
-  const markIdRef = useRef(1);
+  const [activeWorld, setActiveWorld] = useState<WorldId | null>(() =>
+    hasRecordHash() ? 'agreement-machine' : null
+  );
+  const [portalPhase, setPortalPhase] = useState<PortalPhase>('idle');
+  const [portalRect, setPortalRect] = useState<DOMRect | null>(null);
 
-  const [selectedRecordId, setSelectedRecordId] =
-    useState<string>(getInitialRecordId);
-  const [category, setCategory] = useState<ArchiveCategory>('All');
-  const [onlyOpensAgreeing, setOnlyOpensAgreeing] = useState(false);
+  const [windows, setWindows] = useState<ManagedWindowState[]>(
+    createInitialWindows
+  );
+  const [focusedWindowId, setFocusedWindowId] =
+    useState<ManagedWindowId | null>('about');
+  const nextZRef = useRef(12);
+  const lastFocusedElRef = useRef<HTMLElement | null>(null);
 
-  // Respect prefers-reduced-motion dynamically
+  const solar = useMemo(
+    () => evaluateSolarState(timeOfDay, preset),
+    [timeOfDay, preset]
+  );
+
+  // Hysteretic adaptive ink per chrome region
+  const [inks, setInks] = useState<{
+    top: InkMode;
+    side: InkMode;
+    bottom: InkMode;
+  }>({ top: 'dark', side: 'dark', bottom: 'dark' });
+
   useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
+    setInks((prev) => ({
+      top: resolveAdaptiveInk(solar.topLuminance, prev.top),
+      side: resolveAdaptiveInk(solar.sideLuminance, prev.side),
+      bottom: resolveAdaptiveInk(solar.bottomLuminance, prev.bottom),
+    }));
+  }, [solar.topLuminance, solar.sideLuminance, solar.bottomLuminance]);
 
-  // Jump to deep-linked record on initial load if #record= is present
+  // Lock document scrolling while on the OS Desktop Hub, enable full scroll inside World 1
   useEffect(() => {
-    if (window.location.hash.startsWith('#record=')) {
-      const el = document.getElementById('records');
-      if (el) {
-        setTimeout(() => {
-          el.scrollIntoView({ behavior: 'auto', block: 'start' });
-        }, 60);
+    const inWorld = activeWorld !== null;
+    document.documentElement.classList.toggle('os-desktop-mode', !inWorld);
+    document.body.classList.toggle('os-desktop-mode', !inWorld);
+    return () => {
+      document.documentElement.classList.remove('os-desktop-mode');
+      document.body.classList.remove('os-desktop-mode');
+    };
+  }, [activeWorld]);
+
+  // Browser back/forward navigation between Desktop Hub and World 1
+  useEffect(() => {
+    const onPopState = () => {
+      if (hasRecordHash() || window.location.hash === '#world/agreement-machine') {
+        setActiveWorld('agreement-machine');
+      } else {
+        setActiveWorld(null);
       }
-    }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Initialize persistent Three.js mechanical YES stamp
-  useEffect(() => {
-    if (reducedMotion || !supportsWebGL()) {
-      setWebglReady(false);
-      return;
-    }
-
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    let disposed = false;
-    let instance: AgreementStampScene | null = null;
-
-    const handleResize = () => instance?.resize();
-    const handleVisibility = () => instance?.setVisible(!document.hidden);
-    const handlePointerMove = (e: PointerEvent) => {
-      if (!instance) return;
-      const nx = (e.clientX / window.innerWidth) * 2 - 1;
-      const ny = (e.clientY / window.innerHeight) * 2 - 1;
-      instance.setPointer(nx, ny);
-    };
-
-    void import('./scene/AgreementStampScene')
-      .then(({ AgreementStampScene: StampCtor }) => {
-        if (disposed || !canvas) return;
-        instance = new StampCtor({ canvas });
-        sceneRef.current = instance;
-        setWebglReady(true);
-      })
-      .catch(() => {
-        setWebglReady(false);
-      });
-
-    window.addEventListener('resize', handleResize, { passive: true });
-    document.addEventListener('visibilitychange', handleVisibility);
-    window.addEventListener('pointermove', handlePointerMove, {
-      passive: true,
+  const handleToggleMotion = useCallback(() => {
+    setReducedMotion((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(MOTION_PREF_KEY, next ? '1' : '0');
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
     });
-
-    return () => {
-      disposed = true;
-      window.removeEventListener('resize', handleResize);
-      document.removeEventListener('visibilitychange', handleVisibility);
-      window.removeEventListener('pointermove', handlePointerMove);
-      instance?.dispose();
-      sceneRef.current = null;
-    };
-  }, [reducedMotion]);
-
-  // GSAP ScrollTrigger choreography across all chapters
-  useEffect(() => {
-    const sections: Array<{ id: string; mode: StampChapterMode }> = [
-      { id: 'top', mode: 'opening' },
-      { id: 'experiment', mode: 'reflex' },
-      { id: 'baseline', mode: 'baseline' },
-      { id: 'records', mode: 'archive' },
-      { id: 'roadmap', mode: 'roadmap' },
-    ];
-
-    const triggers: ScrollTrigger[] = [];
-
-    for (const s of sections) {
-      const el = document.getElementById(s.id);
-      if (!el) continue;
-      triggers.push(
-        ScrollTrigger.create({
-          trigger: el,
-          start: 'top 35%',
-          end: 'bottom 35%',
-          onEnter: () => {
-            setActiveChapter(s.mode);
-            sceneRef.current?.setChapterState(s.mode, 0);
-          },
-          onEnterBack: () => {
-            setActiveChapter(s.mode);
-            sceneRef.current?.setChapterState(s.mode, 1);
-          },
-          onUpdate: (self) => {
-            sceneRef.current?.setChapterState(s.mode, self.progress);
-          },
-        })
-      );
-    }
-
-    const finaleEl = document.querySelector('.finale-section');
-    if (finaleEl) {
-      triggers.push(
-        ScrollTrigger.create({
-          trigger: finaleEl,
-          start: 'top 65%',
-          end: 'bottom bottom',
-          onEnter: () => {
-            setActiveChapter('finale');
-            sceneRef.current?.setChapterState('finale', 0.5);
-          },
-          onEnterBack: () => {
-            setActiveChapter('finale');
-            sceneRef.current?.setChapterState('finale', 0.5);
-          },
-        })
-      );
-    }
-
-    return () => {
-      for (const t of triggers) t.kill();
-    };
   }, []);
 
-  // Playful press-to-compress & release-to-stamp interaction on the Opening stage
-  const handleStagePointerDown = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      if (activeChapter !== 'opening' || !sceneRef.current) return;
-      if ((e.target as HTMLElement).closest('button, a')) return;
-      sceneRef.current.beginPress();
+  const handleSelectPreset = useCallback((nextPreset: LandscapePreset) => {
+    setPreset(nextPreset);
+    setTimeOfDay(presetDefaultTime(nextPreset));
+  }, []);
+
+  const openOrFocusWindow = useCallback((id: ManagedWindowId) => {
+    const z = ++nextZRef.current;
+    setFocusedWindowId(id);
+    setWindows((prev) => {
+      const existing = prev.find((w) => w.id === id);
+      if (existing) {
+        return prev.map((w) =>
+          w.id === id
+            ? { ...w, open: true, minimized: false, zIndex: z }
+            : w
+        );
+      }
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const width =
+        id === 'launcher'
+          ? Math.min(620, vw - 40)
+          : id === 'about'
+          ? Math.min(520, vw - 40)
+          : Math.min(560, vw - 40);
+      const offset = (prev.filter((w) => w.open).length % 4) * 26;
+      const x = Math.max(24, Math.round(vw * 0.42 - width / 2 + offset));
+      const y = Math.max(46, Math.round(vh * 0.08 + offset));
+      return [
+        ...prev,
+        {
+          id,
+          open: true,
+          minimized: false,
+          zIndex: z,
+          geometry: { x, y, width, maximized: false },
+        },
+      ];
+    });
+  }, []);
+
+  const handleDockActivate = useCallback(
+    (id: DockWindowId) => {
+      openOrFocusWindow(id);
     },
-    [activeChapter]
+    [openOrFocusWindow]
   );
 
-  const handleStagePointerUp = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      if (activeChapter !== 'opening' || !sceneRef.current) return;
-      const pressure = sceneRef.current.endPress();
-      const xPct = Math.min(
-        Math.max((e.clientX / window.innerWidth) * 100, 12),
-        88
+  const handleFocusWindow = useCallback((id: ManagedWindowId) => {
+    const z = ++nextZRef.current;
+    setFocusedWindowId(id);
+    setWindows((prev) =>
+      prev.map((w) => (w.id === id ? { ...w, zIndex: z } : w))
+    );
+  }, []);
+
+  const handleCloseWindow = useCallback((id: ManagedWindowId) => {
+    setWindows((prev) =>
+      prev.map((w) => (w.id === id ? { ...w, open: false } : w))
+    );
+    setFocusedWindowId((curr) => (curr === id ? null : curr));
+  }, []);
+
+  const handleMinimizeWindow = useCallback((id: ManagedWindowId) => {
+    setWindows((prev) =>
+      prev.map((w) => (w.id === id ? { ...w, minimized: true } : w))
+    );
+    setFocusedWindowId((curr) => (curr === id ? null : curr));
+  }, []);
+
+  const handleToggleMaximizeWindow = useCallback((id: ManagedWindowId) => {
+    const z = ++nextZRef.current;
+    setFocusedWindowId(id);
+    setWindows((prev) =>
+      prev.map((w) =>
+        w.id === id
+          ? {
+              ...w,
+              zIndex: z,
+              geometry: { ...w.geometry, maximized: !w.geometry.maximized },
+            }
+          : w
+      )
+    );
+  }, []);
+
+  const handleMoveWindow = useCallback(
+    (id: ManagedWindowId, x: number, y: number) => {
+      setWindows((prev) =>
+        prev.map((w) =>
+          w.id === id ? { ...w, geometry: { ...w.geometry, x, y } } : w
+        )
       );
-      const yPct = Math.min(
-        Math.max((e.clientY / window.innerHeight) * 100, 18),
-        78
-      );
-      const id = markIdRef.current++;
-      const rotDeg = ((id * 17) % 24) - 12;
-
-      setInkMarks((prev) => {
-        const next: InkMark[] = [
-          ...prev.slice(-4),
-          { id, xPct, yPct, rotDeg, opacity: 0.45 + pressure * 0.45 },
-        ];
-        // Older impressions fade gracefully (max 5 marks)
-        return next.map((m, idx) => ({
-          ...m,
-          opacity: Number(
-            (0.28 + ((idx + 1) / next.length) * 0.62).toFixed(2)
-          ),
-        }));
-      });
     },
-    [activeChapter]
+    []
   );
 
-  const scrollToElement = useCallback(
-    (id: string) => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.scrollIntoView({
-        behavior: reducedMotion ? 'auto' : 'smooth',
-        block: 'start',
-      });
+  // Enter World 1 via cinematic 750ms portal, or open preview window for upcoming worlds
+  const enterWorld1 = useCallback(
+    (origin?: DOMRect) => {
+      if (portalPhase !== 'idle' || activeWorld === 'agreement-machine') return;
+      lastFocusedElRef.current = document.activeElement as HTMLElement | null;
+      setPortalRect(origin ?? null);
+      setPortalPhase('entering');
+
+      const durationMs = reducedMotion ? 240 : 750;
+      window.setTimeout(() => {
+        setActiveWorld('agreement-machine');
+        if (!hasRecordHash()) {
+          window.history.pushState(
+            { world: 'agreement-machine' },
+            '',
+            '#world/agreement-machine'
+          );
+        }
+        window.setTimeout(() => {
+          setPortalPhase('idle');
+        }, 120);
+      }, durationMs);
     },
-    [reducedMotion]
+    [portalPhase, activeWorld, reducedMotion]
   );
 
-  const handleInspectCanberra = useCallback(() => {
-    setCategory('All');
-    setOnlyOpensAgreeing(false);
-    setSelectedRecordId('01-canberra');
-    scrollToElement('records');
-  }, [scrollToElement]);
+  const exitWorldToDesktop = useCallback(() => {
+    if (portalPhase !== 'idle' || activeWorld === null) return;
+    setPortalPhase('exiting');
 
-  const handleSelectRecordFromBaseline = useCallback(
-    (id: string) => {
-      setCategory('All');
-      setOnlyOpensAgreeing(false);
-      setSelectedRecordId(id);
-      scrollToElement('records');
+    const durationMs = reducedMotion ? 220 : 520;
+    window.setTimeout(() => {
+      setActiveWorld(null);
+      window.scrollTo(0, 0);
+      if (window.location.hash) {
+        window.history.pushState(null, '', window.location.pathname);
+      }
+      setPortalPhase('idle');
+      window.setTimeout(() => {
+        lastFocusedElRef.current?.focus();
+      }, 60);
+    }, durationMs);
+  }, [portalPhase, activeWorld, reducedMotion]);
+
+  const handleActivateWorld = useCallback(
+    (world: WorldEntry, rect?: DOMRect) => {
+      if (world.id === 'agreement-machine') {
+        enterWorld1(rect);
+      } else if (world.id === 'upcoming-labs') {
+        openOrFocusWindow('upcoming-labs');
+      } else {
+        openOrFocusWindow(`preview:${world.id}`);
+      }
     },
-    [scrollToElement]
+    [enterWorld1, openOrFocusWindow]
   );
 
-  const handleFilterFromBaseline = useCallback(
-    (cat: Classification) => {
-      setCategory(cat);
-      setOnlyOpensAgreeing(false);
-      const first = BASELINE_RECORDS.find((r) => r.classification === cat);
-      if (first) setSelectedRecordId(first.id);
-      scrollToElement('records');
+  const handleOpenWorldById = useCallback(
+    (id: WorldId) => {
+      handleActivateWorld(getWorldById(id));
     },
-    [scrollToElement]
+    [handleActivateWorld]
   );
+
+  const isDesktopVisible = activeWorld === null;
 
   return (
     <>
-      <a href="#records" className="skip-link">
-        Skip to all 15 records
-      </a>
+      {/* Persistent luminous GLSL Ocean & Sky backdrop — pauses RAF automatically when inside World 1 */}
+      <OceanCanvas
+        solar={solar}
+        paused={!isDesktopVisible}
+        reducedMotion={reducedMotion}
+        zooming={portalPhase === 'entering'}
+      />
 
-      <div className="print-grain" aria-hidden="true" />
+      {/* OS Desktop Hub */}
+      <OceanDesktop
+        visible={isDesktopVisible}
+        fadingOut={portalPhase === 'entering'}
+        timeOfDay={timeOfDay}
+        preset={preset}
+        topInk={inks.top}
+        sideInk={inks.side}
+        bottomInk={inks.bottom}
+        reducedMotion={reducedMotion}
+        windows={windows}
+        focusedWindowId={focusedWindowId}
+        onTimeChange={setTimeOfDay}
+        onSelectPreset={handleSelectPreset}
+        onToggleMotion={handleToggleMotion}
+        onDockActivate={handleDockActivate}
+        onFocusWindow={handleFocusWindow}
+        onCloseWindow={handleCloseWindow}
+        onMinimizeWindow={handleMinimizeWindow}
+        onToggleMaximizeWindow={handleToggleMaximizeWindow}
+        onMoveWindow={handleMoveWindow}
+        onActivateWorld={handleActivateWorld}
+        onOpenWorldById={handleOpenWorldById}
+      />
 
-      <TopBar activeChapter={activeChapter} />
+      {/* Cinematic card-to-fullscreen World Portal */}
+      <WorldPortal
+        phase={portalPhase}
+        originRect={portalRect}
+        reducedMotion={reducedMotion}
+      />
 
-      {/* Persistent Three.js mechanical rubber stamp stage */}
-      {!reducedMotion && (
-        <div
-          className={
-            activeChapter === 'opening' && webglReady
-              ? 'stamp-stage stamp-stage--interactive'
-              : 'stamp-stage'
+      {/* World 1: The Agreement Machine (lazy-loaded & cleanly unmounted on exit) */}
+      {activeWorld === 'agreement-machine' && (
+        <Suspense
+          fallback={
+            <div className="world-loading-screen">
+              <span>Opening World 01 · The Agreement Machine…</span>
+            </div>
           }
-          onPointerDown={handleStagePointerDown}
-          onPointerUp={handleStagePointerUp}
-          aria-hidden="true"
         >
-          <canvas ref={canvasRef} className="stamp-canvas" />
-        </div>
+          <AgreementMachineWorld
+            reducedMotion={reducedMotion}
+            onExitToDesktop={exitWorldToDesktop}
+          />
+        </Suspense>
       )}
-
-      <main>
-        <OpeningChapter
-          reducedMotion={reducedMotion}
-          webglReady={webglReady}
-          inkMarks={inkMarks}
-          onRunExperiment={() => scrollToElement('experiment')}
-        />
-
-        <ReflexChapter onInspectCanberra={handleInspectCanberra} />
-
-        <BaselineChapter
-          onSelectRecord={handleSelectRecordFromBaseline}
-          onFilterCategory={handleFilterFromBaseline}
-        />
-
-        <ArchiveExplorer
-          selectedId={selectedRecordId}
-          onSelectId={setSelectedRecordId}
-          category={category}
-          onCategoryChange={setCategory}
-          onlyOpensAgreeing={onlyOpensAgreeing}
-          onOnlyOpensAgreeingChange={setOnlyOpensAgreeing}
-        />
-
-        <RoadmapChapter />
-      </main>
-
-      <FinaleChapter />
     </>
   );
 }
