@@ -82,23 +82,19 @@ export function FutureLabs({ mode, onOpenWorld }: FutureLabsProps) {
               />
             </div>
             <div className="upcoming-paper-card__content">
-              <div className="upcoming-paper-card__top">
-                <span className="os-mono-tag">{paper.releaseLabel}</span>
-                <span className="os-status-pill">{paper.status}</span>
-              </div>
+              <span className="os-status-pill upcoming-paper-card__status">
+                {paper.status}
+              </span>
               <h3 className="upcoming-paper-card__title">{paper.title}</h3>
-              <p className="upcoming-paper-card__teaser">{paper.teaser}</p>
-              <div className="upcoming-paper-card__footer">
-                <a
-                  href={paper.paperUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="upcoming-paper-card__link"
-                >
-                  <span>Paper: {paper.paperLabel}</span>
-                  <span aria-hidden="true">↗</span>
-                </a>
-              </div>
+              <a
+                href={paper.paperUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="upcoming-paper-card__link"
+              >
+                <span>Paper: {paper.paperLabel}</span>
+                <span aria-hidden="true">↗</span>
+              </a>
             </div>
           </article>
         ))}
