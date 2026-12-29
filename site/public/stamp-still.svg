@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420" fill="none">
+  <!-- Original prerendered technical illustration of the mechanical YES stamp (for reduced-motion / no-WebGL) -->
+  <g stroke="#101010" stroke-width="4" stroke-linejoin="round">
+    <!-- Top carbon grip -->
+    <rect x="135" y="34" width="150" height="28" rx="8" fill="#101010" />
+    <!-- Upper cobalt cap -->
+    <rect x="92" y="58" width="236" height="54" rx="16" fill="#1B2EE6" />
+    <!-- Translucent cobalt acrylic housing -->
+    <rect x="64" y="106" width="292" height="142" rx="22" fill="#243BFF" fill-opacity="0.82" />
+    <!-- Studio highlight streak -->
+    <rect x="84" y="120" width="44" height="110" rx="10" fill="#FFFFFF" fill-opacity="0.22" stroke="none" />
+    <!-- Steel guide rods visible inside -->
+    <rect x="112" y="112" width="18" height="218" fill="#E8EEF2" />
+    <rect x="290" y="112" width="18" height="218" fill="#E8EEF2" />
+    <!-- Helical bubblegum pink spring visible inside housing -->
+    <g stroke="#101010" stroke-width="3.5">
+      <rect x="166" y="132" width="88" height="16" rx="8" fill="#FF70BD" />
+      <rect x="166" y="158" width="88" height="16" rx="8" fill="#FF70BD" />
+      <rect x="166" y="184" width="88" height="16" rx="8" fill="#FF70BD" />
+      <rect x="166" y="210" width="88" height="16" rx="8" fill="#FF70BD" />
+      <rect x="166" y="236" width="88" height="16" rx="8" fill="#FF70BD" />
+      <rect x="166" y="262" width="88" height="16" rx="8" fill="#FF70BD" />
+    </g>
+    <!-- Chunky black fasteners -->
+    <circle cx="94" cy="134" r="10" fill="#101010" />
+    <circle cx="326" cy="134" r="10" fill="#101010" />
+    <circle cx="94" cy="222" r="10" fill="#101010" />
+    <circle cx="326" cy="222" r="10" fill="#101010" />
+    <!-- Carbon platen -->
+    <rect x="70" y="314" width="280" height="32" rx="6" fill="#101010" />
+    <!-- Glossy pink rubber printing plate -->
+    <rect x="82" y="346" width="256" height="34" rx="4" fill="#FF70BD" />
+  </g>
+  <text x="210" y="370" text-anchor="middle" font-family="monospace" font-weight="700" font-size="16" fill="#101010" letter-spacing="4">SRL-00 · YES</text>
+</svg>
