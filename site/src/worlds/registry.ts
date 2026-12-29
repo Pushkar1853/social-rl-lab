@@ -28,6 +28,8 @@ export interface WorldEntry {
   readonly evaluationProtocol: string;
   readonly metricSlots: readonly WorldMetricSlot[];
   readonly releaseNote: string;
+  readonly thumbnailSrc?: string;
+  readonly thumbnailAlt?: string;
 }
 
 export interface UpcomingPaperWorld {
@@ -98,6 +100,8 @@ export const WORLD_REGISTRY: readonly WorldEntry[] = [
       { label: 'Mean token log-prob', value: '−0.682' },
     ],
     releaseNote: 'Live interactive world — click to enter full experience.',
+    thumbnailSrc: './thumbnails/agreement-machine.webp',
+    thumbnailAlt: 'Preview of Agreement Machine live world',
   },
   {
     id: 'kl-judges',
@@ -127,6 +131,8 @@ export const WORLD_REGISTRY: readonly WorldEntry[] = [
     ],
     releaseNote:
       'Upcoming — this world unlocks as Sprint 1 ships.',
+    thumbnailSrc: './thumbnails/sprint1-kl-judges.webp',
+    thumbnailAlt: 'Preview of The Tether Observatory upcoming world',
   },
   {
     id: 'offline-rl-dpo',
@@ -156,6 +162,8 @@ export const WORLD_REGISTRY: readonly WorldEntry[] = [
     ],
     releaseNote:
       'Upcoming — this world unlocks as Sprint 2 ships.',
+    thumbnailSrc: './thumbnails/sprint2-offline-rl-dpo.webp',
+    thumbnailAlt: 'Preview of Beyond the Survey upcoming world',
   },
   {
     id: 'social-influence',
@@ -185,6 +193,8 @@ export const WORLD_REGISTRY: readonly WorldEntry[] = [
     ],
     releaseNote:
       'Upcoming — this world unlocks as Sprint 3 ships.',
+    thumbnailSrc: './thumbnails/sprint3-social-influence.webp',
+    thumbnailAlt: 'Preview of The Living Commons upcoming world',
   },
   {
     id: 'paired-arena',
@@ -214,6 +224,8 @@ export const WORLD_REGISTRY: readonly WorldEntry[] = [
     ],
     releaseNote:
       'Upcoming — this world unlocks as Sprint 4 ships.',
+    thumbnailSrc: './thumbnails/sprint4-paired-arena.webp',
+    thumbnailAlt: 'Preview of The Trialworks upcoming world',
   },
   {
     id: 'upcoming-labs',

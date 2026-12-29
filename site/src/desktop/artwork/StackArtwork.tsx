@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { WorldId } from '../../worlds/registry';
+import { getWorldById, type WorldId } from '../../worlds/registry';
 
 export interface StackCardArtwork {
   readonly backLeft: ReactNode;
@@ -7,9 +7,23 @@ export interface StackCardArtwork {
   readonly front: ReactNode;
 }
 
+function WorldThumbnail({ worldId }: { worldId: WorldId }) {
+  return (
+    <img
+      src={getWorldById(worldId).thumbnailSrc}
+      alt=""
+      width={800}
+      height={500}
+      loading="eager"
+      decoding="async"
+      draggable={false}
+    />
+  );
+}
+
 /**
- * Bespoke 76×54 SVG miniature preview cards for all six Research World Stacks.
- * Illustrative original vector artwork only — no fabricated metrics.
+ * Miniature cards for all six Research World Stacks: a world thumbnail in front
+ * of illustrative 76×54 vector artwork — no fabricated metrics.
  */
 export function getStackArtwork(worldId: WorldId): StackCardArtwork {
   switch (worldId) {
@@ -43,33 +57,7 @@ export function getStackArtwork(worldId: WorldId): StackCardArtwork {
             <rect x="61" y="31" width="4" height="9" fill="#101010" />
           </svg>
         ),
-        // Foreground: vivid YES stamp on electric yellow
-        front: (
-          <svg viewBox="0 0 76 54" width="76" height="54" aria-hidden="true">
-            <rect width="76" height="54" fill="#F5FF32" />
-            <text
-              x="38"
-              y="41"
-              textAnchor="middle"
-              fill="#101010"
-              fontSize="24"
-              fontWeight="900"
-              letterSpacing="-1.2"
-              fontFamily="sans-serif"
-            >
-              YES.
-            </text>
-            <g transform="translate(46 24) rotate(-13)">
-              <rect x="-15" y="-14" width="30" height="14" rx="3" fill="#243BFF" stroke="#101010" strokeWidth="1.5" />
-              <rect x="-6" y="-19" width="12" height="5" rx="2" fill="#101010" />
-              <line x1="-8" y1="0" x2="-8" y2="8" stroke="#E8EEFF" strokeWidth="2" />
-              <line x1="8" y1="0" x2="8" y2="8" stroke="#E8EEFF" strokeWidth="2" />
-              <path d="M-3 1 L3 3 L-3 5 L3 7" fill="none" stroke="#FF5DB3" strokeWidth="2" strokeLinecap="round" />
-              <rect x="-14" y="7" width="28" height="4.5" rx="1" fill="#101010" />
-              <rect x="-13" y="11.5" width="26" height="3" fill="#E63950" />
-            </g>
-          </svg>
-        ),
+        front: <WorldThumbnail worldId={worldId} />,
       };
 
     case 'kl-judges':
@@ -94,29 +82,7 @@ export function getStackArtwork(worldId: WorldId): StackCardArtwork {
             <path d="M22 26 H30 M45 26 H53" stroke="#475569" strokeWidth="1.8" />
           </svg>
         ),
-        // Foreground: diverging policy curves
-        front: (
-          <svg viewBox="0 0 76 54" width="76" height="54" aria-hidden="true">
-            <rect width="76" height="54" fill="#F7F9FC" />
-            <line x1="10" y1="43" x2="66" y2="43" stroke="#CBD5E1" strokeWidth="1.2" />
-            <path
-              d="M12 42 C24 41, 28 15, 36 15 C44 15, 48 41, 62 42"
-              fill="rgba(37,99,235,0.16)"
-              stroke="#2563EB"
-              strokeWidth="2"
-            />
-            <path
-              d="M18 42 C30 41, 36 20, 46 20 C56 20, 58 41, 68 42"
-              fill="rgba(236,72,153,0.14)"
-              stroke="#EC4899"
-              strokeWidth="2"
-              strokeDasharray="3 2"
-            />
-            <text x="10" y="14" fill="#0F172A" fontSize="7" fontWeight="700" fontFamily="monospace">
-              KL
-            </text>
-          </svg>
-        ),
+        front: <WorldThumbnail worldId={worldId} />,
       };
 
     case 'offline-rl-dpo':
@@ -140,16 +106,7 @@ export function getStackArtwork(worldId: WorldId): StackCardArtwork {
             <circle cx="64" cy="39" r="3.5" fill="#EA580C" />
           </svg>
         ),
-        // Foreground: paired preference cards
-        front: (
-          <svg viewBox="0 0 76 54" width="76" height="54" aria-hidden="true">
-            <rect width="76" height="54" fill="#FFFFFF" />
-            <rect x="8" y="10" width="27" height="34" rx="3" fill="#EEF2FF" stroke="#4F46E5" strokeWidth="1.6" />
-            <rect x="41" y="10" width="27" height="34" rx="3" fill="#FFF1F2" stroke="#E11D48" strokeWidth="1.6" />
-            <path d="M16 27 L20 31 L28 22" fill="none" stroke="#4F46E5" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M50 22 L59 31 M59 22 L50 31" stroke="#E11D48" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-        ),
+        front: <WorldThumbnail worldId={worldId} />,
       };
 
     case 'social-influence':
@@ -179,22 +136,7 @@ export function getStackArtwork(worldId: WorldId): StackCardArtwork {
             <circle cx="58" cy="36" r="5" fill="#0F172A" />
           </svg>
         ),
-        // Foreground: connected multi-agent graph
-        front: (
-          <svg viewBox="0 0 76 54" width="76" height="54" aria-hidden="true">
-            <rect width="76" height="54" fill="#F6FFFA" />
-            <g stroke="#0F172A" strokeWidth="1.4" opacity="0.5">
-              <line x1="20" y1="18" x2="54" y2="16" />
-              <line x1="20" y1="18" x2="38" y2="39" />
-              <line x1="54" y1="16" x2="38" y2="39" />
-              <line x1="54" y1="16" x2="60" y2="38" />
-            </g>
-            <circle cx="20" cy="18" r="5.5" fill="#10B981" stroke="#0F172A" strokeWidth="1.4" />
-            <circle cx="54" cy="16" r="5.5" fill="#2563EB" stroke="#0F172A" strokeWidth="1.4" />
-            <circle cx="38" cy="39" r="5.5" fill="#F59E0B" stroke="#0F172A" strokeWidth="1.4" />
-            <circle cx="60" cy="38" r="4" fill="#EC4899" stroke="#0F172A" strokeWidth="1.3" />
-          </svg>
-        ),
+        front: <WorldThumbnail worldId={worldId} />,
       };
 
     case 'paired-arena':
@@ -217,18 +159,7 @@ export function getStackArtwork(worldId: WorldId): StackCardArtwork {
             <line x1="32" y1="27" x2="44" y2="27" stroke="#0F172A" strokeWidth="1.8" strokeDasharray="2 2" />
           </svg>
         ),
-        // Foreground: isometric 3D terrain arena
-        front: (
-          <svg viewBox="0 0 76 54" width="76" height="54" aria-hidden="true">
-            <rect width="76" height="54" fill="#F8FAFC" />
-            <polygon points="38,10 66,24 38,38 10,24" fill="#E2E8F0" stroke="#0F172A" strokeWidth="1.4" />
-            <polygon points="10,24 38,38 38,44 10,30" fill="#94A3B8" stroke="#0F172A" strokeWidth="1.2" />
-            <polygon points="66,24 38,38 38,44 66,30" fill="#64748B" stroke="#0F172A" strokeWidth="1.2" />
-            <polygon points="38,17 47,21.5 38,26 29,21.5" fill="#2563EB" stroke="#0F172A" strokeWidth="1.1" />
-            <circle cx="26" cy="25" r="3" fill="#10B981" stroke="#0F172A" strokeWidth="1" />
-            <circle cx="51" cy="24" r="3" fill="#EF4444" stroke="#0F172A" strokeWidth="1" />
-          </svg>
-        ),
+        front: <WorldThumbnail worldId={worldId} />,
       };
 
     case 'upcoming-labs':
