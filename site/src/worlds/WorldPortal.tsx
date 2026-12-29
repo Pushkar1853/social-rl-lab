@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getStackArtwork } from '../desktop/artwork/StackArtwork';
+import type { WorldId } from './registry';
 
 export type PortalPhase = 'idle' | 'entering' | 'exiting';
 
@@ -7,36 +8,44 @@ interface WorldPortalProps {
   phase: PortalPhase;
   originRect: DOMRect | null;
   reducedMotion: boolean;
+  worldId: WorldId;
 }
 
 export function WorldPortal({
   phase,
   originRect,
   reducedMotion,
+  worldId,
 }: WorldPortalProps) {
   const [expanded, setExpanded] = useState(false);
-  const artwork = getStackArtwork('agreement-machine');
+  const artwork = getStackArtwork(worldId);
+  const isDarkWorld = worldId === 's3-swarms';
 
   useEffect(() => {
     if (phase === 'idle') {
       setExpanded(false);
       return;
     }
+
+    let outerRaf = 0;
+    let innerRaf = 0;
+
     if (phase === 'entering') {
       setExpanded(false);
-      const raf = requestAnimationFrame(() => {
-        requestAnimationFrame(() => setExpanded(true));
+      outerRaf = requestAnimationFrame(() => {
+        innerRaf = requestAnimationFrame(() => setExpanded(true));
       });
-      return () => cancelAnimationFrame(raf);
-    }
-    if (phase === 'exiting') {
+    } else if (phase === 'exiting') {
       setExpanded(true);
-      const raf = requestAnimationFrame(() => {
-        requestAnimationFrame(() => setExpanded(false));
+      outerRaf = requestAnimationFrame(() => {
+        innerRaf = requestAnimationFrame(() => setExpanded(false));
       });
-      return () => cancelAnimationFrame(raf);
     }
-    return undefined;
+
+    return () => {
+      cancelAnimationFrame(outerRaf);
+      cancelAnimationFrame(innerRaf);
+    };
   }, [phase]);
 
   if (phase === 'idle') return null;
@@ -47,6 +56,7 @@ export function WorldPortal({
         className={`world-portal-fade${
           phase === 'entering' ? ' world-portal-fade--in' : ''
         }`}
+        style={isDarkWorld ? { background: '#02060B' } : undefined}
         aria-hidden="true"
       />
     );
@@ -66,6 +76,7 @@ export function WorldPortal({
         width: '100vw',
         height: '100vh',
         borderRadius: '0px',
+        background: isDarkWorld ? '#02060B' : undefined,
       }
     : {
         left: `${startRect.left}px`,
@@ -73,6 +84,7 @@ export function WorldPortal({
         width: `${startRect.width}px`,
         height: `${startRect.height}px`,
         borderRadius: '9px',
+        background: isDarkWorld ? '#02060B' : undefined,
       };
 
   return (

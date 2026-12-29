@@ -231,6 +231,94 @@ export function getStackArtwork(worldId: WorldId): StackCardArtwork {
         ),
       };
 
+    case 's3-swarms':
+      return {
+        // Rear left: dark octagonal chamber ribs
+        backLeft: (
+          <svg viewBox="0 0 76 54" width="76" height="54" aria-hidden="true">
+            <rect width="76" height="54" fill="#06111C" />
+            <polygon
+              points="22,6 54,6 68,18 68,36 54,48 22,48 8,36 8,18"
+              fill="none"
+              stroke="#142938"
+              strokeWidth="1.6"
+            />
+            <polygon
+              points="27,13 49,13 59,21 59,33 49,41 27,41 17,33 17,21"
+              fill="none"
+              stroke="#233948"
+              strokeWidth="1.1"
+            />
+            <line x1="22" y1="6" x2="27" y2="13" stroke="#142938" strokeWidth="1" />
+            <line x1="54" y1="6" x2="49" y2="13" stroke="#142938" strokeWidth="1" />
+            <line x1="68" y1="36" x2="59" y2="33" stroke="#142938" strokeWidth="1" />
+            <line x1="8" y1="36" x2="17" y2="33" stroke="#142938" strokeWidth="1" />
+          </svg>
+        ),
+        // Rear right: two crossing cyan trajectory arcs
+        backRight: (
+          <svg viewBox="0 0 76 54" width="76" height="54" aria-hidden="true">
+            <rect width="76" height="54" fill="#06111C" />
+            <path
+              d="M10 40 Q36 8 66 20"
+              fill="none"
+              stroke="#39DEFF"
+              strokeWidth="1.6"
+              opacity="0.85"
+            />
+            <path
+              d="M12 16 Q40 44 64 34"
+              fill="none"
+              stroke="#218BFF"
+              strokeWidth="1.5"
+              opacity="0.85"
+            />
+            <circle cx="10" cy="40" r="2.2" fill="#D5FAFF" />
+            <circle cx="66" cy="20" r="2.2" fill="#39DEFF" />
+            <circle cx="12" cy="16" r="2" fill="#218BFF" />
+            <circle cx="64" cy="34" r="2.2" fill="#75E7BC" />
+          </svg>
+        ),
+        // Foreground: deep navy swarm with 14 luminous nodes, 3 cyan links, white s³ mark
+        front: (
+          <svg viewBox="0 0 76 54" width="76" height="54" aria-hidden="true">
+            <rect width="76" height="54" fill="#02060B" />
+            <g stroke="#39DEFF" strokeWidth="0.95" opacity="0.72">
+              <line x1="18" y1="16" x2="43" y2="21" />
+              <line x1="43" y1="21" x2="61" y2="14" />
+              <line x1="43" y1="21" x2="54" y2="39" />
+            </g>
+            <g fill="#218BFF">
+              <circle cx="12" cy="28" r="1.4" opacity="0.7" />
+              <circle cx="24" cy="10" r="1.2" opacity="0.65" />
+              <circle cx="31" cy="31" r="1.5" opacity="0.8" />
+              <circle cx="36" cy="12" r="1.2" opacity="0.65" />
+              <circle cx="48" cy="10" r="1.3" opacity="0.7" />
+              <circle cx="66" cy="25" r="1.4" opacity="0.75" />
+              <circle cx="62" cy="44" r="1.2" opacity="0.65" />
+              <circle cx="39" cy="43" r="1.3" opacity="0.7" />
+              <circle cx="27" cy="41" r="1.2" opacity="0.6" />
+              <circle cx="52" cy="27" r="1.4" opacity="0.8" />
+            </g>
+            <circle cx="18" cy="16" r="2.2" fill="#39DEFF" />
+            <circle cx="43" cy="21" r="2.6" fill="#D5FAFF" />
+            <circle cx="61" cy="14" r="2" fill="#39DEFF" />
+            <circle cx="54" cy="39" r="2.2" fill="#75E7BC" />
+            <text
+              x="9"
+              y="45"
+              fill="#EDF5FA"
+              fontSize="12"
+              fontWeight="700"
+              letterSpacing="-0.5"
+              fontFamily="sans-serif"
+            >
+              s³
+            </text>
+          </svg>
+        ),
+      };
+
     case 'upcoming-labs':
     default:
       return {
