@@ -6,7 +6,7 @@ export type WorldId =
   | 'paired-arena'
   | 'upcoming-labs';
 
-export type WorldStatus = 'LIVE' | 'Upcoming';
+export type WorldStatus = 'LIVE' | 'Preview' | 'Upcoming';
 
 export interface WorldMetricSlot {
   readonly label: string;
@@ -108,9 +108,9 @@ export const WORLD_REGISTRY: readonly WorldEntry[] = [
     label: '02 · KL & Judges',
     shortLabel: 'KL & Judges',
     conceptTitle: 'The Tether Observatory',
-    status: 'Upcoming',
-    sprintTag: 'Sprint 1 · Upcoming',
-    launchable: false,
+    status: 'Preview',
+    sprintTag: 'Sprint 1 · Preview',
+    launchable: true,
     researchQuestion:
       'A policy, a reward and a delicate gravitational tether. Explore what happens when the instrument measuring success has blind spots of its own.',
     summary:
@@ -129,7 +129,7 @@ export const WORLD_REGISTRY: readonly WorldEntry[] = [
       { label: 'Judge TPR / TNR', value: 'Awaiting run' },
     ],
     releaseNote:
-      'Upcoming — this world unlocks as Sprint 1 ships.',
+      'Interactive preview sandbox — awaiting Sprint 1 run.',
   },
   {
     id: 'offline-rl-dpo',
@@ -137,9 +137,9 @@ export const WORLD_REGISTRY: readonly WorldEntry[] = [
     label: '03 · Offline RL vs DPO',
     shortLabel: 'Offline RL vs DPO',
     conceptTitle: 'Beyond the Survey',
-    status: 'Upcoming',
-    sprintTag: 'Sprint 2 · Upcoming',
-    launchable: false,
+    status: 'Preview',
+    sprintTag: 'Sprint 2 · Preview',
+    launchable: true,
     researchQuestion:
       'Beyond the edge of the dataset, the highest peaks can be illusions. Lead an expedition through the uncertain terrain of offline reinforcement learning.',
     summary:
@@ -158,7 +158,7 @@ export const WORLD_REGISTRY: readonly WorldEntry[] = [
       { label: 'Eval-gaming delta', value: 'Awaiting run' },
     ],
     releaseNote:
-      'Upcoming — this world unlocks as Sprint 2 ships.',
+      'Interactive preview sandbox — awaiting Sprint 2 run.',
   },
   {
     id: 'social-influence',
@@ -166,9 +166,9 @@ export const WORLD_REGISTRY: readonly WorldEntry[] = [
     label: '04 · Social Influence',
     shortLabel: 'Social Influence',
     conceptTitle: 'The Living Commons',
-    status: 'Upcoming',
-    sprintTag: 'Sprint 3 · Upcoming',
-    launchable: false,
+    status: 'Preview',
+    sprintTag: 'Sprint 3 · Preview',
+    launchable: true,
     researchQuestion:
       'A tiny society shares a fragile ecosystem. Follow the invisible connections between its inhabitants and explore how influence shapes collective life.',
     summary:
@@ -187,7 +187,7 @@ export const WORLD_REGISTRY: readonly WorldEntry[] = [
       { label: 'Commons sustainability', value: 'Awaiting run' },
     ],
     releaseNote:
-      'Upcoming — this world unlocks as Sprint 3 ships.',
+      'Interactive preview sandbox — awaiting Sprint 3 run.',
   },
   {
     id: 'paired-arena',
@@ -195,9 +195,9 @@ export const WORLD_REGISTRY: readonly WorldEntry[] = [
     label: '05 · PAIRED 3D Arena',
     shortLabel: 'PAIRED 3D Arena',
     conceptTitle: 'The Trialworks',
-    status: 'Upcoming',
-    sprintTag: 'Sprint 4 · Upcoming',
-    launchable: false,
+    status: 'Preview',
+    sprintTag: 'Sprint 4 · Preview',
+    launchable: true,
     researchQuestion:
       'Enter a labyrinth that learns how to challenge its inhabitants. Build the next trial yourself and discover the difference between a difficult problem and an impossible one.',
     summary:
@@ -216,7 +216,7 @@ export const WORLD_REGISTRY: readonly WorldEntry[] = [
       { label: 'Zero-shot transfer', value: 'Awaiting run' },
     ],
     releaseNote:
-      'Upcoming — this world unlocks as Sprint 4 ships.',
+      'Interactive preview sandbox — awaiting Sprint 4 run.',
   },
   {
     id: 'upcoming-labs',

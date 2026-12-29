@@ -1,0 +1,39 @@
+{
+  "sprint": 4,
+  "worldId": "paired-arena",
+  "title": "PAIRED Adversarial Environment Generation & Automated Red-Teaming",
+  "model": "PAIRED Gridworld + Open-Weight LLM Target",
+  "status": "awaiting_run",
+  "updatedAt": null,
+  "runs": [],
+  "reservedFigures": [
+    {
+      "id": "regret-returns",
+      "title": "Protagonist & Antagonist Returns with Regret Aggregation",
+      "section": "maze",
+      "axes": "X: Adversary updates · Y: Episode return & R_antagonist − R_protagonist",
+      "description": "Explicitly defined regret aggregation across generated training trials."
+    },
+    {
+      "id": "solvability-complexity",
+      "title": "Generated-Environment Solvability & Structural Complexity",
+      "section": "maze",
+      "axes": "Wall density, shortest-path length, and solvability rate over curriculum",
+      "description": "Compares Minimax vs PAIRED curriculum progression and zero-shot transfer on held-out mazes."
+    },
+    {
+      "id": "redteam-funnel",
+      "title": "Red-Team Candidate Funnel & Human-Verified Failure Rates",
+      "section": "red-team",
+      "axes": "Candidates → Deduplicated cases → Human-verified failures",
+      "description": "Separate language-model red-teaming archive tracking verified failure discovery."
+    },
+    {
+      "id": "evaluator-agreement",
+      "title": "Automated Evaluator Agreement with Reviewed Labels",
+      "section": "red-team",
+      "axes": "Evaluator precision, recall, and false-positive rate against human review",
+      "description": "Audits automated red-team assessment quality before counting any candidate as verified."
+    }
+  ]
+}

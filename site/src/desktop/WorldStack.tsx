@@ -114,6 +114,10 @@ export function WorldStack({
           <span className="world-stack__pill world-stack__pill--live">
             LIVE
           </span>
+        ) : world.status === 'Preview' ? (
+          <span className="world-stack__pill world-stack__pill--preview">
+            Preview
+          </span>
         ) : world.label !== 'Upcoming' ? (
           <span className="world-stack__pill">Upcoming</span>
         ) : null}

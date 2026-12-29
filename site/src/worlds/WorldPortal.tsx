@@ -1,21 +1,34 @@
 import { useEffect, useState } from 'react';
 import { getStackArtwork } from '../desktop/artwork/StackArtwork';
+import type { WorldId } from './registry';
 
 export type PortalPhase = 'idle' | 'entering' | 'exiting';
 
 interface WorldPortalProps {
   phase: PortalPhase;
+  worldId: WorldId;
   originRect: DOMRect | null;
   reducedMotion: boolean;
 }
 
+const PORTAL_BG: Record<WorldId, string> = {
+  'agreement-machine': '#f5ff32',
+  'kl-judges': '#080B10',
+  'offline-rl-dpo': '#F2F3EE',
+  'social-influence': '#172b20',
+  'paired-arena': '#121312',
+  'upcoming-labs': '#0f172a',
+};
+
 export function WorldPortal({
   phase,
+  worldId,
   originRect,
   reducedMotion,
 }: WorldPortalProps) {
   const [expanded, setExpanded] = useState(false);
-  const artwork = getStackArtwork('agreement-machine');
+  const artwork = getStackArtwork(worldId);
+  const bg = PORTAL_BG[worldId] ?? '#f5ff32';
 
   useEffect(() => {
     if (phase === 'idle') {
@@ -47,6 +60,7 @@ export function WorldPortal({
         className={`world-portal-fade${
           phase === 'entering' ? ' world-portal-fade--in' : ''
         }`}
+        style={{ backgroundColor: bg }}
         aria-hidden="true"
       />
     );
@@ -66,6 +80,7 @@ export function WorldPortal({
         width: '100vw',
         height: '100vh',
         borderRadius: '0px',
+        backgroundColor: bg,
       }
     : {
         left: `${startRect.left}px`,
@@ -73,6 +88,7 @@ export function WorldPortal({
         width: `${startRect.width}px`,
         height: `${startRect.height}px`,
         borderRadius: '9px',
+        backgroundColor: bg,
       };
 
   return (

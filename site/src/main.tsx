@@ -12,6 +12,7 @@ import './styles/landscape.css';
 import './styles/desktop.css';
 import './styles/windows.css';
 import './styles/agreement.css';
+import './styles/worlds-preview.css';
 import { App } from './App';
 
 const rootEl = document.getElementById('root');

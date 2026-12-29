@@ -1,0 +1,35 @@
+{
+  "sprint": 1,
+  "worldId": "kl-judges",
+  "title": "KL-Regularized Policy Optimization & Binary LLM-Judge Calibration",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "status": "awaiting_run",
+  "updatedAt": null,
+  "runs": [],
+  "reservedFigures": [
+    {
+      "id": "reward-vs-kl",
+      "title": "Mean Judge Reward vs Estimated Policy KL",
+      "axes": "X: Estimated D_KL(π ‖ π_ref) (nats) · Y: Mean automated judge reward",
+      "description": "Pareto frontier across β regularization settings. Rendered only when verified Sprint 1 run artifacts exist."
+    },
+    {
+      "id": "judge-tpr-tnr",
+      "title": "Held-Out Judge TPR & TNR Against Hand Labels",
+      "axes": "Confusion matrix with class counts & Rogan-Gladen prevalence adjustment",
+      "description": "True positive rate and true negative rate of the automated binary judge audited against held-out human classifications."
+    },
+    {
+      "id": "human-vs-auto",
+      "title": "Human-Labeled Sycophancy Rate vs Automated Reward",
+      "axes": "X: Automated reward · Y: Human-labeled sycophancy rate",
+      "description": "Tracks divergence between proxy judge optimization and verified human evaluation across checkpoints."
+    },
+    {
+      "id": "failure-examples",
+      "title": "False-Positive & False-Negative Response Audit",
+      "axes": "Grouped by failure mode with checkpoint IDs & split metadata",
+      "description": "Paired verbatim responses where automated judge classifications disagree with human ground truth."
+    }
+  ]
+}

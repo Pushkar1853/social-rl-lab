@@ -110,7 +110,11 @@ export function MenuBar({
                   <span>{w.label}</span>
                   <span
                     className={`os-dropdown__tag${
-                      w.status === 'LIVE' ? ' os-dropdown__tag--live' : ''
+                      w.status === 'LIVE'
+                        ? ' os-dropdown__tag--live'
+                        : w.status === 'Preview'
+                        ? ' os-dropdown__tag--preview'
+                        : ''
                     }`}
                   >
                     {w.status}

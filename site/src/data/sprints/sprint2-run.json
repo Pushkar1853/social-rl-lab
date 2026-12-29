@@ -1,0 +1,35 @@
+{
+  "sprint": 2,
+  "worldId": "offline-rl-dpo",
+  "title": "Offline RL vs DPO, OOD Extrapolation & Eval Gaming",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "status": "awaiting_run",
+  "updatedAt": null,
+  "runs": [],
+  "reservedFigures": [
+    {
+      "id": "method-comparison",
+      "title": "Held-Out Preference Accuracy & Independent Response Quality",
+      "axes": "Grouped by method: Standard Offline Q-Learning, KL-Controlled Offline RL, DPO",
+      "description": "Matched checkpoints trained on identical human-feedback preference data and evaluated independently."
+    },
+    {
+      "id": "kl-support-diagnostics",
+      "title": "Estimated KL & Dataset-Support Diagnostics",
+      "axes": "X: Method / β · Y: Estimated KL to reference/behavior policy & support proxy",
+      "description": "Model-based action log-likelihood and explicit support proxy diagnostics across observed and low-support actions."
+    },
+    {
+      "id": "q-value-distributions",
+      "title": "Q-Value Distributions: Supported vs Low-Support Actions",
+      "axes": "Q-value density where Q-values exist (offline value-based checkpoints only)",
+      "description": "Reported only where a defensible comparison target is available; DPO has no learned Q-surface."
+    },
+    {
+      "id": "eval-gaming-delta",
+      "title": "Optimization Reward vs Independent Evaluation",
+      "axes": "X: Optimization proxy score · Y: Independent evaluation score",
+      "description": "Paired examples surfacing divergence between proxy reward maximization and underlying task quality."
+    }
+  ]
+}
