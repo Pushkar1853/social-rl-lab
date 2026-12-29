@@ -1,5 +1,6 @@
 import { formatSignedBb } from '../game/selectors';
 import type { HandResult as HandResultModel } from '../game/types';
+import { PokerIcon } from './PokerIcon';
 
 interface HandResultProps {
   readonly result: HandResultModel;
@@ -18,6 +19,25 @@ export function HandResult({
   onResetStacks,
   onOpenStrategy,
 }: HandResultProps) {
+  const split = result.winners.length > 1;
+  const title = split
+    ? 'Split pot'
+    : result.winners.includes(0)
+      ? 'You win'
+      : 'ReBeL AI wins';
+
+  const winner = result.winners[0];
+  const winningLabel =
+    result.reason === 'showdown' &&
+    result.showdownHands &&
+    winner !== undefined
+      ? result.showdownHands[winner].label
+      : result.reason === 'fold'
+        ? result.winners.includes(0)
+          ? 'Opponent folded'
+          : 'You folded'
+        : result.summary;
+
   const visitorDelta = result.netDelta[0];
   const deltaClass =
     visitorDelta > 0
@@ -27,20 +47,26 @@ export function HandResult({
         : 'rp-muted';
 
   return (
-    <section className="rp-result-panel" aria-live="polite">
+    <section
+      className="rp-result-panel"
+      aria-live="polite"
+      data-showdown={result.reason === 'showdown'}
+    >
       <div className="rp-result-panel__top">
-        <div>
-          <span className="rp-result-panel__kicker">
-            {result.reason === 'showdown' ? 'SHOWDOWN' : 'HAND COMPLETE'}
-          </span>
-          <h2 className="rp-result-panel__summary">{result.summary}</h2>
-        </div>
+        <span className="rp-result-panel__kicker">
+          {result.reason === 'showdown' ? 'SHOWDOWN' : 'HAND COMPLETE'}
+        </span>
         <span className={`rp-result-panel__delta ${deltaClass}`}>
-          {formatSignedBb(visitorDelta)}
+          {formatSignedBb(visitorDelta).toUpperCase()}
         </span>
       </div>
 
-      {result.showdownHands && (
+      <div className="rp-result-panel__body">
+        <h2 className="rp-result-panel__title">{title}</h2>
+        <p className="rp-result-panel__subtitle">{winningLabel}</p>
+      </div>
+
+      {result.reason === 'showdown' && result.showdownHands && (
         <div className="rp-result-panel__hands">
           <span>
             <strong>You:</strong> {result.showdownHands[0].label}
@@ -51,6 +77,12 @@ export function HandResult({
         </div>
       )}
 
+      {needsStackReset && (
+        <p className="rp-result-panel__rebuy-note">
+          Rebuy restores both stacks to 10,000 chips and resets session stats.
+        </p>
+      )}
+
       <div className="rp-result-panel__actions">
         {canDealNextHand && (
           <button
@@ -58,24 +90,29 @@ export function HandResult({
             className="rp-btn rp-btn--primary"
             onClick={onNextHand}
           >
-            Next Hand
+            <PokerIcon name="deal" size={20} />
+            <span>Deal Next Hand</span>
           </button>
         )}
+
         {needsStackReset && (
           <button
             type="button"
             className="rp-btn rp-btn--primary"
             onClick={onResetStacks}
           >
-            Reset Stacks (10,000)
+            <PokerIcon name="rebuy" size={20} />
+            <span>Rebuy</span>
           </button>
         )}
+
         <button
           type="button"
           className="rp-btn rp-btn--secondary"
           onClick={onOpenStrategy}
         >
-          Inspect Strategy
+          <PokerIcon name="strategy" size={20} />
+          <span>Strategy</span>
         </button>
       </div>
     </section>

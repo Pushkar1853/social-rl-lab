@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { usePokerGame } from './game/usePokerGame';
 import { ResearchNarrative } from './research/ResearchNarrative';
 import { PokerScene } from './scene/PokerScene';
-import type { TableMode } from './scene/table';
 import { useSolver } from './solver/useSolver';
 import { GameHUD } from './ui/GameHUD';
 import { ReturnBar } from './ui/ReturnBar';
 import './rebel-poker.css';
+import './scene/photostage.css';
+import './ui/western-controls.css';
 
 interface RebelPokerWorldProps {
   readonly reducedMotion: boolean;
@@ -18,7 +19,6 @@ export function RebelPokerWorld({
   onExitToDesktop,
 }: RebelPokerWorldProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [tableMode, setTableMode] = useState<TableMode>('saloon');
   const [peekingCards, setPeekingCards] = useState(false);
 
   const {
@@ -52,20 +52,31 @@ export function RebelPokerWorld({
     window.scrollTo(0, 0);
   }, []);
 
-  // Escape closes Strategy drawer first; returns to Desktop when drawer is closed
+  // Escape closes Strategy drawer first, then lowers peeked cards, then exits
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (drawerOpen) {
-          setDrawerOpen(false);
-        } else {
-          onExitToDesktop();
-        }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.repeat) return;
+
+      if (drawerOpen) {
+        event.preventDefault();
+        setDrawerOpen(false);
+        return;
       }
+
+      if (peekingCards) {
+        event.preventDefault();
+        setPeekingCards(false);
+        return;
+      }
+
+      onExitToDesktop();
     };
+
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [drawerOpen, onExitToDesktop]);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [drawerOpen, peekingCards, onExitToDesktop]);
 
   const scrollToElement = useCallback(
     (id: string) => {
@@ -78,6 +89,30 @@ export function RebelPokerWorld({
     },
     [reducedMotion]
   );
+
+  const handleTogglePeek = useCallback(() => {
+    setPeekingCards((previous) => !previous);
+  }, []);
+
+  const handleOpenDrawer = useCallback(() => {
+    setPeekingCards(false);
+    setDrawerOpen(true);
+  }, []);
+
+  const handleToggleDrawer = useCallback(() => {
+    setPeekingCards(false);
+    setDrawerOpen((previous) => !previous);
+  }, []);
+
+  const handleNextHand = useCallback(() => {
+    setPeekingCards(false);
+    dealNextHand();
+  }, [dealNextHand]);
+
+  const handleResetStacks = useCallback(() => {
+    setPeekingCards(false);
+    resetStacks();
+  }, [resetStacks]);
 
   const handleReturnToTable = useCallback(() => {
     window.scrollTo({
@@ -95,26 +130,24 @@ export function RebelPokerWorld({
     <div className="rebel-world">
       <ReturnBar
         drawerOpen={drawerOpen}
-        tableMode={tableMode}
-        onTableModeChange={setTableMode}
         onExitToDesktop={onExitToDesktop}
-        onToggleDrawer={() => setDrawerOpen((prev) => !prev)}
+        onToggleDrawer={handleToggleDrawer}
         onJumpToResearch={() => scrollToElement('rp-research')}
       />
 
       <main>
         <section
           className="rp-game-viewport"
+          data-reduced-motion={reducedMotion}
           aria-label="Playable ReBeL Poker table"
         >
           <PokerScene
             state={state}
-            rangeEntropy={rangeEntropy}
             isAiThinking={isThinking}
             drawerOpen={drawerOpen}
-            tableMode={tableMode}
             peekingCards={peekingCards}
             reducedMotion={reducedMotion}
+            onTogglePeek={handleTogglePeek}
           />
 
           <GameHUD
@@ -130,11 +163,11 @@ export function RebelPokerWorld({
             canDealNextHand={canDealNextHand}
             needsStackReset={needsStackReset}
             onAction={submitVisitorAction}
-            onNextHand={dealNextHand}
-            onResetStacks={resetStacks}
-            onTogglePeek={() => setPeekingCards((prev) => !prev)}
+            onNextHand={handleNextHand}
+            onResetStacks={handleResetStacks}
+            onTogglePeek={handleTogglePeek}
             onCloseDrawer={() => setDrawerOpen(false)}
-            onOpenDrawer={() => setDrawerOpen(true)}
+            onOpenDrawer={handleOpenDrawer}
             onJumpToResearch={() => scrollToElement('rp-research')}
             onJumpToMethodology={handleJumpToMethodology}
           />

@@ -20,4 +20,31 @@
   --rp-radius-panel: 10px;
   --rp-radius-btn: 7px;
   --rp-bar-h: 44px;
+  --rp-photo-bar-h: 56px;
+
+  /* Photographic Western table palette */
+  --rp-west-ink: #1C1510;
+  --rp-west-espresso: #241A13;
+  --rp-west-walnut: #38271C;
+  --rp-west-leather: #493122;
+  --rp-west-oxblood: #662A24;
+  --rp-west-oxblood-light: #8C4035;
+
+  --rp-west-brass: #B78C4E;
+  --rp-west-brass-light: #DFC089;
+  --rp-west-gold: #D5A65A;
+  --rp-west-gold-light: #EDCA87;
+  --rp-west-gold-dark: #93652F;
+
+  --rp-west-paper: #F1E5C9;
+  --rp-west-paper-muted: #C9B798;
+  --rp-west-rule: rgba(208, 165, 97, 0.46);
+  --rp-west-focus: #F5D79A;
+
+  --rp-west-serif: Georgia, 'Playfair Display', 'Archivo', serif;
+  --rp-west-ease: cubic-bezier(0.22, 0.78, 0.24, 1);
+
+  --rp-west-shadow:
+    0 2px 3px rgba(10, 6, 3, 0.44),
+    0 7px 18px rgba(10, 6, 3, 0.22);
 }

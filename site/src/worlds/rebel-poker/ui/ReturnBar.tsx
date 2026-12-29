@@ -1,9 +1,7 @@
-import type { TableMode } from '../scene/table';
+import { PokerIcon } from './PokerIcon';
 
 interface ReturnBarProps {
   readonly drawerOpen: boolean;
-  readonly tableMode: TableMode;
-  readonly onTableModeChange: (mode: TableMode) => void;
   readonly onExitToDesktop: () => void;
   readonly onToggleDrawer: () => void;
   readonly onJumpToResearch: () => void;
@@ -11,8 +9,6 @@ interface ReturnBarProps {
 
 export function ReturnBar({
   drawerOpen,
-  tableMode,
-  onTableModeChange,
   onExitToDesktop,
   onToggleDrawer,
   onJumpToResearch,
@@ -22,65 +18,44 @@ export function ReturnBar({
       <div className="rp-return-bar__left">
         <button
           type="button"
-          className="world-return-btn rp-return-btn"
+          className="rp-west-btn rp-return-btn"
           onClick={onExitToDesktop}
         >
-          <span aria-hidden="true">←</span>
-          <span>Desktop</span>
+          <PokerIcon name="desktop" size={18} />
+          <span className="rp-nav-label">Desktop</span>
         </button>
-        <span className="rp-return-bar__title">06 / ReBeL Poker</span>
+
+        <span className="rp-return-bar__title">
+          <span className="rp-return-bar__index">06</span>
+          <span className="rp-return-bar__sep" aria-hidden="true"> / </span>
+          ReBeL Poker
+        </span>
       </div>
 
-      <div className="rp-return-bar__right">
-        <div
-          className="rp-mode-toggle"
-          role="group"
-          aria-label="Table environment"
+      <nav
+        className="rp-return-bar__right"
+        aria-label="Poker research tools"
+      >
+        <button
+          type="button"
+          className="rp-west-btn rp-nav-btn"
+          onClick={onJumpToResearch}
         >
-          <button
-            type="button"
-            className={`rp-mode-toggle__btn${
-              tableMode === 'saloon' ? ' is-active' : ''
-            }`}
-            aria-pressed={tableMode === 'saloon'}
-            onClick={() => onTableModeChange('saloon')}
-          >
-            Saloon
-          </button>
-          <button
-            type="button"
-            className={`rp-mode-toggle__btn${
-              tableMode === 'camp' ? ' is-active' : ''
-            }`}
-            aria-pressed={tableMode === 'camp'}
-            onClick={() => onTableModeChange('camp')}
-          >
-            Camp Table
-          </button>
-        </div>
+          <PokerIcon name="research" size={18} />
+          <span className="rp-nav-label">Research</span>
+        </button>
 
         <button
           type="button"
-          className="rp-nav-btn"
-          onClick={onJumpToResearch}
-        >
-          Research
-        </button>
-        <button
-          type="button"
-          className={`rp-nav-btn rp-nav-btn--strategy${
-            drawerOpen ? ' is-active' : ''
-          }`}
+          className="rp-west-btn rp-nav-btn rp-nav-btn--strategy"
           aria-expanded={drawerOpen}
           aria-controls="rp-strategy-drawer"
           onClick={onToggleDrawer}
         >
-          <span>Strategy</span>
-          <span className="rp-nav-btn__icon" aria-hidden="true">
-            ▤
-          </span>
+          <PokerIcon name="strategy" size={18} />
+          <span className="rp-nav-label">Strategy</span>
         </button>
-      </div>
+      </nav>
     </header>
   );
 }

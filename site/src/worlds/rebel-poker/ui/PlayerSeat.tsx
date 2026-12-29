@@ -6,7 +6,7 @@ import {
   RANK_CHARS,
   SUIT_SYMBOLS,
 } from '../game/cards';
-import { formatChips } from '../game/selectors';
+import { formatBb } from '../game/selectors';
 import type { Card } from '../game/types';
 
 interface CardChipProps {
@@ -62,12 +62,7 @@ interface PlayerSeatProps {
   readonly isThinking?: boolean;
   readonly folded: boolean;
   readonly allIn: boolean;
-  readonly hole: readonly Card[];
-  readonly revealHole: boolean;
-  readonly winningCards?: readonly Card[];
   readonly variant: 'ai' | 'visitor';
-  readonly rangeEntropy?: number;
-  readonly compact?: boolean;
 }
 
 export function PlayerSeat({
@@ -79,68 +74,58 @@ export function PlayerSeat({
   isThinking = false,
   folded,
   allIn,
-  hole,
-  revealHole,
-  winningCards,
   variant,
-  rangeEntropy,
-  compact = false,
 }: PlayerSeatProps) {
-  const winSet = new Set(winningCards ?? []);
+  let statusText = '';
+  if (folded) {
+    statusText = 'Folded';
+  } else if (allIn) {
+    statusText = 'All-In';
+  } else if (isThinking) {
+    statusText = 'Thinking…';
+  } else if (streetCommitted > 0) {
+    statusText = `In play  ${formatBb(streetCommitted).toUpperCase()}`;
+  }
 
   return (
     <div
-      className={`rp-seat rp-seat--${variant}${
-        compact ? ' rp-seat--compact' : ''
-      }${isActive ? ' rp-seat--active' : ''}${folded ? ' rp-seat--folded' : ''}`}
+      className={`rp-seat-plate rp-seat-plate--${variant}${
+        folded ? ' is-folded' : ''
+      }`}
+      data-active={isActive}
+      data-thinking={isThinking}
     >
-      <div className="rp-seat__info">
-        <div className="rp-seat__header">
-          <span className="rp-seat__name">{name}</span>
-          {isButton && (
-            <span className="rp-dealer-btn" title="Dealer button">
-              D
-            </span>
-          )}
-          {allIn && (
-            <span className="rp-seat__tag rp-seat__tag--allin">ALL-IN</span>
-          )}
-          {folded && <span className="rp-seat__tag">FOLDED</span>}
+      <div className="rp-seat-plate__header">
+        <span className="rp-seat-plate__identity">
           {isThinking && (
-            <span className="rp-seat__tag rp-seat__tag--thinking">
-              Searching…
-            </span>
+            <span className="rp-seat-plate__pulse" aria-hidden="true" />
           )}
-        </div>
-        <div className="rp-seat__metrics">
-          <span className="rp-seat__stack">{formatChips(stack)}</span>
-          {streetCommitted > 0 && (
-            <span className="rp-seat__bet">
-              In {formatChips(streetCommitted)}
-            </span>
-          )}
-          {variant === 'ai' && rangeEntropy !== undefined && (
-            <span
-              className="rp-seat__entropy"
-              title="Normalized belief entropy over your 1,326 possible hands."
-            >
-              H {Math.round(rangeEntropy * 100)}%
-            </span>
-          )}
-        </div>
+          <span className="rp-seat-plate__name">{name}</span>
+        </span>
+
+        {isButton && (
+          <span
+            className="rp-dealer-coin"
+            title="Dealer"
+            aria-label="Dealer"
+          >
+            D
+          </span>
+        )}
       </div>
 
-      <div className="rp-seat__cards">
-        {hole.map((card, i) => (
-          <PlayingCardChip
-            key={i}
-            card={revealHole ? card : null}
-            faceDown={!revealHole}
-            highlighted={revealHole && winSet.has(card)}
-            size={compact ? 'sm' : variant === 'visitor' ? 'lg' : 'sm'}
-          />
-        ))}
-      </div>
+      <strong className="rp-seat-plate__stack">
+        {formatBb(stack).toUpperCase()}
+      </strong>
+
+      {statusText && (
+        <span
+          className="rp-seat-plate__status"
+          aria-live={isThinking ? 'polite' : undefined}
+        >
+          {statusText}
+        </span>
+      )}
     </div>
   );
 }

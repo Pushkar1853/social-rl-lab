@@ -1,0 +1,664 @@
+/* ============================================================
+   PHOTOGRAPHIC STAGE & PHYSICAL TABLE OBJECTS
+   All selectors scoped under .rebel-world
+   ============================================================ */
+
+.rebel-world .rp-game-viewport {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100svh;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #100e0b;
+}
+
+.rebel-world .rp-scene-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.rebel-world .rp-photo-frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, calc(100svh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  transform: translate(-50%, -50%);
+  container-type: inline-size;
+}
+
+.rebel-world .rp-photo-world {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+  transform:
+    perspective(1800px)
+    translate3d(var(--rp-dx, 0px), var(--rp-dy, 0px), 0)
+    rotateX(var(--rp-rx, 0deg))
+    rotateY(var(--rp-ry, 0deg))
+    scale(1.035);
+  will-change: transform;
+}
+
+.rebel-world .rp-photo-plate {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  pointer-events: none;
+}
+
+.rebel-world .rp-photo-plate-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 72px;
+  background: radial-gradient(ellipse 75% 65% at 50% 52%, #3a2a1d 0%, #1d150e 65%, #100c08 100%);
+  color: var(--rp-west-paper-muted);
+  font: 12px var(--rp-font-mono);
+}
+
+.rebel-world .rp-stage-anchor {
+  position: absolute;
+  left: var(--rp-x);
+  top: var(--rp-y);
+  transform: translate(-50%, -50%);
+  transform-style: preserve-3d;
+}
+
+/* Vignette & Lantern light */
+.rebel-world .rp-photo-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+  background:
+    radial-gradient(
+      ellipse 82% 76% at 49% 48%,
+      transparent 42%,
+      rgba(24, 13, 6, 0.07) 68%,
+      rgba(12, 7, 4, 0.38) 100%
+    ),
+    linear-gradient(
+      to bottom,
+      rgba(8, 6, 4, 0.19),
+      transparent 17%,
+      transparent 76%,
+      rgba(10, 6, 3, 0.23)
+    );
+}
+
+.rebel-world .rp-lantern-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 45% 53% at 40% 43%,
+    rgba(255, 184, 100, 0.12),
+    rgba(255, 163, 71, 0.035) 54%,
+    transparent 82%
+  );
+  mix-blend-mode: screen;
+  animation: rp-lantern-breathe 8.6s ease-in-out infinite;
+}
+
+@keyframes rp-lantern-breathe {
+  0%, 100% { opacity: 0.38; }
+  23% { opacity: 0.51; }
+  47% { opacity: 0.42; }
+  68% { opacity: 0.59; }
+  84% { opacity: 0.46; }
+}
+
+.rebel-world .rp-dust-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0.75;
+}
+
+/* ============================================================
+   VINTAGE PLAYING CARDS (3D FLIPPABLE SVG)
+   ============================================================ */
+.rebel-world .rp-vcard {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  perspective: 900px;
+  transform-style: preserve-3d;
+}
+
+.rebel-world .rp-vcard__rotor {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateY(180deg);
+  transition: transform 480ms cubic-bezier(0.22, 0.72, 0.18, 1);
+}
+
+.rebel-world .rp-vcard[data-face-up="true"] .rp-vcard__rotor {
+  transform: rotateY(0deg);
+}
+
+.rebel-world .rp-vcard__side {
+  position: absolute;
+  inset: 0;
+  border-radius: 5%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rebel-world .rp-vcard__side svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.rebel-world .rp-vcard__front {
+  transform: rotateY(0deg) translateZ(0.3px);
+}
+
+.rebel-world .rp-vcard__back {
+  transform: rotateY(180deg) translateZ(0.3px);
+}
+
+.rebel-world .rp-vcard[data-winning="true"] {
+  filter:
+    drop-shadow(0 0 1px #F8D999)
+    drop-shadow(0 0 7px rgba(224, 173, 83, 0.5));
+}
+
+/* ============================================================
+   DECK SHOE
+   ============================================================ */
+.rebel-world .rp-deck-shoe {
+  position: absolute;
+  left: 26%;
+  top: 42%;
+  width: 4.5cqw;
+  transform:
+    translate(-50%, -50%)
+    perspective(1050px)
+    rotateX(48deg)
+    rotateZ(-9deg);
+  border-radius: 5%;
+  box-shadow:
+    0 1px #D4C4A6,
+    0 3px #BCA786,
+    0 5px #E0D1B1,
+    0 7px #B4A182,
+    2px 11px 6px rgba(15, 8, 4, 0.4);
+}
+
+/* ============================================================
+   COMMUNITY BOARD
+   ============================================================ */
+.rebel-world .rp-community-board {
+  position: absolute;
+  left: 50%;
+  top: 51%;
+  display: flex;
+  gap: 0.72cqw;
+  transform:
+    translate(-50%, -50%)
+    perspective(1100px)
+    rotateX(42deg);
+  transform-style: preserve-3d;
+}
+
+.rebel-world .rp-board-slot {
+  position: relative;
+  width: 6.35cqw;
+  aspect-ratio: 5 / 7;
+  border-radius: 5%;
+  transform-style: preserve-3d;
+}
+
+.rebel-world .rp-board-slot:empty {
+  border: 1px solid rgba(192, 151, 84, 0.23);
+  box-shadow:
+    inset 0 1px 2px rgba(31, 18, 8, 0.25),
+    0 1px 0 rgba(250, 222, 167, 0.09);
+}
+
+.rebel-world .rp-board-deal {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  filter:
+    drop-shadow(0 1px 1px rgba(24, 13, 5, 0.58))
+    drop-shadow(2px 5px 4px rgba(24, 13, 5, 0.28));
+}
+
+.rebel-world .rp-board-deal.is-dealing {
+  animation: rp-board-arrive var(--rp-deal-duration, 340ms) cubic-bezier(0.22, 0.78, 0.24, 1) var(--rp-deal-delay, 0ms) both;
+}
+
+.rebel-world .rp-board-deal.is-dealing .rp-vcard__rotor {
+  animation: rp-board-flip var(--rp-flip-duration, 420ms) cubic-bezier(0.22, 0.72, 0.18, 1) var(--rp-flip-delay, 170ms) both;
+}
+
+@keyframes rp-board-flip {
+  0%, 25% { transform: rotateY(180deg); }
+  70% { transform: rotateY(-7deg); }
+  100% { transform: rotateY(0deg); }
+}
+
+@keyframes rp-board-arrive {
+  0% {
+    opacity: 0;
+    transform:
+      translate3d(var(--rp-flight-x, -200px), var(--rp-flight-y, -80px), 70px)
+      rotateZ(-12deg)
+      scale(0.82);
+  }
+  12% { opacity: 1; }
+  78% {
+    transform: translate3d(0, 0, 4px) rotateZ(0.8deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateZ(0deg);
+  }
+}
+
+/* ============================================================
+   OPPONENT HOLE CARDS
+   ============================================================ */
+.rebel-world .rp-hole--ai {
+  position: absolute;
+  left: 48%;
+  top: 25%;
+  display: flex;
+  transform:
+    translate(-50%, -50%)
+    perspective(1100px)
+    rotateX(54deg);
+  transform-style: preserve-3d;
+  transition: transform 420ms var(--rp-west-ease);
+}
+
+.rebel-world .rp-hole--ai[data-revealed="true"] {
+  transform:
+    translate(-50%, calc(-50% - 4px))
+    perspective(1100px)
+    rotateX(48deg);
+}
+
+.rebel-world .rp-hole--ai .rp-hole__card {
+  width: 4.55cqw;
+  transform-style: preserve-3d;
+  filter:
+    drop-shadow(0 1px 1px rgba(19, 12, 6, 0.58))
+    drop-shadow(2px 4px 3px rgba(19, 12, 6, 0.27));
+}
+
+.rebel-world .rp-hole--ai .rp-hole__card:first-child {
+  transform: rotateZ(-4deg);
+}
+
+.rebel-world .rp-hole--ai .rp-hole__card:last-child {
+  margin-left: -0.35cqw;
+  transform: rotateZ(5deg);
+}
+
+.rebel-world .rp-hole--ai[data-thinking="true"]::after {
+  content: "";
+  position: absolute;
+  inset: -5%;
+  border-radius: 12%;
+  pointer-events: none;
+  box-shadow: 0 0 16px rgba(235, 184, 94, 0.3);
+  animation: rp-ai-think 2.4s ease-in-out infinite;
+}
+
+@keyframes rp-ai-think {
+  0%, 100% { opacity: 0.22; }
+  50% { opacity: 0.72; }
+}
+
+/* ============================================================
+   PLAYER HOLE CARDS (INTERACTIVE)
+   ============================================================ */
+.rebel-world button.rp-hole--visitor {
+  appearance: none;
+  background: transparent;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rebel-world .rp-hole--visitor {
+  position: absolute;
+  left: 48%;
+  top: 79%;
+  display: flex;
+  align-items: flex-end;
+  pointer-events: auto;
+  transform:
+    translate(-50%, -50%)
+    perspective(1100px)
+    rotateX(23deg);
+  transform-style: preserve-3d;
+  transform-origin: center bottom;
+  transition:
+    top 420ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.rebel-world .rp-hole--visitor:disabled {
+  cursor: default;
+  pointer-events: none;
+}
+
+.rebel-world .rp-hole--visitor .rp-hole__card {
+  position: relative;
+  width: 10.35cqw;
+  transform-origin: 50% 91%;
+  transform-style: preserve-3d;
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.rebel-world .rp-hole--visitor .rp-hole__card:first-child {
+  transform: rotateZ(-5deg);
+}
+
+.rebel-world .rp-hole--visitor .rp-hole__card:last-child {
+  margin-left: -1.7cqw;
+  transform: rotateZ(5deg);
+}
+
+.rebel-world .rp-hole__flight {
+  transform-style: preserve-3d;
+}
+
+.rebel-world .rp-hole__surface {
+  transform-style: preserve-3d;
+  transition:
+    transform 210ms cubic-bezier(0.22, 0.8, 0.28, 1),
+    filter 210ms ease;
+  filter:
+    drop-shadow(0 1px 1px rgba(22, 13, 7, 0.75))
+    drop-shadow(1px 4px 3px rgba(22, 13, 7, 0.42))
+    drop-shadow(4px 11px 9px rgba(22, 13, 7, 0.23));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rebel-world .rp-hole--visitor:hover:not(:disabled) .rp-hole__surface {
+    transform: translateY(-8px);
+  }
+
+  .rebel-world .rp-hole--visitor:not(:disabled) .rp-hole__card:hover .rp-hole__surface {
+    transform:
+      translateY(-14px)
+      rotateX(var(--rp-card-rx, 0deg))
+      rotateY(var(--rp-card-ry, 0deg));
+    filter:
+      brightness(1.03)
+      drop-shadow(0 2px 2px rgba(22, 13, 7, 0.48))
+      drop-shadow(5px 17px 12px rgba(22, 13, 7, 0.32));
+  }
+}
+
+.rebel-world .rp-hole--visitor[data-peeking="true"] {
+  top: 73%;
+  transform:
+    translate(-50%, -50%)
+    perspective(1100px)
+    rotateX(5deg)
+    scale(1.16);
+  z-index: 7;
+}
+
+.rebel-world .rp-hole--visitor[data-peeking="true"] .rp-hole__surface {
+  filter:
+    drop-shadow(0 0 2px rgba(255, 222, 160, 0.68))
+    drop-shadow(0 7px 8px rgba(26, 14, 7, 0.32))
+    drop-shadow(6px 24px 19px rgba(26, 14, 7, 0.34));
+}
+
+.rebel-world .rp-hole--visitor:focus-visible {
+  outline: 2px solid #EDC77F;
+  outline-offset: 9px;
+  border-radius: 8px;
+}
+
+/* ============================================================
+   CERAMIC CHIP STACKS & POT CLUSTER
+   ============================================================ */
+.rebel-world .rp-chip-cluster--visitor {
+  position: absolute;
+  left: 63%;
+  top: 74%;
+  width: 8.6cqw;
+  height: 5.8cqw;
+  transform: translate(-50%, -50%);
+  --rp-chip-size: 3.05cqw;
+  --rp-chip-tilt: 42deg;
+}
+
+.rebel-world .rp-chip-cluster--ai {
+  position: absolute;
+  left: 34%;
+  top: 26%;
+  width: 7cqw;
+  height: 4.5cqw;
+  transform: translate(-50%, -50%);
+  --rp-chip-size: 2.4cqw;
+  --rp-chip-tilt: 57deg;
+}
+
+.rebel-world .rp-pot-chips {
+  position: absolute;
+  left: 45.3%;
+  top: 36.5%;
+  width: 5.5cqw;
+  height: 4cqw;
+  transform: translate(-50%, -50%);
+  --rp-chip-size: 2.45cqw;
+  --rp-chip-tilt: 49deg;
+}
+
+.rebel-world .rp-chip-stack {
+  position: absolute;
+  width: var(--rp-chip-size);
+  height: var(--rp-chip-size);
+  pointer-events: none;
+}
+
+.rebel-world .rp-chip-disc {
+  position: absolute;
+  inset: 0;
+  transform: translateY(calc(var(--rp-layer) * -0.18cqw));
+}
+
+.rebel-world .rp-chip-disc__side {
+  position: absolute;
+  inset: 21% 1% 11%;
+  border-radius: 50%;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--rp-chip-edge) 0% 13%,
+    var(--rp-chip-insert) 13% 20%,
+    var(--rp-chip-edge) 20% 33%
+  );
+  box-shadow: 0 1px 1px rgba(15, 8, 3, 0.48);
+}
+
+.rebel-world .rp-chip-disc__face {
+  position: absolute;
+  inset: 0;
+  transform:
+    perspective(700px)
+    rotateX(var(--rp-chip-tilt))
+    rotateZ(var(--rp-chip-turn, 0deg));
+}
+
+.rebel-world .rp-chip-disc__face svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.rebel-world .rp-chip-stack::before {
+  content: "";
+  position: absolute;
+  inset: 35% -12% 5%;
+  border-radius: 50%;
+  background: rgba(22, 12, 5, 0.47);
+  filter: blur(4px);
+  transform: translate(5%, 13%);
+}
+
+/* Pot plaque anchored right of the iron ring */
+.rebel-world .rp-pot-plaque {
+  position: absolute;
+  left: 54.3%;
+  top: 36.5%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 5px 11px 6px;
+  min-width: 7.2cqw;
+  max-width: 9.5cqw;
+  background: linear-gradient(150deg, #35271B, #1B140F);
+  color: #EDDAB3;
+  border: 1px solid #A47D43;
+  border-radius: 4px;
+  box-shadow:
+    inset 0 0 0 2px #21170F,
+    inset 0 0 0 3px rgba(199, 160, 96, 0.24),
+    1px 3px 5px rgba(16, 9, 4, 0.35);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rebel-world .rp-pot-plaque__caption {
+  font: 600 9px var(--rp-font-ui);
+  color: #C6A365;
+  letter-spacing: 0.17em;
+}
+
+.rebel-world .rp-pot-plaque strong {
+  font: 700 clamp(13px, 1.1cqw, 19px) var(--rp-west-serif);
+}
+
+.rebel-world .rp-pot-plaque__amount {
+  font: 10px var(--rp-font-mono);
+  color: #CCB997;
+}
+
+/* Chip flights */
+.rebel-world .rp-chip-flights {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.rebel-world .rp-flying-chip {
+  position: absolute;
+  width: 2.5cqw;
+  aspect-ratio: 1;
+  animation: rp-chip-slide 470ms cubic-bezier(0.19, 0.72, 0.24, 1) both;
+}
+
+.rebel-world .rp-flying-chip svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 3px 4px rgba(15, 8, 3, 0.55));
+}
+
+.rebel-world .rp-flying-chip--0 {
+  --rp-from-x: 73%;
+  --rp-from-y: 73%;
+}
+
+.rebel-world .rp-flying-chip--1 {
+  --rp-from-x: 34%;
+  --rp-from-y: 26%;
+}
+
+@keyframes rp-chip-slide {
+  0% {
+    left: var(--rp-from-x);
+    top: var(--rp-from-y);
+    opacity: 0;
+    transform: translate(-50%, -50%) rotateX(45deg) rotateZ(0);
+  }
+  12% { opacity: 1; }
+  82% {
+    left: 45.8%;
+    top: 36.2%;
+    opacity: 1;
+    transform: translate(-50%, -50%) rotateX(49deg) rotateZ(118deg);
+  }
+  100% {
+    left: 45.3%;
+    top: 36.5%;
+    opacity: 0;
+    transform: translate(-50%, -50%) rotateX(49deg) rotateZ(127deg);
+  }
+}
+
+/* ============================================================
+   REDUCED MOTION GUARDRAILS
+   ============================================================ */
+.rebel-world .rp-scene-stage[data-reduced-motion="true"] *,
+.rebel-world .rp-scene-stage[data-reduced-motion="true"] *::before,
+.rebel-world .rp-scene-stage[data-reduced-motion="true"] *::after,
+.rebel-world .rp-game-viewport[data-reduced-motion="true"] *,
+.rebel-world .rp-game-viewport[data-reduced-motion="true"] *::before,
+.rebel-world .rp-game-viewport[data-reduced-motion="true"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rebel-world .rp-game-viewport *,
+  .rebel-world .rp-game-viewport *::before,
+  .rebel-world .rp-game-viewport *::after,
+  .rebel-world .rp-return-bar * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Shift visitor chip cluster slightly inward on narrower desktops to stay clear of action dock */
+@media (max-width: 1360px) {
+  .rebel-world .rp-chip-cluster--visitor {
+    left: 69%;
+    top: 68%;
+  }
+}
+
+/* Compact / portrait stage framing */
+@media (max-width: 860px), (max-aspect-ratio: 4/3) and (max-width: 1024px) {
+  .rebel-world .rp-scene-stage {
+    inset: 0 0 38% 0;
+  }
+
+  .rebel-world .rp-photo-frame {
+    width: max(100%, calc(62svh * 16 / 9));
+  }
+
+  .rebel-world .rp-board-slot {
+    width: 7.4cqw;
+  }
+}

@@ -1,0 +1,883 @@
+/* ============================================================
+   WESTERN EDITORIAL CONTROLS, NAVIGATION & MINIMAL HUD
+   All selectors scoped under .rebel-world
+   ============================================================ */
+
+.rebel-world .rp-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ============================================================
+   FLOATING NAVIGATION / RETURN BAR
+   ============================================================ */
+.rebel-world .rp-return-bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: var(--rp-photo-bar-h);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px clamp(16px, 1.7vw, 32px);
+  background: linear-gradient(
+    to bottom,
+    rgba(12, 8, 5, 0.66),
+    rgba(12, 8, 5, 0.19) 70%,
+    transparent
+  );
+  border: 0;
+  backdrop-filter: none;
+  pointer-events: none;
+}
+
+.rebel-world .rp-return-bar__left,
+.rebel-world .rp-return-bar__right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.rebel-world .rp-return-bar__title {
+  padding-left: 6px;
+  color: #F0DFC0;
+  font: 700 16px var(--rp-west-serif);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+  white-space: nowrap;
+}
+
+.rebel-world .rp-return-bar__index {
+  font: 500 12px var(--rp-font-mono);
+  color: #CFAD74;
+}
+
+/* ============================================================
+   HUD LAYOUT & CORNER ANCHORING
+   ============================================================ */
+.rebel-world .rp-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  pointer-events: none;
+}
+
+.rebel-world .rp-hud__stage-column {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  pointer-events: none;
+}
+
+.rebel-world .rp-seat-position {
+  position: absolute;
+  left: clamp(18px, 1.67vw, 32px);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.rebel-world .rp-seat-position--ai {
+  top: 68px;
+}
+
+.rebel-world .rp-seat-position--visitor {
+  bottom: clamp(18px, 2.67svh, 30px);
+}
+
+.rebel-world .rp-hud__corner-right {
+  position: absolute;
+  right: clamp(18px, 1.67vw, 32px);
+  bottom: clamp(18px, 2.67svh, 30px);
+  width: clamp(352px, 26.8vw, 420px);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.rebel-world .rp-hud--drawer-open .rp-hud__corner-right {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Strategy Drawer overlays the right side without resizing the photograph */
+.rebel-world .rp-hud > .rp-drawer {
+  position: absolute;
+  right: 0;
+  top: var(--rp-photo-bar-h);
+  bottom: 0;
+  height: auto;
+  z-index: 30;
+}
+
+/* ============================================================
+   COMPACT LEATHER SEAT PLATES
+   ============================================================ */
+.rebel-world .rp-seat-plate {
+  position: relative;
+  min-width: 152px;
+  max-width: 195px;
+  padding: 10px 13px;
+  border: 1px solid rgba(177, 133, 72, 0.66);
+  border-radius: 6px;
+  background:
+    repeating-linear-gradient(
+      115deg,
+      rgba(255, 225, 178, 0.018) 0 1px,
+      transparent 1px 4px
+    ),
+    linear-gradient(145deg, #422D20, #21160F);
+  box-shadow:
+    inset 0 0 0 3px rgba(20, 12, 7, 0.29),
+    inset 0 1px rgba(241, 210, 160, 0.14),
+    var(--rp-west-shadow);
+  color: #EBD8B6;
+  pointer-events: auto;
+}
+
+.rebel-world .rp-seat-plate.is-folded {
+  opacity: 0.68;
+}
+
+.rebel-world .rp-seat-plate[data-active="true"] {
+  border-color: #D7AE69;
+  box-shadow:
+    inset 0 0 0 2px rgba(216, 170, 92, 0.15),
+    0 0 9px rgba(191, 137, 60, 0.14),
+    var(--rp-west-shadow);
+}
+
+.rebel-world .rp-seat-plate__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rebel-world .rp-seat-plate__identity {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rebel-world .rp-seat-plate__pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #E8C17D;
+  box-shadow: 0 0 6px rgba(232, 193, 125, 0.7);
+  animation: rp-brass-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes rp-brass-pulse {
+  0%, 100% { opacity: 0.38; transform: scale(0.88); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+.rebel-world .rp-seat-plate__name {
+  font: 600 11px var(--rp-font-ui);
+  letter-spacing: 0.055em;
+  color: #DECAA5;
+}
+
+.rebel-world .rp-seat-plate__stack {
+  display: block;
+  margin-top: 2px;
+  font: 700 19px var(--rp-west-serif);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.18;
+}
+
+.rebel-world .rp-seat-plate__status {
+  display: block;
+  margin-top: 2px;
+  font: 500 10px var(--rp-font-mono);
+  color: #C8AC7A;
+}
+
+.rebel-world .rp-dealer-coin {
+  display: inline-grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid #E1BA73;
+  background: radial-gradient(circle at 34% 28%, #E9CA8A, #B18341 68%, #775126);
+  box-shadow:
+    inset 0 0 0 2px #8B642E,
+    inset 0 0 0 3px #D4AB63,
+    0 2px 3px rgba(10, 6, 3, 0.45);
+  color: #36240F;
+  font: 700 13px Georgia, serif;
+  line-height: 1;
+}
+
+.rebel-world .rp-session-ledger {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px;
+  border-radius: 5px;
+  background: rgba(24, 16, 11, 0.82);
+  border: 1px solid rgba(177, 133, 72, 0.34);
+  font: 500 10.5px var(--rp-font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--rp-west-paper-muted);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+  pointer-events: auto;
+}
+
+/* ============================================================
+   BESPOKE WESTERN BUTTONS
+   ============================================================ */
+.rebel-world .rp-action-panel .rp-btn,
+.rebel-world .rp-result-panel .rp-btn,
+.rebel-world .rp-west-btn {
+  --button-top: #493426;
+  --button-bottom: #2D2017;
+  --button-edge: #86613B;
+  --button-text: #F1E5C9;
+  --button-depth: #160F0A;
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--button-edge);
+  border-radius: 5px;
+  background: linear-gradient(180deg, var(--button-top), var(--button-bottom));
+  color: var(--button-text);
+  box-shadow:
+    inset 0 1px rgba(255, 242, 206, 0.2),
+    inset 0 0 0 2px rgba(20, 12, 5, 0.13),
+    0 3px 0 var(--button-depth),
+    0 5px 8px rgba(10, 6, 3, 0.23);
+  font: 700 16px var(--rp-west-serif);
+  cursor: pointer;
+  isolation: isolate;
+  transition:
+    transform 130ms var(--rp-west-ease),
+    box-shadow 130ms var(--rp-west-ease),
+    filter 130ms ease,
+    border-color 130ms ease;
+}
+
+.rebel-world .rp-return-bar .rp-west-btn {
+  min-height: 36px;
+  padding: 7px 12px;
+  gap: 7px;
+  border-radius: 5px;
+  border-color: rgba(191, 147, 80, 0.57);
+  background: linear-gradient(rgba(61, 42, 28, 0.91), rgba(30, 21, 14, 0.92));
+  color: #F0DEBD;
+  font: 500 13px var(--rp-font-ui);
+  box-shadow:
+    inset 0 1px rgba(255, 226, 170, 0.12),
+    0 2px 4px rgba(9, 5, 3, 0.32);
+}
+
+.rebel-world .rp-action-panel .rp-btn--danger {
+  --button-top: #65332B;
+  --button-bottom: #40211D;
+  --button-edge: #9B5C49;
+  --button-text: #F0D5C1;
+  --button-depth: #291410;
+}
+
+.rebel-world .rp-action-panel .rp-btn--secondary,
+.rebel-world .rp-result-panel .rp-btn--secondary {
+  --button-top: #59412B;
+  --button-bottom: #342419;
+  --button-edge: #B38A51;
+  --button-text: #F1D8A8;
+  --button-depth: #21150E;
+}
+
+.rebel-world .rp-action-panel .rp-btn--primary,
+.rebel-world .rp-result-panel .rp-btn--primary {
+  --button-top: #E8C17D;
+  --button-bottom: #BC883E;
+  --button-edge: #F0CD8C;
+  --button-text: #28190D;
+  --button-depth: #70451E;
+}
+
+@media (hover: hover) {
+  .rebel-world .rp-action-panel .rp-btn:hover:not(:disabled),
+  .rebel-world .rp-result-panel .rp-btn:hover:not(:disabled),
+  .rebel-world .rp-west-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    filter: brightness(1.09);
+    border-color: #E5BE7B;
+  }
+}
+
+.rebel-world .rp-action-panel .rp-btn:active:not(:disabled),
+.rebel-world .rp-result-panel .rp-btn:active:not(:disabled),
+.rebel-world .rp-west-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  filter: brightness(0.94);
+  box-shadow:
+    inset 0 2px 3px rgba(22, 12, 5, 0.32),
+    0 1px 0 var(--button-depth);
+}
+
+.rebel-world .rp-action-panel .rp-btn:focus-visible,
+.rebel-world .rp-result-panel .rp-btn:focus-visible,
+.rebel-world .rp-west-btn:focus-visible {
+  outline: 2px solid var(--rp-west-focus);
+  outline-offset: 4px;
+}
+
+.rebel-world .rp-action-panel .rp-btn:disabled,
+.rebel-world .rp-result-panel .rp-btn:disabled,
+.rebel-world .rp-west-btn:disabled {
+  cursor: default;
+  filter: saturate(0.38);
+  opacity: 0.54;
+  transform: none;
+  box-shadow: inset 0 1px rgba(255, 241, 210, 0.08);
+}
+
+.rebel-world .rp-west-btn[aria-pressed="true"],
+.rebel-world .rp-west-btn[aria-expanded="true"] {
+  border-color: #DBB16B;
+  background: linear-gradient(#543B24, #382512);
+  color: #F4D79D;
+  box-shadow:
+    inset 0 0 0 2px rgba(199, 151, 73, 0.18),
+    inset 0 2px 5px rgba(17, 9, 3, 0.25);
+}
+
+/* Quick tool pills (Peek & Hand Log) */
+.rebel-world .rp-hud__quick-tools {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.rebel-world .rp-tool-btn {
+  min-height: 34px;
+  padding: 5px 11px;
+  gap: 6px;
+  font: 600 12px var(--rp-font-ui);
+  border-color: rgba(177, 133, 72, 0.52);
+  background: linear-gradient(rgba(53, 37, 25, 0.92), rgba(29, 20, 14, 0.94));
+  color: #EBD8B6;
+  box-shadow:
+    inset 0 1px rgba(255, 232, 182, 0.12),
+    0 2px 4px rgba(10, 6, 3, 0.34);
+}
+
+/* ============================================================
+   ACTION DOCK & RESULT PANEL
+   ============================================================ */
+.rebel-world .rp-action-panel,
+.rebel-world .rp-result-panel {
+  position: relative;
+  padding: 12px;
+  border: 1px solid var(--rp-west-rule);
+  border-radius: 8px;
+  background: linear-gradient(
+    135deg,
+    rgba(65, 44, 29, 0.96),
+    rgba(29, 20, 14, 0.97)
+  );
+  box-shadow:
+    inset 0 1px rgba(255, 226, 172, 0.1),
+    inset 0 0 0 3px rgba(25, 16, 9, 0.35),
+    var(--rp-west-shadow);
+  color: var(--rp-west-paper);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rebel-world .rp-action-panel__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(208, 165, 97, 0.2);
+}
+
+.rebel-world .rp-action-panel__turn {
+  font: 600 10.5px var(--rp-font-mono);
+  letter-spacing: 0.12em;
+  color: var(--rp-west-gold-light);
+}
+
+.rebel-world .rp-action-panel__street {
+  font: 500 10.5px var(--rp-font-mono);
+  letter-spacing: 0.12em;
+  color: var(--rp-west-paper-muted);
+}
+
+.rebel-world .rp-action-panel--waiting {
+  padding: 11px 14px;
+}
+
+.rebel-world .rp-action-panel__waiting {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.rebel-world .rp-action-panel__pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #E8C17D;
+  box-shadow: 0 0 6px rgba(232, 193, 125, 0.65);
+  animation: rp-brass-pulse 2.4s ease-in-out infinite;
+}
+
+.rebel-world .rp-action-panel__waiting-text {
+  font: 600 13px var(--rp-west-serif);
+  color: var(--rp-west-paper);
+  margin-right: auto;
+}
+
+.rebel-world .rp-action-panel__buttons {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.rebel-world .rp-action-label {
+  display: grid;
+  justify-items: start;
+  line-height: 1.12;
+  white-space: nowrap;
+}
+
+.rebel-world .rp-action-label small {
+  font: 500 11px var(--rp-font-mono);
+  margin-top: 3px;
+  opacity: 0.88;
+}
+
+/* ============================================================
+   ENGRAVED BRASS BET SIZER
+   ============================================================ */
+.rebel-world .rp-sizer {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 6px;
+}
+
+.rebel-world .rp-sizer__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rebel-world .rp-sizer__label {
+  color: #D9C3A0;
+  font: 13px var(--rp-west-serif);
+}
+
+.rebel-world .rp-sizer__number {
+  width: 86px;
+  height: 30px;
+  border: 1px solid #8A673F;
+  border-radius: 4px;
+  background: #20170F;
+  color: #F0DCB8;
+  box-shadow: inset 0 2px 4px rgba(9, 5, 3, 0.4);
+  text-align: right;
+  padding: 0 8px;
+  font: 500 13px var(--rp-font-mono);
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+
+.rebel-world .rp-sizer__number:focus-visible {
+  outline: 2px solid var(--rp-west-focus);
+  outline-offset: 2px;
+}
+
+.rebel-world .rp-sizer__bb {
+  margin-left: auto;
+  color: #D9B875;
+  font: 500 12px var(--rp-font-mono);
+}
+
+.rebel-world .rp-sizer__slider {
+  appearance: none;
+  width: 100%;
+  height: 24px;
+  background: transparent;
+  cursor: pointer;
+  margin: 0;
+}
+
+.rebel-world .rp-sizer__slider:focus-visible {
+  outline: 2px solid var(--rp-west-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.rebel-world .rp-sizer__slider::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 3px;
+  border: 1px solid #72502D;
+  background: linear-gradient(
+    to right,
+    #D5A65A 0%,
+    #D5A65A var(--rp-progress, 0%),
+    #241A12 var(--rp-progress, 0%),
+    #241A12 100%
+  );
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.rebel-world .rp-sizer__slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 19px;
+  height: 19px;
+  margin-top: -8px;
+  border-radius: 50%;
+  border: 1px solid #E3C186;
+  background: radial-gradient(
+    circle,
+    #70502A 0 12%,
+    #C69B59 13% 33%,
+    #806036 34% 42%,
+    #DCB779 43% 66%,
+    #9C7139 67%
+  );
+  box-shadow:
+    0 2px 3px rgba(13, 7, 3, 0.48),
+    inset 0 1px rgba(255, 239, 199, 0.56);
+}
+
+.rebel-world .rp-sizer__slider::-moz-range-track {
+  height: 5px;
+  border-radius: 3px;
+  background: #241A12;
+  border: 1px solid #72502D;
+}
+
+.rebel-world .rp-sizer__slider::-moz-range-progress {
+  height: 5px;
+  background: #D5A65A;
+}
+
+.rebel-world .rp-sizer__slider::-moz-range-thumb {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  border: 1px solid #E3C186;
+  background: radial-gradient(circle, #805B2C, #DAB474 65%, #916733);
+}
+
+.rebel-world .rp-sizer__presets {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.rebel-world .rp-preset-btn {
+  height: 29px;
+  border: 1px solid #785A37;
+  border-radius: 4px;
+  background: linear-gradient(#433021, #302116);
+  color: #DCC6A0;
+  font: 600 12px var(--rp-font-ui);
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    color 140ms ease,
+    transform 140ms ease;
+}
+
+.rebel-world .rp-preset-btn:hover:not(:disabled) {
+  border-color: #CCA35F;
+  color: #F8E4BC;
+}
+
+.rebel-world .rp-preset-btn.is-selected {
+  background: linear-gradient(#D6AD6C, #AD7C3B);
+  border-color: #E2C187;
+  color: #24190F;
+  box-shadow: inset 0 1px 2px rgba(59, 34, 8, 0.2);
+}
+
+.rebel-world .rp-preset-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.rebel-world .rp-preset-btn:focus-visible {
+  outline: 2px solid var(--rp-west-focus);
+  outline-offset: 2px;
+}
+
+.rebel-world .rp-preset-btn:disabled {
+  opacity: 0.46;
+  cursor: default;
+}
+
+/* ============================================================
+   SHOWDOWN / HAND RESULT BANNER
+   ============================================================ */
+@keyframes rp-result-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rebel-world .rp-result-panel {
+  animation: rp-result-arrive 320ms var(--rp-west-ease) both;
+  gap: 8px;
+}
+
+.rebel-world .rp-result-panel[data-showdown="true"] {
+  animation-delay: 480ms;
+}
+
+.rebel-world .rp-result-panel__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(208, 165, 97, 0.2);
+}
+
+.rebel-world .rp-result-panel__kicker {
+  font: 600 10.5px var(--rp-font-mono);
+  letter-spacing: 0.14em;
+  color: #C6A365;
+}
+
+.rebel-world .rp-result-panel__delta {
+  font: 600 14px var(--rp-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.rebel-world .rp-result-panel__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rebel-world .rp-result-panel__title {
+  margin: 0;
+  font: 700 21px var(--rp-west-serif);
+  color: var(--rp-west-paper);
+  line-height: 1.15;
+}
+
+.rebel-world .rp-result-panel__subtitle {
+  margin: 0;
+  font: 400 13px var(--rp-font-ui);
+  color: var(--rp-west-paper-muted);
+}
+
+.rebel-world .rp-result-panel__hands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(208, 165, 97, 0.16);
+  font: 11.5px var(--rp-font-mono);
+  color: var(--rp-west-paper-muted);
+}
+
+.rebel-world .rp-result-panel__hands strong {
+  color: var(--rp-west-paper);
+}
+
+.rebel-world .rp-result-panel__rebuy-note {
+  margin: 0;
+  font: 11.5px var(--rp-font-ui);
+  color: var(--rp-west-paper-muted);
+}
+
+.rebel-world .rp-result-panel__actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding-top: 2px;
+}
+
+/* ============================================================
+   HAND LOG POPOVER (WALNUT)
+   ============================================================ */
+.rebel-world .rp-hud__log-popover {
+  width: 100%;
+  max-height: min(360px, 42svh);
+  display: flex;
+  flex-direction: column;
+}
+
+.rebel-world .rp-hud__log-popover .rp-history-card {
+  display: flex;
+  flex-direction: column;
+  max-height: min(360px, 42svh);
+  background: linear-gradient(155deg, rgba(46, 32, 22, 0.97), rgba(24, 17, 12, 0.98));
+  border: 1px solid var(--rp-west-rule);
+  border-radius: 7px;
+  box-shadow: var(--rp-west-shadow);
+  padding: 10px 12px;
+  color: var(--rp-west-paper);
+}
+
+.rebel-world .rp-history-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(208, 165, 97, 0.22);
+}
+
+.rebel-world .rp-history-card__title {
+  font: 600 10.5px var(--rp-font-mono);
+  letter-spacing: 0.1em;
+  color: #C6A365;
+}
+
+.rebel-world .rp-history-card__close {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid rgba(177, 133, 72, 0.4);
+  border-radius: 4px;
+  background: rgba(32, 22, 15, 0.8);
+  color: var(--rp-west-paper);
+  cursor: pointer;
+}
+
+.rebel-world .rp-history-card__close:hover {
+  border-color: var(--rp-west-gold);
+}
+
+.rebel-world .rp-hud__log-popover .rp-history-card__list {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  margin-top: 8px;
+  overflow-y: auto;
+  font: 11px var(--rp-font-mono);
+}
+
+.rebel-world .rp-history-card__footer {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(208, 165, 97, 0.2);
+}
+
+.rebel-world .rp-history-card__reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: 1px solid rgba(177, 133, 72, 0.36);
+  border-radius: 4px;
+  padding: 5px 9px;
+  color: var(--rp-west-paper-muted);
+  font: 500 11px var(--rp-font-mono);
+  cursor: pointer;
+}
+
+.rebel-world .rp-history-card__reset:hover {
+  border-color: var(--rp-west-gold);
+  color: var(--rp-west-paper);
+}
+
+/* ============================================================
+   RESPONSIVE BREAKPOINTS
+   ============================================================ */
+@media (max-width: 1180px) {
+  .rebel-world .rp-hud__corner-right {
+    width: 320px;
+  }
+
+  .rebel-world .rp-action-panel .rp-btn,
+  .rebel-world .rp-result-panel .rp-btn {
+    font-size: 14px;
+    padding: 7px 10px;
+  }
+
+  .rebel-world .rp-seat-plate {
+    min-width: 140px;
+    padding: 8px 11px;
+  }
+
+  .rebel-world .rp-session-ledger {
+    gap: 7px;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 860px), (max-aspect-ratio: 4/3) and (max-width: 1024px) {
+  .rebel-world .rp-seat-position--ai {
+    top: 60px;
+    left: 12px;
+  }
+
+  .rebel-world .rp-seat-position--visitor {
+    top: 60px;
+    bottom: auto;
+    left: auto;
+    right: 12px;
+    align-items: flex-end;
+  }
+
+  .rebel-world .rp-session-ledger {
+    display: none;
+  }
+
+  .rebel-world .rp-hud__corner-right {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
+  }
+
+  .rebel-world .rp-action-panel .rp-btn,
+  .rebel-world .rp-result-panel .rp-btn {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 560px) {
+  .rebel-world .rp-return-bar__index,
+  .rebel-world .rp-return-bar__sep,
+  .rebel-world .rp-return-bar .rp-nav-label {
+    display: none;
+  }
+
+  .rebel-world .rp-return-bar .rp-west-btn {
+    padding: 7px 9px;
+  }
+}

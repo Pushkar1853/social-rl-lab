@@ -1,13 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   formatChips,
   formatStreetLabel,
   isVisitorTurn,
   selectLegalActions,
-  selectPot,
 } from '../game/selectors';
 import type { GameState, PlayerAction } from '../game/types';
 import { BetSizer } from './BetSizer';
+import { PokerIcon } from './PokerIcon';
 
 interface ActionPanelProps {
   readonly state: GameState;
@@ -20,47 +20,64 @@ export function ActionPanel({
   isAiThinking,
   onAction,
 }: ActionPanelProps) {
-  const legal = selectLegalActions(state);
+  const legal = useMemo(() => selectLegalActions(state), [state]);
   const yourTurn = isVisitorTurn(state);
-  const pot = selectPot(state);
   const canWager = legal.canBet || legal.canRaise;
 
-  const [wagerTarget, setWagerTarget] = useState<number>(legal.minRaiseTo);
-  const [submittedRevision, setSubmittedRevision] = useState<number>(-1);
+  const defaultWager =
+    legal.presets.find((preset) => preset.key === 'half')?.raiseTo ??
+    legal.minRaiseTo;
 
-  // Sync default wager target whenever legal bounds change
+  const [wagerTarget, setWagerTarget] = useState(defaultWager);
+  const [submittedState, setSubmittedState] = useState<GameState | null>(null);
+
   useEffect(() => {
     if (canWager) {
-      const halfPreset = legal.presets.find((p) => p.key === 'half');
-      const initial = halfPreset
-        ? halfPreset.raiseTo
-        : Math.min(legal.maxRaiseTo, legal.minRaiseTo);
-      setWagerTarget(initial);
+      setWagerTarget(defaultWager);
     }
-  }, [
-    state.handId,
-    state.revision,
-    canWager,
-    legal.minRaiseTo,
-    legal.maxRaiseTo,
-    legal.presets,
-  ]);
+  }, [state.handId, state.revision, canWager, defaultWager]);
+
+  useEffect(() => {
+    setSubmittedState(null);
+  }, [state]);
 
   const controlsDisabled =
-    !yourTurn || isAiThinking || submittedRevision === state.revision;
+    !yourTurn || isAiThinking || submittedState === state;
 
   const submit = (action: PlayerAction) => {
     if (controlsDisabled) return;
-    setSubmittedRevision(state.revision);
-    onAction(action);
+    if (onAction(action)) {
+      setSubmittedState(state);
+    }
   };
 
-  const wagerVerb = legal.canBet ? 'Bet' : 'Raise to';
+  const wagerVerb: 'Bet' | 'Raise to' = legal.canBet ? 'Bet' : 'Raise to';
   const clampedWager = Math.max(
     legal.minRaiseTo,
     Math.min(legal.maxRaiseTo, wagerTarget)
   );
-  const isAllInWager = clampedWager === legal.maxRaiseTo && legal.maxRaiseTo > 0;
+  const isAllInWager =
+    clampedWager === legal.maxRaiseTo && legal.maxRaiseTo > 0;
+
+  if (!yourTurn) {
+    return (
+      <section
+        className="rp-action-panel rp-action-panel--waiting"
+        aria-label="Poker decision controls"
+        aria-live="polite"
+      >
+        <div className="rp-action-panel__waiting">
+          <span className="rp-action-panel__pulse" aria-hidden="true" />
+          <span className="rp-action-panel__waiting-text">
+            {isAiThinking ? 'ReBeL AI is thinking…' : 'Advancing hand…'}
+          </span>
+          <span className="rp-action-panel__street">
+            {formatStreetLabel(state.street)}
+          </span>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section
@@ -68,15 +85,23 @@ export function ActionPanel({
       aria-label="Poker decision controls"
     >
       <div className="rp-action-panel__meta">
-        <span className="rp-action-panel__turn">
-          {yourTurn
-            ? 'YOUR TURN'
-            : isAiThinking
-              ? 'OPPONENT SEARCHING BELIEF STATE…'
-              : `HAND ${String(state.handId).padStart(2, '0')} · ${formatStreetLabel(state.street)}`}
+        <span className="rp-action-panel__turn">YOUR TURN</span>
+        <span className="rp-action-panel__street">
+          {formatStreetLabel(state.street)}
         </span>
-        <span className="rp-action-panel__pot">Pot {formatChips(pot)}</span>
       </div>
+
+      {canWager && (
+        <BetSizer
+          verb={wagerVerb}
+          value={clampedWager}
+          min={legal.minRaiseTo}
+          max={legal.maxRaiseTo}
+          presets={legal.presets}
+          disabled={controlsDisabled}
+          onChange={setWagerTarget}
+        />
+      )}
 
       <div className="rp-action-panel__buttons">
         {legal.canFold && (
@@ -86,7 +111,10 @@ export function ActionPanel({
             disabled={controlsDisabled}
             onClick={() => submit({ type: 'fold' })}
           >
-            Fold
+            <PokerIcon name="fold" size={20} />
+            <span className="rp-action-label">
+              <span>Fold</span>
+            </span>
           </button>
         )}
 
@@ -97,7 +125,10 @@ export function ActionPanel({
             disabled={controlsDisabled}
             onClick={() => submit({ type: 'check' })}
           >
-            Check
+            <PokerIcon name="check" size={20} />
+            <span className="rp-action-label">
+              <span>Check</span>
+            </span>
           </button>
         )}
 
@@ -108,7 +139,11 @@ export function ActionPanel({
             disabled={controlsDisabled}
             onClick={() => submit({ type: 'call' })}
           >
-            Call {formatChips(legal.callAmount)}
+            <PokerIcon name="call" size={20} />
+            <span className="rp-action-label">
+              <span>Call</span>
+              <small>{formatChips(legal.callAmount)}</small>
+            </span>
           </button>
         )}
 
@@ -124,24 +159,20 @@ export function ActionPanel({
               })
             }
           >
-            {isAllInWager
-              ? `All-in (${formatChips(clampedWager)})`
-              : `${wagerVerb} ${formatChips(clampedWager)}`}
+            <PokerIcon name="raise" size={20} />
+            <span className="rp-action-label">
+              <span>
+                {isAllInWager
+                  ? 'All-In'
+                  : legal.canBet
+                    ? 'Bet'
+                    : 'Raise to'}
+              </span>
+              <small>{formatChips(clampedWager)}</small>
+            </span>
           </button>
         )}
       </div>
-
-      {canWager && yourTurn && (
-        <BetSizer
-          verb={wagerVerb}
-          value={clampedWager}
-          min={legal.minRaiseTo}
-          max={legal.maxRaiseTo}
-          presets={legal.presets}
-          disabled={controlsDisabled}
-          onChange={setWagerTarget}
-        />
-      )}
     </section>
   );
 }
