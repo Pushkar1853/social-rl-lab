@@ -137,11 +137,7 @@ export function App() {
   // Browser back/forward navigation between Desktop Hub and World 1
   useEffect(() => {
     const onPopState = () => {
-      if (hasRecordHash() || window.location.hash === '#world/agreement-machine') {
-        setActiveWorld('agreement-machine');
-      } else {
-        setActiveWorld(null);
-      }
+      setActiveWorld(shouldOpenAgreementMachine() ? 'agreement-machine' : null);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
