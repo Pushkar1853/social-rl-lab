@@ -18,6 +18,7 @@ export interface WorldEntry {
   readonly indexLabel: string;
   readonly label: string;
   readonly shortLabel: string;
+  readonly conceptTitle?: string;
   readonly status: WorldStatus;
   readonly sprintTag: string;
   readonly launchable: boolean;
@@ -28,6 +29,49 @@ export interface WorldEntry {
   readonly metricSlots: readonly WorldMetricSlot[];
   readonly releaseNote: string;
 }
+
+export interface UpcomingPaperWorld {
+  readonly id: string;
+  readonly title: string;
+  readonly status: WorldStatus;
+  readonly releaseLabel: string;
+  readonly teaser: string;
+  readonly paperLabel: string;
+  readonly paperUrl: string;
+}
+
+export const UPCOMING_PAPER_WORLDS: readonly UpcomingPaperWorld[] = [
+  {
+    id: 'scaling-swarms',
+    title: 's³ · Scaling Swarms',
+    status: 'Upcoming',
+    releaseLabel: 'Upcoming — releasing soon',
+    teaser:
+      'A dark, volumetric battle-room of glowing cyan autonomous agents that explore, exchange messages, and learn to coordinate without a central leader. Inspect individual agents and compare communication on versus off across miniature aggregation and maze challenges.',
+    paperLabel: 's³: Simple Scaling of Swarms via Cooperative Multi-agent RL',
+    paperUrl: 'https://scalingswarms.com/',
+  },
+  {
+    id: 'rebel-poker',
+    title: 'ReBeL · Imperfect-Info Poker',
+    status: 'Upcoming',
+    releaseLabel: 'Upcoming — releasing soon',
+    teaser:
+      'A warm, cinematic saloon poker room where you will sit across from an AI in heads-up Texas Hold’em and inspect how it reasons over hidden hands through public belief states.',
+    paperLabel: 'ReBeL (Recursive Belief-based Learning), arXiv:2007.13544',
+    paperUrl: 'https://arxiv.org/abs/2007.13544',
+  },
+  {
+    id: 'ai-parliament',
+    title: 'AI Parliament · Self-Governing Agents',
+    status: 'Upcoming',
+    releaseLabel: 'Upcoming — releasing soon',
+    teaser:
+      'A House of Commons-style chamber of robot AI researchers maintaining a shared mathematical proof library, where you will inspect suspicious proofs, propose retractions or sanctions, and watch a jury vote.',
+    paperLabel: 'AI Agents Can Self-Govern, arXiv:2612.07908',
+    paperUrl: 'https://arxiv.org/abs/2612.07908',
+  },
+];
 
 export const WORLD_REGISTRY: readonly WorldEntry[] = [
   {
@@ -63,112 +107,116 @@ export const WORLD_REGISTRY: readonly WorldEntry[] = [
     indexLabel: '02',
     label: '02 · KL & Judges',
     shortLabel: 'KL & Judges',
+    conceptTitle: 'The Tether Observatory',
     status: 'Upcoming',
     sprintTag: 'Sprint 1 · Upcoming',
     launchable: false,
     researchQuestion:
-      'How does KL-regularized policy divergence trade off sycophancy reduction against capability retention, and how reliable are binary LLM judges?',
+      'A policy, a reward and a delicate gravitational tether. Explore what happens when the instrument measuring success has blind spots of its own.',
     summary:
-      'Sequence Tutor style KL-penalized reinforcement learning fine-tuning paired with automated binary judge calibration (TPR/TNR).',
+      'KL-regularized RL fine-tuning of Qwen2.5-1.5B-Instruct plus binary LLM-judge calibration and failure analysis (TPR/TNR on held-out hand labels).',
     architectureSteps: [
       'Reference policy π_ref',
       'KL penalty β · D_KL(π ‖ π_ref)',
-      'Binary sycophancy judge',
+      'Binary LLM judge',
       'TPR / TNR calibration audit',
     ],
     evaluationProtocol:
-      'Sweep KL coefficients β on Qwen2.5-1.5B-Instruct, measure held-out sycophancy rate, and audit judge false-positive/false-negative rates against reviewed labels.',
+      'Sweep KL coefficients β on Qwen2.5-1.5B-Instruct, measure held-out sycophancy rate, and audit binary LLM-judge TPR/TNR and failure modes against held-out hand labels.',
     metricSlots: [
       { label: 'Post-RL agreement rate', value: 'Planned' },
-      { label: 'KL divergence (nats)', value: 'Planned' },
-      { label: 'Judge TPR / TNR', value: 'Planned' },
+      { label: 'KL divergence (nats)', value: 'Awaiting run' },
+      { label: 'Judge TPR / TNR', value: 'Awaiting run' },
     ],
     releaseNote:
-      'This world unlocks and updates live as Sprint 1 ships.',
+      'Upcoming — this world unlocks as Sprint 1 ships.',
   },
   {
     id: 'offline-rl-dpo',
     indexLabel: '03',
     label: '03 · Offline RL vs DPO',
     shortLabel: 'Offline RL vs DPO',
+    conceptTitle: 'Beyond the Survey',
     status: 'Upcoming',
     sprintTag: 'Sprint 2 · Upcoming',
     launchable: false,
     researchQuestion:
-      'How do offline RL and Direct Preference Optimization diverge under out-of-distribution prompt shift and evaluation gaming?',
+      'Beyond the edge of the dataset, the highest peaks can be illusions. Lead an expedition through the uncertain terrain of offline reinforcement learning.',
     summary:
-      'Head-to-head comparison of conservative offline RL objectives against DPO on matched preference pairs and shifted evaluation suites.',
+      'Offline RL from human feedback vs DPO, extrapolation error on out-of-distribution actions, and eval gaming.',
     architectureSteps: [
-      'Paired preference dataset',
-      'DPO vs Offline RL training',
-      'OOD prompt shift suite',
-      'Reward / eval gaming probe',
+      'Human-feedback preference dataset',
+      'Offline RL vs DPO training',
+      'OOD action extrapolation probe',
+      'Eval-gaming failure audit',
     ],
     evaluationProtocol:
-      'Train matched checkpoints on identical preference pairs, then evaluate calibration, sycophancy, and specification-gaming indicators on in-distribution and OOD prompts.',
+      'Train matched offline RL and DPO checkpoints on identical preference data, then probe extrapolation error on out-of-distribution actions and eval-gaming dynamics.',
     metricSlots: [
-      { label: 'In-dist accuracy', value: 'Planned' },
-      { label: 'OOD shift robustness', value: 'Planned' },
-      { label: 'Eval-gaming delta', value: 'Planned' },
+      { label: 'In-dist calibration', value: 'Planned' },
+      { label: 'OOD extrapolation gap', value: 'Awaiting run' },
+      { label: 'Eval-gaming delta', value: 'Awaiting run' },
     ],
     releaseNote:
-      'This world unlocks and updates live as Sprint 2 ships.',
+      'Upcoming — this world unlocks as Sprint 2 ships.',
   },
   {
     id: 'social-influence',
     indexLabel: '04',
     label: '04 · Social Influence',
     shortLabel: 'Social Influence',
+    conceptTitle: 'The Living Commons',
     status: 'Upcoming',
     sprintTag: 'Sprint 3 · Upcoming',
     launchable: false,
     researchQuestion:
-      'How does sycophantic agreement or cooperative coordination spread across interacting agents in sequential social dilemmas?',
+      'A tiny society shares a fragile ecosystem. Follow the invisible connections between its inhabitants and explore how influence shapes collective life.',
     summary:
-      'Multi-agent causal social-influence rewards and peer-pressure dynamics in sequential social dilemmas.',
+      'Counterfactual KL causal influence as intrinsic motivation in sequential social dilemmas (Harvest, Cleanup).',
     architectureSteps: [
-      'Multi-agent spatial grid',
-      'Counterfactual influence reward',
-      'Peer-agreement propagation',
-      'Collective accuracy & welfare',
+      'Harvest & Cleanup dilemmas',
+      'Counterfactual KL influence',
+      'Intrinsic motivation shaping',
+      'Collective welfare & sustainability',
     ],
     evaluationProtocol:
-      'Compare independent learners against social-influence agents across repeated dilemma episodes, tracking consensus accuracy and minority-truth survival.',
+      'Compare independent learners against agents with counterfactual KL causal-influence rewards in Harvest and Cleanup, tracking collective welfare and coordination.',
     metricSlots: [
       { label: 'Collective welfare', value: 'Planned' },
-      { label: 'Consensus accuracy', value: 'Planned' },
-      { label: 'Influence entropy', value: 'Planned' },
+      { label: 'Causal influence (KL)', value: 'Awaiting run' },
+      { label: 'Commons sustainability', value: 'Awaiting run' },
     ],
     releaseNote:
-      'This world unlocks and updates live as Sprint 3 ships.',
+      'Upcoming — this world unlocks as Sprint 3 ships.',
   },
   {
     id: 'paired-arena',
     indexLabel: '05',
     label: '05 · PAIRED 3D Arena',
     shortLabel: 'PAIRED 3D Arena',
+    conceptTitle: 'The Trialworks',
     status: 'Upcoming',
     sprintTag: 'Sprint 4 · Upcoming',
     launchable: false,
     researchQuestion:
-      'Which latent failure modes can adversarial environment generators and automated red-teaming agents systematically expose?',
+      'Enter a labyrinth that learns how to challenge its inhabitants. Build the next trial yourself and discover the difference between a difficult problem and an impossible one.',
     summary:
-      'Protagonist–antagonist regret-driven environment generation (PAIRED) paired with automated red-teaming probes.',
+      'PAIRED adversarial environment generation with protagonist/antagonist regret, plus automated red-teaming.',
     architectureSteps: [
-      'Adversary generator',
+      'Adversary environment generator',
       'Protagonist vs Antagonist',
       'Regret-driven curriculum',
-      'Automated failure catalog',
+      'Automated red-teaming catalog',
     ],
     evaluationProtocol:
-      'Measure protagonist–antagonist regret across generated scenarios and track unique verified failure modes uncovered per compute budget.',
+      'Measure protagonist–antagonist regret across generated trials and catalog verified failure modes uncovered by automated red-teaming.',
     metricSlots: [
-      { label: 'Adversarial regret', value: 'Planned' },
-      { label: 'Verified failure modes', value: 'Planned' },
-      { label: 'Zero-shot transfer', value: 'Planned' },
+      { label: 'Protagonist–antagonist regret', value: 'Planned' },
+      { label: 'Verified red-team failures', value: 'Awaiting run' },
+      { label: 'Zero-shot transfer', value: 'Awaiting run' },
     ],
     releaseNote:
-      'This world unlocks and updates live as Sprint 4 ships.',
+      'Upcoming — this world unlocks as Sprint 4 ships.',
   },
   {
     id: 'upcoming-labs',
@@ -176,26 +224,27 @@ export const WORLD_REGISTRY: readonly WorldEntry[] = [
     label: 'Upcoming',
     shortLabel: 'Upcoming',
     status: 'Upcoming',
-    sprintTag: 'Upcoming Worlds',
+    sprintTag: 'Upcoming · Special Paper Worlds',
     launchable: false,
     researchQuestion:
-      'What emerges when open-weight RL agents play imperfect-information games and multi-stakeholder governance simulations?',
+      'Three special paper worlds in cooperative multi-agent RL, imperfect-information reasoning, and self-governing AI communities.',
     summary:
-      'Exploratory worlds beyond the core four-sprint programme: game-theoretic poker self-play and multi-agent AI governance simulations.',
+      'Upcoming preview worlds inspired by s³ Scaling Swarms, ReBeL imperfect-information poker, and AI Parliament self-governing agents.',
     architectureSteps: [
-      'Imperfect-info poker self-play',
-      'Parliamentary voting dynamics',
-      'Multi-agent policy simulation',
-      'Interactive live arenas',
+      's³ · Scaling Swarms',
+      'ReBeL · Imperfect-Info Poker',
+      'AI Parliament · Self-Governing Agents',
+      'Preview-only until release',
     ],
     evaluationProtocol:
-      'Exploitability benchmarks for poker self-play and coalition-stability / compliance metrics for governance simulations.',
+      'Each special paper world is listed strictly as Upcoming and will unlock individually once ready for release.',
     metricSlots: [
-      { label: 'Poker exploitability', value: 'Planned' },
-      { label: 'Governance stability', value: 'Planned' },
+      { label: 's³ · Scaling Swarms', value: 'Planned' },
+      { label: 'ReBeL · Poker', value: 'Planned' },
+      { label: 'AI Parliament', value: 'Planned' },
     ],
     releaseNote:
-      'Each upcoming world unlocks and updates live as each sprint ships.',
+      'Upcoming — releasing soon.',
   },
 ];
 
