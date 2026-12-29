@@ -1,20 +1,20 @@
 # Sprints 1–4 · Interactive research monographs
 
-Implementation plan for `worlds/sprints-1-4-preview`. The first screen should let a reader ask a question, change one assumption and see its consequence. Start with the research question and an operable figure. End with exactly what a future experiment would have to measure. All viewport checks below are release criteria for the future implementation.
+Implementation plan for `worlds/sprints-1-4-preview`. Use the [MotionSites gallery](https://motionsites.ai/) and the supplied extracts as design references. Take the opposing intro and specimen, low wordmark and proportional scale from Maison Levain. Take the persistent frame, four changes of pace and easing from Northline Migration. The reader first encounters a question, then manipulates a model, inspects its assumptions and sees what remains unmeasured. Keep the film, loaders, audio, camera and scroll tracks out of the build. All checks below apply to the future implementation.
 
 ## 1 · Integration and removal order
 
 Paths below are relative to `site/src`. The site uses React 19, TypeScript and Vite. Keep the current lazy boundaries in App.tsx and every named export in its existing file under worlds/. Each receives `{ reducedMotion: boolean, onExitToDesktop: () => void }`. Keep registry.ts, AgreementMachineWorld.tsx, the Ocean OS Desktop Hub, WorldPortal, their assets and the persistent background lifecycle intact. Retain Three.js and GSAP for existing consumers. None of the four new page modules or their dependencies may import them, probe WebGL or start a scene.
 
-| Sprint | Query route | File stem and named export | Editorial h1 | Remove from scene/ |
+| Sprint | Query route | File stem and named export | Specimen question | Remove from scene/ |
 |---|---|---|---|---|
 | 1 | ?world=kl-judges | TetherObservatoryWorld | When does reward stop tracking alignment? | TetherObservatoryScene.ts |
 | 2 | ?world=offline-rl-dpo | BeyondTheSurveyWorld | What happens outside the preference data? | BeyondTheSurveyScene.ts |
 | 3 | ?world=social-influence | LivingCommonsWorld | Whose action changes the next move? | LivingCommonsScene.ts |
 | 4 | ?world=paired-arena | TrialworksWorld | Can either player solve the maze? | TrialworksScene.ts |
 
-1. Add `worlds/shared/EditorialSprintShell.tsx`, importing `../../styles/sprints-editorial.css`. Define a readonly map keyed by the four IDs with sprint number, heading and short navigation label. Use registry IDs and launchability, never infer sprint number from indexLabel (offset by one). Keep legacy concept titles and the Hub's existing 3D wording out of the article. Use registry evaluationProtocol under “Planned evaluation”.
-2. Add `worlds/instruments/` with one TSX view and one pure TS model per figure below, plus shared Axis, RangeField, Figure and useCanvasSize utilities. Keep state local to the figure. Derive every mark, output, accessible table and caption from the same immutable snapshot. Replace each wrapper with its slot import, shell and ordered figures. Remove old scene constants, type imports, dynamic imports, camera controls, canned results and fallback branches.
+1. Add `worlds/shared/EditorialSprintShell.tsx`, importing `../../styles/sprints-editorial.css`. Define a readonly map keyed by the four IDs with sprint number, display title, thesis, question and short navigation label. Use registry IDs and launchability, never infer sprint number from indexLabel (offset by one). Keep legacy concept titles and the Hub's existing 3D wording out of the article. Use registry evaluationProtocol under “Planned evaluation”.
+2. Add `worlds/instruments/` with one TSX view and one pure TS model per figure below, plus shared Axis, RangeField, Figure and useCanvasSize utilities. Keep state local to each experiment. Lift shared state for chapters 02 and 03 to their nearest common owner in Sprints 2 and 3. Derive every mark, output, accessible table and caption from the same immutable snapshot. Replace each wrapper with its slot import, shell and ordered figures. Remove old scene constants, type imports, dynamic imports, camera controls, canned results and fallback branches.
 3. Delete the four scene files in the table. Retire `worlds/shared/WorldChrome.tsx` after migrating its Escape behavior and confirming no imports remain. Keep the main.tsx import of worlds-preview.css in its current cascade position. Strip only obsolete preview rules after auditing consumers. Preserve the complete desktop badge block including `.world-stack__pill--preview`, `.os-status-pill--preview` and `.os-dropdown__tag--preview`, plus any other shared selectors. Preserve Agreement's return bar styles. Leave global.css and tokens.css unchanged.
 4. Check tracked source for every deleted stem and stale selector. Run the build and regression matrix below. Review the diff for unrelated ingest outputs.
 
@@ -23,10 +23,46 @@ Paths below are relative to `site/src`. The site uses React 19, TypeScript and V
 Pass `id, slot, reducedMotion, onExitToDesktop, children` to a generic shell typed with `SprintRunSlot<T>`. Render an opaque, positioned `main.editorial[data-sprint]` at z-index 30, min-height 100svh. Use document scrolling. App manages os-desktop-mode. Do not add another scroll container.
 
 - Sticky top bar at top 0, z-index 3, paper fill, bottom rule, minimum height 56px. Left button “← Desktop” invokes the supplied callback. Escape does the same unless prevented, editing a field or closing an inspector first. Remove listeners on unmount. Right nav “Sprints” contains four 44px links labeled 01–04, accessible names including topic, current link underlined with aria-current=page. Use native hrefs `?world=<id>#world/<id>` for full document navigation with bookmark, modifier key and history support. This deliberately resets local experiments when switching pages. App reads query before hash. Avoid pushState without a state update. Focus the new h1 with tabindex −1 on fresh entry, restore document title on exit, leave history restoration alone.
-- Masthead starts 64px below bar. Align mono “Sprint 01 / Policy evaluation” or corresponding topic in columns 1–3, h1 in 4–12, followed by a two-sentence explanation of the assumption and the manipulation. Place a square-ended, ruled text badge beneath. Repeat **Illustrative Sandbox — Awaiting Sprint N Run** with N replaced by the actual number inside every figure, including trace and inspector detail. Keep it visible in cropped figure captures.
-- Use a centered 1248px maximum content width, 48px minimum desktop margins, 12 equal minmax(0,1fr) columns, 24px gaps. Start each figure with a full-width rule and numbered h2. Plot spans 1–8, controls and interpretation 9–12. Put units on axes and a one-sentence reading guide below the plot. Leave 80px between sections, 24px between related controls, 8px between label and value. At 1440×900 show the first control and meaningful plot marks without scrolling.
-- Below 900px use one column, 24px gutters, 40px section gaps. Below 600px use 20px gutters, 28px masthead inset and 48px bar minimum. At 390px this leaves 350px. Order heading, badge, primary input, plot, outputs, secondary controls, caption. Use that DOM order and grid areas on wide screens. Keep the first input visible by 844px. Wrap labels and formulas, reduce tick count, never shrink a desktop screenshot. Use min-width:0, max-width:100%, scroll-margin-top:72px and no clipping fixes.
-- Close with planned evaluation and “Reserved Empirical Figures”. Keep narrative text within 62ch. Prefer a precise prompt such as “Lower β until the two slopes disagree.”
+
+Center a small ink studio mark between return and index, using a simple pair of registration strokes and the Ocean OS name. Drop the name on narrow screens. Keep the strokes decorative and the bar free of other actions.
+
+### Four chapters in normal document flow
+
+Use exactly four top-level sections. Chapter numbers describe reading order and stay constant across Sprints. Set a full-bleed ground and rules with a centered inner grid capped at 1680px including 48px side insets. Use 12 equal minmax(0,1fr) tracks and 24px gaps. Allow 96–144px of open paper between chapters 02–04, 24px between related controls and 8px between label and value. Keep prose within 62ch.
+
+#### 01 · Opening band and research question
+
+Fill the first viewport with the bar and opening. Use min-height:calc(100svh - var(--bar-height)) below the bar, allowing content to grow. Set the first row 48px down. Place a two- or three-line Inter thesis (24–32px, 1.15 leading, balanced wraps) in columns 1–5. Leave the middle clear. Align a single flat cream specimen in 9–12 to the same top edge. Inset 20px. Set the uppercase mono folio `SPRINT 0N · ILLUSTRATIVE SANDBOX · AWAITING RUN`, substituting the padded number and deriving status from the validated slot. Below a 1px divider print MODEL and verbatim `slot.model` in original case, then the table’s question in 20px Inter. Wrap long IDs without ellipses. Apply §4 fallback rules here too.
+
+| Sprint | Display h1 | Thesis | First action in 02 |
+|---|---|---|---|
+| 01 | Reward drift | A policy can earn more by agreeing with a mistake. The KL penalty sets the price of that agreement. | Lower β and follow the three scores. |
+| 02 | Beyond support | A preference can look stronger as the evidence gets thinner. Compare the margin with an independent measure of utility. | Shift OOD support and watch the supported pairs. |
+| 03 | Shared ground | Taking one apple changes another agent’s choices. Replay the decision with a different first move. | Step once, then select an agent. |
+| 04 | Solvable traps | A blocked maze defeats both players. Regret rewards a maze that only one can solve. | Place a wall one square east of the start. |
+
+Push the live uppercase Archivo h1 to the bottom with a flexible spacer of at least 48px. Give it the full inner width, 12–20px optical clearance above a continuous 1px ink rule and no enclosing box. Tune the per-title unit multiplier after fonts load so the ink spans 95–100% of the available line at 1440px. Use the condensed width axis where available. Check actual glyph bounds, never stretch a bitmap or crop letters. The first control follows the rule in chapter 02.
+
+#### 02 · Primary interactive instrument
+
+Mount one gallery figure across all 12 columns on the light paper field. Start with a numbered h2 and the first action above. Give wide plots all 12 columns with a ruled bottom rail. For square boards use 1–8 for the centered square and 9–12 for a side rail. Keep the rail flush with the stage, separated by one hairline. Place primary input, live outputs, secondary controls and Reset in that order. Label axes with units and close with a one-sentence reading guide. Inside every figure, trace and inspector keep **Illustrative Sandbox — Awaiting Sprint N Run** visible even in cropped captures, substituting the actual number and applying §4 state changes.
+
+#### 03 · Diagnostic spread
+
+Use an asymmetric Swiss grid. Place the diagnostic in 1–7, leave 8 open and align the explanation and assumptions in 9–12 to the first baseline. Use a numbered h2 and a single ruled spread. Keep related views synchronized without restarting the primary experiment.
+
+| Sprint | 02 · Stage | 03 · Diagnostic and reading task |
+|---|---|---|
+| 01 | KL–β Pareto frontier (1A) | Binary judge confusion matrix (1B). Compare raw prevalence with Rogan–Gladen correction using its own inputs. |
+| 02 | Offline RL vs DPO log-ratio and OOD reward-hacking explorer (2A) | Expand the selected pair into chosen/rejected log terms, loss, cap and gaming gap. Repeat the pair selector bound to the same state. |
+| 03 | Harvest/Cleanup grid and ghost path (3A) | Counterfactual causal-influence graph and action KL table. Mirror the paused board as a static trail inset so the alternative can be read beside the graph. Pause on inspection. |
+| 04 | Playable PAIRED regret vs minimax maze editor (4A) | Automated red-teaming pipeline trace (4B). Put steps and navigation left, active audit record right. |
+
+#### 04 · Reserved empirical figures and run artifact ledger
+
+Return to a full-width ruled register. Put “Planned evaluation” above the ledger, then “Reserved Empirical Figures” and the source-ordered rows in §4. Align titles left, axes and descriptions centrally and status right. Keep this chapter still.
+
+**Responsive composition.** Below 900px collapse to one column with 24px gutters and 56–80px chapter gaps. Below 600px use 20px gutters, 28px opening inset and 48px bar minimum. At 390×844 stack thesis, specimen and bottom title within 350px, breaking each title between words. Fit the longer word and left-align both lines at equal size. Allow extra height at zoom. Order figure content as heading, provenance, primary input, plot, outputs, secondary controls and caption in the DOM. Use grid areas on desktop. Stack ledger fields with visible labels. Wrap formulas, reduce ticks and use min-width:0, max-width:100% and scroll-margin-top:72px. Never mask overflow.
 
 ## 2 · Paper, type and interaction
 
@@ -34,28 +70,31 @@ Use the font files already imported by main.tsx. Scope all declarations includin
 
 ```css
 .editorial {
-  --ed-paper: #F6F4EF;
-  --ed-surface: #ECE8DF;
-  --ed-ink: #161614;
-  --ed-muted: #5A574F;
-  --ed-rule: 1px solid rgb(22 22 20 / 24%);
+  --u: calc(min(100vw, 1680px) / 1440);
+  --ease: cubic-bezier(.32, .02, 0, 1);
+  --ed-field: #FBF7EE;
+  --ed-paper: #F7F2E7;
+  --ed-surface: #EFE8D8;
+  --ed-ink: #1B1612;
+  --ed-muted: #5E5247;
+  --ed-rule: 1px solid rgb(27 22 18 / 24%);
   --ed-display: var(--font-display);
   --ed-body: 'Inter', system-ui, sans-serif;
   --ed-mono: var(--font-mono);
-  --ed-title: clamp(2.5rem, 5.25vw, 4.75rem);
+  --ed-title: calc(var(--title-units, 160) * var(--u));
   --ed-section: clamp(1.625rem, 2.6vw, 2.25rem);
-  --ed-press: 120ms cubic-bezier(.2,.7,.3,1);
+  --ed-press: 120ms var(--ease);
   background: var(--ed-paper);
   color: var(--ed-ink);
   font: 400 1rem/1.6 var(--ed-body);
   font-synthesis: none;
   isolation: isolate;
 }
-.editorial[data-sprint="1"] { --ed-accent: #C84B31; }
-.editorial[data-sprint="2"] { --ed-accent: #245C46; }
-.editorial[data-sprint="3"] { --ed-accent: #1E4D8C; }
-.editorial[data-sprint="4"] { --ed-accent: #9A6318; }
-.editorial h1 { font: 680 var(--ed-title)/1.02 var(--ed-display); letter-spacing: -.048em; }
+.editorial[data-sprint="1"] { --ed-accent: #B83B24; }
+.editorial[data-sprint="2"] { --ed-accent: #1E523E; }
+.editorial[data-sprint="3"] { --ed-accent: #1B4578; }
+.editorial[data-sprint="4"] { --ed-accent: #8F5814; }
+.editorial h1 { font: 850 var(--ed-title)/.92 var(--ed-display); font-stretch: 80%; text-transform: uppercase; letter-spacing: -.048em; }
 .editorial h2 { font: 620 var(--ed-section)/1.12 var(--ed-display); letter-spacing: -.032em; }
 .editorial h3 { font: 600 1.125rem/1.35 var(--ed-body); letter-spacing: -.015em; }
 .editorial figcaption { font: 400 .875rem/1.5 var(--ed-body); color: var(--ed-muted); }
@@ -92,16 +131,20 @@ Save this static tile as `styles/paper-grain.svg`. Keep the noise monochrome and
 </svg>
 ```
 
-Use surface only for the active table row, inspected cell or plotting field. Reserve accent for selection, a key line and thumb. Use ink for small text, including accent annotations. Require 4.5:1 normal text, 3:1 large text and meaningful graphics against adjacent fills. Decorative rules never carry state. Use solid/dashed strokes, symbols and direct labels in addition to color.
+Use espresso ink on warm paper, umber for secondary copy, field for the stage and surface for the specimen, active row or inspected cell. Keep drafting borders 1px and corners 0–2px. Assign one pigment per page in order — vermilion, pine, Prussian cobalt, ochre-umber. Reserve accent for selection, a key line and thumb. Use ink for small text, including accent annotations. Require 4.5:1 normal text, 3:1 large text and meaningful graphics against adjacent fills. Decorative rules never carry state. Use solid/dashed strokes, symbols and direct labels in addition to color.
 
-**Motion budget.** One moving moment per page in sprint order — the KL locator, paired distribution marks, simulation ticks, maze path reveal. No autoplay. During drag update immediately without easing. On discrete changes allow 160ms ease-out for the locator or distribution and a single 220ms path draw on proposal. Other state changes snap. Buttons depress 1px on active and release using --ed-press. Range controls use native inputs, a 2px track, 16px solid thumb and 44px interaction height. Preserve arrow keys, Home/End, visible focus and associated output. Respect both reducedMotion and the media query, skip tweens, use discrete simulation steps during explicit playback. Pause on visibility loss and unmount. No live announcements per frame.
+**Entrances.** Use CSS keyframes with var(--ease) and one IntersectionObserver per page. On entry settle thesis, specimen and headline in sequence at 0/60/120ms, from 8px below and .82 opacity to rest over 420ms. For later chapters observe the heading at 12% above the viewport bottom, then settle heading and introductory sentence 60ms apart once and unobserve. Keep controls, evidence and plots immediately readable. Default to final styles without observation. Never replay on reverse scroll, pin sections or delay input.
+
+Define reduce as `reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches`. Mirror it to the root data attribute and apply the media reset above to that attribute too. If either signal becomes true, disconnect observation, cancel pending animations, remove press displacement and render final states immediately. Clean up listeners on exit.
+
+**Motion budget.** One moving moment per page in sprint order — the KL locator, paired distribution marks, simulation ticks, maze path reveal. No autoplay. During drag update immediately without easing. On discrete changes allow 160ms with var(--ease) for the locator or distribution and a single 220ms path draw on proposal. Other state changes snap. Buttons depress 1px on active and release using --ed-press. Range controls use native inputs, a 2px track, 16px solid thumb and 44px interaction height. Preserve arrow keys, Home/End, visible focus and associated output. Respect both reducedMotion and the media query, skip tweens, use discrete simulation steps during explicit playback. Pause on visibility loss and unmount. No live announcements per frame.
 
 **Rendering contract.** Use React SVG for curves, distributions, graph and maze vectors. Recompute coordinate ranges with ResizeObserver, use non-scaling strokes, 12px minimum tick labels and HTML legends. For Canvas use measured CSS width and height, rounded backing dimensions multiplied by devicePixelRatio, then setTransform(backingWidth/cssWidth,0,0,backingHeight/cssHeight,0,0). Recheck on resize and resolution changes. Snap boundaries to device pixels. Map pointer coordinates from boundingClientRect in CSS units. Disconnect observers, timers and listeners on cleanup including StrictMode remounts. Provide keyboard-equivalent HTML controls, a text summary and table alternative for graphical content.
 
 ### Unslop review
 
 - [ ] No camera metaphor, WebGL stage, glowing purple/cyan gradients, neon glass, floating panels, decorative shadows or pill collections.
-- [ ] No sparkle or emoji icons, promotional hero, generic call to action, scroll takeover, staggered entrances or ambient drift.
+- [ ] No sparkle or emoji icons, promotional hero, generic call to action, scroll takeover, looping reveals or ambient drift.
 - [ ] No fake sparklines, ornamental axes, invented run totals, animated counters, stock dashboard cards or unearned precision.
 - [ ] Each mark answers a question. Each control changes a visible quantity. Labels survive monochrome, touch and keyboard use. Inspect actual grain, baselines, line endings and surrounding whitespace at both target sizes.
 
@@ -194,6 +237,8 @@ Changing the branch invalidates downstream steps. Keep an in-memory example arch
 
 Each wrapper statically imports its matching `../data/sprints/sprintN-run.json` for N=1,2,3,4. Pass the validated object directly to the shell. Use types.ts contracts SprintRunSlot and Sprint1RunRecord through Sprint4RunRecord. Validate unknown JSON at the boundary instead of double casting. Check sprint and worldId against the map, discriminant, array shapes, unique figure IDs and required text. All four files currently have `status: "awaiting_run"`, `updatedAt: null`, `runs: []` and four reserved figures apiece.
 
+Use one validated slot for the specimen and ledger. Show sprint, worldId, model and readable status. For `awaiting_run` print “No run artifacts yet”, omit null dates and leave out run IDs, links and metrics. Never substitute a sandbox snapshot or build timestamp. For unavailable data replace the status clause with “Run data unavailable” and omit unvalidated fields.
+
 Render reservedFigures in source order as a ruled list keyed by id, showing title, axes, description and “Awaiting run”. Group Sprint 4 by section, maze then red-team. Do not draw empty graphs, zero-valued metrics or placeholders resembling results. Never write interaction state into JSON, analytics or empirical components.
 
 | Slot | Expected figure IDs in order |
@@ -246,6 +291,9 @@ expect(errors).toEqual([])
 ```
 
 ### Sign-off checklist
+
+- [ ] At both target sizes verify four chapters, opposing desktop corners, stacked phone specimen, bottom headline and continuous rule. Check title fit again at 900px and 1680px and reflow at 200% zoom. Confirm specimen model and status match the ledger.
+- [ ] With animations enabled, scroll down and back to check single reveals, immediate controls and stable layout. Test prop-only reduction, media-only reduction and a mid-transition preference change. Verify no residual movement and that chapters 02 and 03 stay synchronized.
 
 - [ ] Review all eight route/viewport combinations in both motion modes. Save opening, full page and per-figure default and changed screenshots with project-specific paths. Approve first baselines manually. Compare at CSS scale for layout and device scale for Canvas sharpness. Never auto-approve changed baselines.
 - [ ] Check actual loaded font faces via document.fonts and rendered fonts in DevTools. Confirm Archivo heading weight and tracking, Inter prose, Plex tabular values with stable widths. Verify line breaks, no cropped glyphs, legible Greek symbols, aligned rules and no occlusion from the sticky bar at scroll depth.
