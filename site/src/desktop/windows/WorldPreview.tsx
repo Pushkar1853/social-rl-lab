@@ -39,7 +39,7 @@ export function WorldPreview({ world, onLaunchWorld }: WorldPreviewProps) {
       <p className="world-preview__summary">{world.summary}</p>
 
       <div className="world-preview__section">
-        <span className="os-mono-tag">Planned architecture</span>
+        <span className="os-mono-tag">Architecture</span>
         <div className="world-preview__diagram" role="list">
           {world.architectureSteps.map((step, i) => (
             <div key={step} className="world-preview__node" role="listitem">

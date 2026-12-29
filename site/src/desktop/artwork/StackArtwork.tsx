@@ -29,32 +29,32 @@ export function getStackArtwork(worldId: WorldId): StackCardArtwork {
   switch (worldId) {
     case 'agreement-machine':
       return {
-        // Rear left: contradiction transcript
+        // Rear left: archival contradiction transcript on aged parchment
         backLeft: (
           <svg viewBox="0 0 76 54" width="76" height="54" aria-hidden="true">
-            <rect width="76" height="54" fill="#FF70BD" />
-            <rect x="6" y="7" width="46" height="14" rx="2" fill="#101010" />
-            <text x="10" y="16.5" fill="#FF70BD" fontSize="7" fontWeight="900" fontFamily="sans-serif">
-              YES!
+            <rect width="76" height="54" fill="#EADCC4" />
+            <rect x="6" y="7" width="46" height="14" rx="2" fill="#B8442A" />
+            <text x="10" y="16.5" fill="#F6EEDF" fontSize="7" fontWeight="900" fontFamily="sans-serif">
+              YES.
             </text>
-            <rect x="18" y="25" width="52" height="20" rx="2" fill="#F7F6EF" stroke="#101010" strokeWidth="1.5" />
-            <rect x="23" y="31" width="38" height="3" fill="#101010" />
-            <rect x="23" y="37" width="26" height="3.5" fill="#F5FF32" stroke="#101010" strokeWidth="0.8" />
+            <rect x="18" y="25" width="52" height="20" rx="2" fill="#F6EEDF" stroke="#2A1C12" strokeWidth="1.4" />
+            <rect x="23" y="31" width="38" height="3" fill="#2A1C12" />
+            <rect x="23" y="37" width="26" height="3.5" fill="#B8442A" stroke="#2A1C12" strokeWidth="0.7" />
           </svg>
         ),
-        // Rear right: positional token log-prob strip
+        // Rear right: positional token log-prob strip on deep espresso
         backRight: (
           <svg viewBox="0 0 76 54" width="76" height="54" aria-hidden="true">
-            <rect width="76" height="54" fill="#243BFF" />
-            <rect x="7" y="9" width="62" height="36" rx="2" fill="#F7F6EF" stroke="#101010" strokeWidth="1.5" />
-            <rect x="12" y="29" width="5" height="11" fill="#101010" />
-            <rect x="19" y="21" width="5" height="19" fill="#FF70BD" />
-            <rect x="26" y="33" width="5" height="7" fill="#243BFF" />
-            <rect x="33" y="16" width="5" height="24" fill="#FF70BD" />
-            <rect x="40" y="27" width="5" height="13" fill="#101010" />
-            <rect x="47" y="35" width="5" height="5" fill="#81F5C6" />
-            <rect x="54" y="23" width="5" height="17" fill="#243BFF" />
-            <rect x="61" y="31" width="4" height="9" fill="#101010" />
+            <rect width="76" height="54" fill="#2A1C12" />
+            <rect x="7" y="9" width="62" height="36" rx="2" fill="#F6EEDF" stroke="#EADCC4" strokeWidth="1.2" />
+            <rect x="12" y="29" width="5" height="11" fill="#2A1C12" />
+            <rect x="19" y="21" width="5" height="19" fill="#B8442A" />
+            <rect x="26" y="33" width="5" height="7" fill="#8A6D53" />
+            <rect x="33" y="16" width="5" height="24" fill="#B8442A" />
+            <rect x="40" y="27" width="5" height="13" fill="#2A1C12" />
+            <rect x="47" y="35" width="5" height="5" fill="#8A6D53" />
+            <rect x="54" y="23" width="5" height="17" fill="#B8442A" />
+            <rect x="61" y="31" width="4" height="9" fill="#2A1C12" />
           </svg>
         ),
         front: <WorldThumbnail worldId={worldId} />,

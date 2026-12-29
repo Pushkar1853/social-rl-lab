@@ -210,8 +210,8 @@ body.os-desktop-mode {
 }
 
 .os-dropdown__tag--live {
-  background: #243bff;
-  color: #ffffff;
+  background: #b8442a;
+  color: #fffbf2;
 }
 
 /* ============================================================
@@ -353,9 +353,9 @@ body.os-desktop-mode {
 }
 
 .world-stack__pill--live {
-  background: #243bff;
-  border-color: #243bff;
-  color: #ffffff;
+  background: #b8442a;
+  border-color: #9e3720;
+  color: #fffbf2;
 }
 
 /* ============================================================
