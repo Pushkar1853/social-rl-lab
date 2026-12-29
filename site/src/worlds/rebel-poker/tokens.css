@@ -1,0 +1,23 @@
+.rebel-world {
+  --rp-bg: #0b101b;
+  --rp-panel: #111827;
+  --rp-raised: #182232;
+  --rp-border: #293548;
+  --rp-text: #f8fafc;
+  --rp-muted: #a6b3c5;
+  --rp-green: #10b981;
+  --rp-positive: #22c55e;
+  --rp-negative: #f87171;
+  --rp-amber: #e9af65;
+  --rp-felt: #174936;
+  --rp-walnut: #482919;
+  --rp-ivory: #f5f0e3;
+
+  --rp-font-display: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+  --rp-font-ui: 'Inter', system-ui, -apple-system, sans-serif;
+  --rp-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --rp-radius-panel: 10px;
+  --rp-radius-btn: 7px;
+  --rp-bar-h: 44px;
+}

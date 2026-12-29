@@ -4,6 +4,7 @@ export type WorldId =
   | 'offline-rl-dpo'
   | 'social-influence'
   | 'paired-arena'
+  | 'rebel-poker'
   | 'upcoming-labs';
 
 export type WorldStatus = 'LIVE' | 'Upcoming';
@@ -171,28 +172,57 @@ export const WORLD_REGISTRY: readonly WorldEntry[] = [
       'This world unlocks and updates live as Sprint 4 ships.',
   },
   {
-    id: 'upcoming-labs',
+    id: 'rebel-poker',
     indexLabel: '06',
+    label: '06 · ReBeL Poker',
+    shortLabel: 'ReBeL Poker',
+    status: 'LIVE',
+    sprintTag: 'Research World · Live',
+    launchable: true,
+    researchQuestion:
+      'How can an AI search strategically when it cannot see your cards?',
+    summary:
+      'Play heads-up poker and explore belief updates, mixed strategies and imperfect-information search.',
+    architectureSteps: [
+      'Public belief states',
+      'Bayesian range updates',
+      'Depth-limited search',
+      'Mixed-strategy decisions',
+    ],
+    evaluationProtocol:
+      'Published HUNL benchmarks and Liar’s Dice exploitability.',
+    metricSlots: [
+      { label: 'Private hands per player', value: '1,326' },
+      { label: 'vs Slumbot', value: '+45 ± 5 mbb/g' },
+      { label: 'vs Dong Kim', value: '+165 ± 69 mbb/g' },
+      { label: 'Human evaluation', value: '7,500 hands' },
+    ],
+    releaseNote:
+      'Live interactive poker table and research walkthrough.',
+  },
+  {
+    id: 'upcoming-labs',
+    indexLabel: '07',
     label: 'Upcoming',
     shortLabel: 'Upcoming',
     status: 'Upcoming',
     sprintTag: 'Upcoming Worlds',
     launchable: false,
     researchQuestion:
-      'What emerges when open-weight RL agents play imperfect-information games and multi-stakeholder governance simulations?',
+      'What emerges when open-weight RL agents negotiate in multi-stakeholder governance simulations?',
     summary:
-      'Exploratory worlds beyond the core four-sprint programme: game-theoretic poker self-play and multi-agent AI governance simulations.',
+      'Exploratory worlds beyond the core four-sprint programme: parliamentary voting dynamics and multi-agent AI governance simulations.',
     architectureSteps: [
-      'Imperfect-info poker self-play',
       'Parliamentary voting dynamics',
+      'Coalition & treaty negotiation',
       'Multi-agent policy simulation',
       'Interactive live arenas',
     ],
     evaluationProtocol:
-      'Exploitability benchmarks for poker self-play and coalition-stability / compliance metrics for governance simulations.',
+      'Coalition-stability, verification compliance, and welfare metrics across multi-stakeholder governance simulations.',
     metricSlots: [
-      { label: 'Poker exploitability', value: 'Planned' },
       { label: 'Governance stability', value: 'Planned' },
+      { label: 'Treaty compliance', value: 'Planned' },
     ],
     releaseNote:
       'Each upcoming world unlocks and updates live as each sprint ships.',

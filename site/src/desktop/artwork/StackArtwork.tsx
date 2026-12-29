@@ -231,6 +231,80 @@ export function getStackArtwork(worldId: WorldId): StackCardArtwork {
         ),
       };
 
+    case 'rebel-poker':
+      return {
+        // Rear left: 13x13 belief range heatmap preview
+        backLeft: (
+          <svg viewBox="0 0 76 54" width="76" height="54" aria-hidden="true">
+            <rect width="76" height="54" fill="#111827" />
+            <g opacity="0.9">
+              <rect x="10" y="9" width="8" height="8" rx="1" fill="#10B981" />
+              <rect x="20" y="9" width="8" height="8" rx="1" fill="#10B981" opacity="0.72" />
+              <rect x="30" y="9" width="8" height="8" rx="1" fill="#10B981" opacity="0.45" />
+              <rect x="10" y="19" width="8" height="8" rx="1" fill="#10B981" opacity="0.65" />
+              <rect x="20" y="19" width="8" height="8" rx="1" fill="#10B981" />
+              <rect x="30" y="19" width="8" height="8" rx="1" fill="#10B981" opacity="0.35" />
+              <rect x="10" y="29" width="8" height="8" rx="1" fill="#10B981" opacity="0.3" />
+              <rect x="20" y="29" width="8" height="8" rx="1" fill="#10B981" opacity="0.5" />
+              <rect x="30" y="29" width="8" height="8" rx="1" fill="#10B981" opacity="0.85" />
+            </g>
+            <rect x="44" y="11" width="22" height="5" rx="1" fill="#10B981" />
+            <rect x="44" y="20" width="14" height="5" rx="1" fill="#E9AF65" />
+            <rect x="44" y="29" width="18" height="5" rx="1" fill="#475569" />
+            <text x="10" y="47" fill="#A6B3C5" fontSize="6" fontFamily="monospace">
+              PBS 1,326
+            </text>
+          </svg>
+        ),
+        // Rear right: oxblood engraved card back
+        backRight: (
+          <svg viewBox="0 0 76 54" width="76" height="54" aria-hidden="true">
+            <rect width="76" height="54" fill="#F5F0E3" />
+            <rect x="5" y="5" width="66" height="44" rx="2" fill="#4B141A" />
+            <rect x="9" y="9" width="58" height="36" fill="none" stroke="#C9A568" strokeWidth="1" />
+            <polygon points="38,14 52,27 38,40 24,27" fill="none" stroke="#D8B77A" strokeWidth="1.2" />
+            <circle cx="38" cy="27" r="5" fill="none" stroke="#D8B77A" strokeWidth="1" />
+          </svg>
+        ),
+        // Foreground: walnut backing, emerald felt inset, amber lamp glow, belief arcs, angled ivory cards, red & charcoal chips
+        front: (
+          <svg viewBox="0 0 76 54" width="76" height="54" aria-hidden="true">
+            <rect width="76" height="54" fill="#482919" />
+            <rect x="4" y="4" width="68" height="46" rx="14" fill="#174936" stroke="#C29B54" strokeWidth="1" />
+            {/* Restrained amber lamp reflection */}
+            <ellipse cx="38" cy="14" rx="22" ry="9" fill="#E9AF65" opacity="0.16" />
+            {/* Fine drafting-style belief arcs behind the cards */}
+            <path d="M18 32 A20 20 0 0 1 58 32" fill="none" stroke="#10B981" strokeWidth="1.1" opacity="0.55" />
+            <path d="M23 32 A15 15 0 0 1 53 32" fill="none" stroke="#34D399" strokeWidth="0.8" strokeDasharray="2 2" opacity="0.45" />
+            {/* Two angled ivory playing cards */}
+            <g transform="translate(31 28) rotate(-11)">
+              <rect x="-10" y="-14" width="20" height="28" rx="2.5" fill="#F5F0E3" stroke="#182232" strokeWidth="1" />
+              <text x="-6" y="-4" fill="#111827" fontSize="8" fontWeight="700" fontFamily="monospace">
+                A
+              </text>
+              <circle cx="0" cy="4" r="2.6" fill="#111827" />
+            </g>
+            <g transform="translate(45 27) rotate(10)">
+              <rect x="-10" y="-14" width="20" height="28" rx="2.5" fill="#F5F0E3" stroke="#182232" strokeWidth="1" />
+              <text x="-6" y="-4" fill="#B91C1C" fontSize="8" fontWeight="700" fontFamily="monospace">
+                J
+              </text>
+              <polygon points="0,0 3,4 0,8 -3,4" fill="#B91C1C" />
+            </g>
+            {/* Foreground stack of red and charcoal chips */}
+            <g transform="translate(15 41)">
+              <ellipse cx="0" cy="3" rx="6.5" ry="2.6" fill="#252B36" stroke="#D5DCE6" strokeWidth="0.6" />
+              <ellipse cx="0" cy="0.5" rx="6.5" ry="2.6" fill="#A6332D" stroke="#F5F0E3" strokeWidth="0.6" />
+              <ellipse cx="0" cy="-2" rx="6.5" ry="2.6" fill="#252B36" stroke="#D5DCE6" strokeWidth="0.6" />
+            </g>
+            <g transform="translate(61 42)">
+              <ellipse cx="0" cy="2" rx="6" ry="2.4" fill="#A6332D" stroke="#F5F0E3" strokeWidth="0.6" />
+              <ellipse cx="0" cy="-0.5" rx="6" ry="2.4" fill="#C68A30" stroke="#F5F0E3" strokeWidth="0.6" />
+            </g>
+          </svg>
+        ),
+      };
+
     case 'upcoming-labs':
     default:
       return {
@@ -254,24 +328,13 @@ export function getStackArtwork(worldId: WorldId): StackCardArtwork {
             <rect x="50" y="29" width="14" height="14" rx="2" fill="#60A5FA" />
           </svg>
         ),
-        // Foreground: playing cards (game-theoretic poker self-play)
+        // Foreground: multi-agent governance chamber
         front: (
           <svg viewBox="0 0 76 54" width="76" height="54" aria-hidden="true">
-            <rect width="76" height="54" fill="#FAF9F5" />
-            <g transform="translate(30 28) rotate(-12)">
-              <rect x="-12" y="-17" width="24" height="34" rx="3" fill="#FFFFFF" stroke="#0F172A" strokeWidth="1.5" />
-              <text x="-7" y="-5" fill="#0F172A" fontSize="9" fontWeight="800" fontFamily="sans-serif">
-                A
-              </text>
-              <circle cx="0" cy="4" r="3.2" fill="#0F172A" />
-            </g>
-            <g transform="translate(46 27) rotate(10)">
-              <rect x="-12" y="-17" width="24" height="34" rx="3" fill="#FFFFFF" stroke="#0F172A" strokeWidth="1.5" />
-              <text x="-7" y="-5" fill="#E11D48" fontSize="9" fontWeight="800" fontFamily="sans-serif">
-                K
-              </text>
-              <polygon points="0,-1 4,4 0,9 -4,4" fill="#E11D48" />
-            </g>
+            <rect width="76" height="54" fill="#F8FAFC" />
+            <path d="M14 40 A24 24 0 0 1 62 40" fill="none" stroke="#1E3A8A" strokeWidth="4.5" strokeDasharray="5 3" />
+            <path d="M22 40 A16 16 0 0 1 54 40" fill="none" stroke="#0D9488" strokeWidth="4" strokeDasharray="4 3" />
+            <circle cx="38" cy="40" r="4" fill="#0F172A" />
           </svg>
         ),
       };

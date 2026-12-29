@@ -51,31 +51,32 @@ export function FutureLabs({ mode, onOpenWorld }: FutureLabsProps) {
       </div>
 
       <h2 className="world-preview__question">
-        Imperfect-information games &amp; multi-agent AI governance simulations.
+        Multi-agent AI governance &amp; institutional policy simulations.
       </h2>
       <p className="world-preview__summary">
-        Two exploratory worlds queued after the core four-sprint safety
-        programme. Each world unlocks and updates live as each sprint ships.
+        Exploratory governance simulations queued after the core four-sprint
+        safety programme. Each world unlocks and updates live as each sprint
+        ships.
       </p>
 
       <div className="upcoming-tracks">
         <div className="upcoming-track">
-          <span className="os-mono-tag">Track A · Game-Theoretic RL</span>
-          <h3>Poker Self-Play Arena</h3>
-          <p>
-            Imperfect-information self-play examining bluffing equilibrium,
-            deception detection, and exploitability under bounded compute.
-          </p>
-          <span className="os-mono-tag">Metrics: Planned</span>
-        </div>
-
-        <div className="upcoming-track">
-          <span className="os-mono-tag">Track B · Governance Simulation</span>
+          <span className="os-mono-tag">Track A · Governance Simulation</span>
           <h3>Parliamentary &amp; Policy Sim</h3>
           <p>
             Multi-stakeholder agent negotiations testing coalition stability,
             verification treaties, and collective compliance under incentive
             misalignment.
+          </p>
+          <span className="os-mono-tag">Metrics: Planned</span>
+        </div>
+
+        <div className="upcoming-track">
+          <span className="os-mono-tag">Track B · Institutional Auditing</span>
+          <h3>Verification &amp; Compliance Arena</h3>
+          <p>
+            Auditing cooperative protocols and oversight mechanisms when
+            open-weight agents balance private objectives against public rules.
           </p>
           <span className="os-mono-tag">Metrics: Planned</span>
         </div>

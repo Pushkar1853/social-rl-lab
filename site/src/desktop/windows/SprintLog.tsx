@@ -31,7 +31,8 @@ export function SprintLog({ onOpenWorld }: SprintLogProps) {
       </div>
 
       <div className="sprint-log__rows">
-        {WORLD_REGISTRY.slice(0, 5).map((entry) => (
+        {WORLD_REGISTRY.filter((entry) => entry.id !== 'upcoming-labs').map(
+          (entry) => (
           <button
             key={entry.id}
             type="button"

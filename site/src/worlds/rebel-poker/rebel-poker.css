@@ -1,0 +1,1790 @@
+@import './tokens.css';
+
+.rebel-world {
+  position: relative;
+  min-height: 100svh;
+  background: var(--rp-bg);
+  color: var(--rp-text);
+  font-family: var(--rp-font-ui);
+  line-height: 1.5;
+  overflow-x: clip;
+}
+
+.rebel-world *,
+.rebel-world *::before,
+.rebel-world *::after {
+  box-sizing: border-box;
+}
+
+.rebel-world .rp-mono {
+  font-family: var(--rp-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.rebel-world .rp-kicker {
+  display: inline-block;
+  font-family: var(--rp-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--rp-muted);
+}
+
+.rebel-world .rp-positive {
+  color: var(--rp-positive);
+}
+
+.rebel-world .rp-negative {
+  color: var(--rp-negative);
+}
+
+.rebel-world .rp-muted {
+  color: var(--rp-muted);
+}
+
+/* ============================================================
+   RETURN BAR (44px persistent)
+   ============================================================ */
+.rebel-world .rp-return-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--rp-bar-h);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  background: rgba(11, 16, 27, 0.92);
+  border-bottom: 1px solid var(--rp-border);
+  backdrop-filter: blur(8px);
+}
+
+.rebel-world .rp-return-bar__left,
+.rebel-world .rp-return-bar__right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rebel-world .rp-return-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--rp-radius-btn);
+  border: 1px solid var(--rp-border);
+  background: var(--rp-raised);
+  color: var(--rp-text);
+  font-family: var(--rp-font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.rebel-world .rp-return-btn:hover {
+  border-color: var(--rp-green);
+}
+
+.rebel-world .rp-return-bar__title {
+  font-family: var(--rp-font-mono);
+  font-size: 12px;
+  color: var(--rp-muted);
+  letter-spacing: 0.04em;
+}
+
+.rebel-world .rp-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: var(--rp-radius-btn);
+  border: 1px solid var(--rp-border);
+  background: transparent;
+  color: var(--rp-text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.rebel-world .rp-nav-btn:hover,
+.rebel-world .rp-nav-btn.is-active {
+  background: var(--rp-raised);
+  border-color: var(--rp-green);
+  color: var(--rp-text);
+}
+
+/* ============================================================
+   GAME VIEWPORT (100svh) & THREE.JS STAGE
+   ============================================================ */
+.rebel-world .rp-game-viewport {
+  position: relative;
+  height: 100svh;
+  min-height: 640px;
+  padding-top: var(--rp-bar-h);
+  overflow: hidden;
+  background: #0b0a09;
+}
+
+.rebel-world .rp-scene-stage {
+  position: absolute;
+  inset: var(--rp-bar-h) 0 0 0;
+  z-index: 1;
+}
+
+.rebel-world .rp-scene-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.rebel-world .rp-scene-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 35%, #23160f 0%, #0b0a09 75%);
+}
+
+.rebel-world .rp-scene-fallback__table {
+  width: min(72vw, 820px);
+  height: min(46vh, 420px);
+  border-radius: 210px;
+  background: var(--rp-felt);
+  border: 18px solid var(--rp-walnut);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+}
+
+/* ============================================================
+   KALSHI-INSPIRED HUD OVERLAY
+   ============================================================ */
+.rebel-world .rp-hud {
+  position: relative;
+  z-index: 10;
+  height: 100%;
+  display: flex;
+  pointer-events: none;
+}
+
+.rebel-world .rp-hud__stage-column {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px 18px 10px;
+  transition: padding-right 200ms ease;
+}
+
+.rebel-world .rp-hud__top {
+  display: flex;
+  justify-content: center;
+}
+
+.rebel-world .rp-hud__center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: auto 0;
+}
+
+.rebel-world .rp-pot-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(17, 24, 39, 0.88);
+  border: 1px solid var(--rp-border);
+  font-size: 14px;
+}
+
+.rebel-world .rp-pot-pill strong {
+  color: var(--rp-amber);
+  font-size: 15px;
+}
+
+.rebel-world .rp-board-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.rebel-world .rp-card-slot {
+  width: 58px;
+  height: 82px;
+  border-radius: 7px;
+  border: 1px dashed rgba(245, 240, 227, 0.2);
+  background: rgba(11, 16, 27, 0.16);
+}
+
+/* Synchronized accessible playing card chips */
+.rebel-world .rp-card {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  font-family: var(--rp-font-mono);
+  font-weight: 700;
+  line-height: 1;
+  user-select: none;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+
+.rebel-world .rp-card--sm {
+  width: 38px;
+  height: 54px;
+  font-size: 13px;
+}
+
+.rebel-world .rp-card--md {
+  width: 58px;
+  height: 82px;
+  font-size: 18px;
+}
+
+.rebel-world .rp-card--lg {
+  width: 66px;
+  height: 92px;
+  font-size: 20px;
+}
+
+.rebel-world .rp-card--face {
+  background: var(--rp-ivory);
+  border: 1px solid #d5cab2;
+}
+
+.rebel-world .rp-card--red {
+  color: #b91c1c;
+}
+
+.rebel-world .rp-card--black {
+  color: #111827;
+}
+
+.rebel-world .rp-card--win {
+  outline: 2px solid var(--rp-green);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25), 0 8px 18px rgba(0, 0, 0, 0.5);
+}
+
+.rebel-world .rp-card--back {
+  background: #4b141a;
+  border: 2px solid var(--rp-ivory);
+}
+
+.rebel-world .rp-card__back-pattern {
+  width: 65%;
+  height: 70%;
+  border: 1px solid rgba(201, 165, 104, 0.65);
+  border-radius: 3px;
+}
+
+.rebel-world .rp-card__suit {
+  font-size: 1.15em;
+  margin-top: 3px;
+}
+
+/* Player seat badges */
+.rebel-world .rp-seat {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: var(--rp-radius-panel);
+  background: rgba(17, 24, 39, 0.88);
+  border: 1px solid var(--rp-border);
+}
+
+.rebel-world .rp-seat--active {
+  border-color: var(--rp-green);
+}
+
+.rebel-world .rp-seat--folded {
+  opacity: 0.65;
+}
+
+.rebel-world .rp-seat__info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rebel-world .rp-seat__header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.rebel-world .rp-seat__name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rebel-world .rp-dealer-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: var(--rp-ivory);
+  color: #111827;
+  font-family: var(--rp-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.rebel-world .rp-seat__tag {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--rp-raised);
+  border: 1px solid var(--rp-border);
+  font-family: var(--rp-font-mono);
+  font-size: 10px;
+  color: var(--rp-muted);
+}
+
+.rebel-world .rp-seat__tag--allin {
+  color: var(--rp-amber);
+  border-color: rgba(233, 175, 101, 0.45);
+}
+
+.rebel-world .rp-seat__tag--thinking {
+  color: var(--rp-green);
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
+.rebel-world .rp-seat__metrics {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-family: var(--rp-font-mono);
+  font-size: 12px;
+}
+
+.rebel-world .rp-seat__stack {
+  color: var(--rp-text);
+  font-weight: 500;
+}
+
+.rebel-world .rp-seat__bet {
+  color: var(--rp-amber);
+}
+
+.rebel-world .rp-seat__entropy {
+  color: var(--rp-green);
+  font-size: 11px;
+  cursor: help;
+  border-bottom: 1px dotted rgba(16, 185, 129, 0.5);
+}
+
+.rebel-world .rp-seat__cards {
+  display: flex;
+  gap: 6px;
+}
+
+/* Bottom HUD dock */
+.rebel-world .rp-hud__bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.rebel-world .rp-hud__visitor-row {
+  display: flex;
+  justify-content: center;
+}
+
+.rebel-world .rp-hud__dock {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 210px minmax(0, 880px) 210px;
+  align-items: end;
+  justify-content: center;
+  gap: 12px;
+}
+
+.rebel-world .rp-hud__controls-slot {
+  width: 100%;
+  pointer-events: auto;
+}
+
+/* Action panel & Bet sizer */
+.rebel-world .rp-action-panel,
+.rebel-world .rp-result-panel {
+  background: rgba(17, 24, 39, 0.94);
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius-panel);
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rebel-world .rp-action-panel__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rp-border);
+  font-family: var(--rp-font-mono);
+  font-size: 12px;
+}
+
+.rebel-world .rp-action-panel__turn {
+  color: var(--rp-green);
+  letter-spacing: 0.06em;
+  font-weight: 500;
+}
+
+.rebel-world .rp-action-panel__pot {
+  color: var(--rp-text);
+}
+
+.rebel-world .rp-action-panel__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rebel-world .rp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 16px;
+  border-radius: var(--rp-radius-btn);
+  border: 1px solid var(--rp-border);
+  font-family: var(--rp-font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+}
+
+.rebel-world .rp-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.rebel-world .rp-btn--primary {
+  background: var(--rp-green);
+  border-color: var(--rp-green);
+  color: #062117;
+  font-weight: 600;
+}
+
+.rebel-world .rp-btn--primary:hover:not(:disabled) {
+  background: #0ea572;
+}
+
+.rebel-world .rp-btn--secondary {
+  background: var(--rp-raised);
+  color: var(--rp-text);
+}
+
+.rebel-world .rp-btn--secondary:hover:not(:disabled) {
+  border-color: var(--rp-muted);
+}
+
+.rebel-world .rp-btn--danger {
+  background: rgba(248, 113, 113, 0.12);
+  border-color: rgba(248, 113, 113, 0.4);
+  color: #fecaca;
+}
+
+.rebel-world .rp-btn--danger:hover:not(:disabled) {
+  background: rgba(248, 113, 113, 0.22);
+}
+
+.rebel-world .rp-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--rp-green);
+  font-family: var(--rp-font-mono);
+  font-size: 11px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.rebel-world .rp-sizer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.rebel-world .rp-sizer__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.rebel-world .rp-sizer__label {
+  color: var(--rp-muted);
+  font-size: 12px;
+}
+
+.rebel-world .rp-sizer__input-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rebel-world .rp-sizer__number {
+  width: 96px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--rp-border);
+  background: var(--rp-bg);
+  color: var(--rp-text);
+  font-family: var(--rp-font-mono);
+  font-size: 13px;
+}
+
+.rebel-world .rp-sizer__unit,
+.rebel-world .rp-sizer__bb {
+  font-family: var(--rp-font-mono);
+  font-size: 12px;
+  color: var(--rp-muted);
+}
+
+.rebel-world .rp-sizer__slider {
+  width: 100%;
+  accent-color: var(--rp-green);
+  cursor: pointer;
+}
+
+.rebel-world .rp-sizer__presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rebel-world .rp-preset-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--rp-border);
+  background: var(--rp-raised);
+  color: var(--rp-muted);
+  font-family: var(--rp-font-mono);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.rebel-world .rp-preset-btn:hover:not(:disabled),
+.rebel-world .rp-preset-btn.is-selected {
+  color: var(--rp-text);
+  border-color: var(--rp-green);
+}
+
+/* Result panel */
+.rebel-world .rp-result-panel__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rebel-world .rp-result-panel__kicker {
+  font-family: var(--rp-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--rp-amber);
+}
+
+.rebel-world .rp-result-panel__summary {
+  margin: 2px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.rebel-world .rp-result-panel__delta {
+  font-family: var(--rp-font-mono);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.rebel-world .rp-result-panel__hands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--rp-muted);
+}
+
+.rebel-world .rp-result-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Session stats & Betting history */
+.rebel-world .rp-session-card,
+.rebel-world .rp-history-card {
+  pointer-events: auto;
+  background: rgba(17, 24, 39, 0.9);
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius-panel);
+  padding: 10px 12px;
+}
+
+.rebel-world .rp-session-card__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.rebel-world .rp-session-card__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+}
+
+.rebel-world .rp-session-card__label {
+  display: block;
+  font-size: 11px;
+  color: var(--rp-muted);
+}
+
+.rebel-world .rp-session-card__grid strong {
+  font-size: 13px;
+}
+
+.rebel-world .rp-history-card__toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: none;
+  border: none;
+  color: var(--rp-text);
+  padding: 0;
+  cursor: pointer;
+}
+
+.rebel-world .rp-history-card__list {
+  margin-top: 8px;
+  max-height: 150px;
+  overflow-y: auto;
+  font-family: var(--rp-font-mono);
+  font-size: 11px;
+}
+
+.rebel-world .rp-history-card__list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rebel-world .rp-history-card__list li {
+  display: grid;
+  grid-template-columns: 36px 28px 1fr;
+  gap: 6px;
+}
+
+.rebel-world .rp-history-street {
+  color: var(--rp-muted);
+  text-transform: uppercase;
+}
+
+.rebel-world .rp-history-actor {
+  color: var(--rp-amber);
+}
+
+.rebel-world .rp-history-card__empty {
+  margin: 0;
+  color: var(--rp-muted);
+}
+
+.rebel-world .rp-research-cue {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  border: none;
+  background: transparent;
+  color: var(--rp-muted);
+  font-family: var(--rp-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.rebel-world .rp-research-cue:hover {
+  color: var(--rp-green);
+}
+
+/* ============================================================
+   STRATEGY DRAWER (384px right-side panel, 200ms)
+   ============================================================ */
+.rebel-world .rp-drawer {
+  pointer-events: auto;
+  width: 0;
+  flex-shrink: 0;
+  height: 100%;
+  background: var(--rp-panel);
+  border-left: 1px solid transparent;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: width 200ms ease, border-color 200ms ease;
+}
+
+.rebel-world .rp-drawer.is-open {
+  width: 384px;
+  border-left-color: var(--rp-border);
+}
+
+.rebel-world .rp-drawer__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--rp-border);
+}
+
+.rebel-world .rp-drawer__close {
+  background: none;
+  border: 1px solid var(--rp-border);
+  border-radius: 6px;
+  width: 26px;
+  height: 26px;
+  color: var(--rp-text);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.rebel-world .rp-drawer__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.rebel-world .rp-drawer__section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rebel-world .rp-drawer__section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rebel-world .rp-drawer__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.rebel-world .rp-drawer__sub {
+  margin: 0;
+  font-size: 12px;
+  color: var(--rp-muted);
+}
+
+.rebel-world .rp-drawer__diagnostics {
+  border-top: 1px solid var(--rp-border);
+  padding-top: 12px;
+  gap: 6px;
+}
+
+.rebel-world .rp-diag-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--rp-muted);
+}
+
+.rebel-world .rp-diag-row strong,
+.rebel-world .rp-diag-row .rp-mono {
+  color: var(--rp-text);
+}
+
+.rebel-world .rp-drawer__footer {
+  padding: 10px 16px;
+  border-top: 1px solid var(--rp-border);
+  background: rgba(11, 16, 27, 0.7);
+  font-size: 11px;
+  color: var(--rp-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rebel-world .rp-drawer__footer p {
+  margin: 0;
+}
+
+/* 13x13 Range Matrix */
+.rebel-world .rp-matrix {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rebel-world .rp-matrix__axis-top {
+  display: grid;
+  grid-template-columns: 14px repeat(13, 1fr);
+  gap: 2px;
+  font-family: var(--rp-font-mono);
+  font-size: 9px;
+  color: var(--rp-muted);
+  text-align: center;
+}
+
+.rebel-world .rp-matrix__body {
+  display: grid;
+  grid-template-columns: 14px 1fr;
+  gap: 2px;
+}
+
+.rebel-world .rp-matrix__axis-left {
+  display: grid;
+  grid-template-rows: repeat(13, 1fr);
+  gap: 2px;
+  font-family: var(--rp-font-mono);
+  font-size: 9px;
+  color: var(--rp-muted);
+  align-items: center;
+}
+
+.rebel-world .rp-matrix__grid {
+  display: grid;
+  grid-template-columns: repeat(13, 1fr);
+  gap: 2px;
+}
+
+.rebel-world .rp-matrix__cell {
+  aspect-ratio: 1;
+  border: 1px solid rgba(41, 53, 72, 0.65);
+  border-radius: 2px;
+  padding: 0;
+  color: rgba(248, 250, 252, 0.86);
+  font-family: var(--rp-font-mono);
+  font-size: 7px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rebel-world .rp-matrix__cell.is-pair {
+  border-color: rgba(233, 175, 101, 0.45);
+}
+
+.rebel-world .rp-matrix__cell.is-focused {
+  outline: 1.5px solid var(--rp-text);
+  z-index: 2;
+}
+
+.rebel-world .rp-matrix__tooltip {
+  min-height: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-family: var(--rp-font-mono);
+  font-size: 11px;
+  padding-top: 2px;
+}
+
+/* Action distribution */
+.rebel-world .rp-dist,
+.rebel-world .rp-dist-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rebel-world .rp-dist-row {
+  display: grid;
+  grid-template-columns: 98px 1fr 56px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.rebel-world .rp-dist-row--head {
+  font-family: var(--rp-font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--rp-muted);
+  border-bottom: 1px solid var(--rp-border);
+  padding-bottom: 4px;
+}
+
+.rebel-world .rp-dist-row.is-chosen .rp-dist-row__label {
+  color: var(--rp-text);
+  font-weight: 600;
+}
+
+.rebel-world .rp-dist-row__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--rp-muted);
+}
+
+.rebel-world .rp-chosen-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--rp-green);
+}
+
+.rebel-world .rp-dist-row__bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rebel-world .rp-dist-row__track {
+  flex: 1;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--rp-raised);
+  overflow: hidden;
+}
+
+.rebel-world .rp-dist-row__fill {
+  display: block;
+  height: 100%;
+  background: var(--rp-green);
+  border-radius: 4px;
+}
+
+.rebel-world .rp-dist-placeholder {
+  font-size: 12px;
+  margin: 4px 0 0;
+}
+
+/* Belief Shift */
+.rebel-world .rp-shift {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.rebel-world .rp-shift__streets {
+  font-family: var(--rp-font-mono);
+  font-size: 11px;
+  color: var(--rp-amber);
+}
+
+.rebel-world .rp-shift__row {
+  display: flex;
+  justify-content: space-between;
+  color: var(--rp-muted);
+}
+
+.rebel-world .rp-shift__classes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.rebel-world .rp-shift__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.rebel-world .rp-chip-tag {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--rp-raised);
+  font-family: var(--rp-font-mono);
+  font-size: 10px;
+}
+
+.rebel-world .rp-shift__note {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--rp-muted);
+}
+
+/* ============================================================
+   FIVE-BEAT RESEARCH NARRATIVE
+   ============================================================ */
+.rebel-world .rp-research {
+  position: relative;
+  background: linear-gradient(180deg, #0b0a09 0%, var(--rp-bg) 90px);
+}
+
+.rebel-world .rp-emerald-bridge {
+  display: flex;
+  justify-content: center;
+  padding-top: 8px;
+}
+
+.rebel-world .rp-emerald-bridge__line {
+  width: 2px;
+  height: 76px;
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.7), rgba(16, 185, 129, 0.05));
+}
+
+.rebel-world .rp-beat {
+  padding: 72px 24px;
+  border-top: 1px solid rgba(41, 53, 72, 0.6);
+}
+
+.rebel-world .rp-beat--final {
+  padding-bottom: 96px;
+}
+
+.rebel-world .rp-beat__inner {
+  max-width: 1160px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.rebel-world .rp-beat__headline {
+  margin: 0;
+  font-family: var(--rp-font-display);
+  font-size: clamp(36px, 5vw, 72px);
+  font-weight: 650;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  color: var(--rp-text);
+}
+
+.rebel-world .rp-beat__lead {
+  margin: 0;
+  max-width: 780px;
+  font-size: 18px;
+  line-height: 1.65;
+  color: var(--rp-muted);
+}
+
+.rebel-world .rp-beat__grid {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 28px;
+  align-items: start;
+}
+
+.rebel-world .rp-beat__prose p {
+  margin: 0 0 16px;
+  font-size: 17px;
+  line-height: 1.65;
+  color: #d8e1ee;
+}
+
+.rebel-world .rp-holding-demo,
+.rebel-world .rp-rps-card,
+.rebel-world .rp-replay-panel,
+.rebel-world .rp-timeline-card,
+.rebel-world .rp-empty-timeline,
+.rebel-world .rp-callout-card,
+.rebel-world .rp-exploit-card,
+.rebel-world .rp-code-card {
+  background: var(--rp-panel);
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius-panel);
+  padding: 20px;
+}
+
+.rebel-world .rp-holding-demo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.rebel-world .rp-mini-cards {
+  display: inline-flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.rebel-world .rp-mini-cards span {
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: var(--rp-ivory);
+  color: #111827;
+  font-family: var(--rp-font-mono);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.rebel-world .rp-mini-cards span.is-red {
+  color: #b91c1c;
+}
+
+.rebel-world .rp-holding-demo__tabs,
+.rebel-world .rp-street-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rebel-world .rp-pill-tab {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--rp-border);
+  background: var(--rp-raised);
+  color: var(--rp-muted);
+  font-family: var(--rp-font-mono);
+  font-size: 12px;
+  text-transform: capitalize;
+  cursor: pointer;
+}
+
+.rebel-world .rp-pill-tab.is-active {
+  border-color: var(--rp-green);
+  color: var(--rp-text);
+  background: rgba(16, 185, 129, 0.14);
+}
+
+.rebel-world .rp-holding-demo__caption p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--rp-muted);
+}
+
+/* RPS card */
+.rebel-world .rp-rps-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rebel-world .rp-rps-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rebel-world .rp-rps-card__sub {
+  margin: 0;
+  font-size: 14px;
+  color: var(--rp-muted);
+}
+
+.rebel-world .rp-rps-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rebel-world .rp-rps-sliders label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.rebel-world .rp-rps-sliders label span {
+  display: flex;
+  justify-content: space-between;
+}
+
+.rebel-world .rp-rps-sliders input[type='range'] {
+  width: 100%;
+  accent-color: var(--rp-green);
+}
+
+.rebel-world .rp-rps-readonly {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--rp-muted);
+}
+
+.rebel-world .rp-rps-meter {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rp-border);
+}
+
+.rebel-world .rp-rps-meter strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 15px;
+}
+
+.rebel-world .rp-transition-quote {
+  margin: 12px 0 0;
+  padding: 16px 20px;
+  border-left: 3px solid var(--rp-green);
+  background: rgba(16, 185, 129, 0.06);
+  font-family: var(--rp-font-display);
+  font-size: 22px;
+  color: var(--rp-text);
+}
+
+/* PBS Flow Diagram */
+.rebel-world .rp-pbs-diagram {
+  display: grid;
+  grid-template-columns: 1.35fr 0.65fr;
+  gap: 20px;
+  align-items: center;
+  background: var(--rp-panel);
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius-panel);
+  padding: 20px;
+}
+
+.rebel-world .rp-pbs-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.rebel-world .rp-pbs-node {
+  cursor: pointer;
+}
+
+.rebel-world .rp-pbs-node rect {
+  fill: var(--rp-raised);
+  stroke: var(--rp-border);
+  stroke-width: 1.5;
+  transition: stroke 150ms ease, fill 150ms ease;
+}
+
+.rebel-world .rp-pbs-node:hover rect,
+.rebel-world .rp-pbs-node.is-active rect {
+  stroke: var(--rp-green);
+  fill: rgba(16, 185, 129, 0.14);
+}
+
+.rebel-world .rp-pbs-title {
+  fill: var(--rp-text);
+  font-family: var(--rp-font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.rebel-world .rp-pbs-sub {
+  fill: var(--rp-muted);
+  font-family: var(--rp-font-ui);
+  font-size: 11px;
+}
+
+.rebel-world .rp-pbs-inspector h4 {
+  margin: 6px 0 8px;
+  font-size: 17px;
+}
+
+.rebel-world .rp-pbs-inspector p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--rp-muted);
+}
+
+/* Replay panel & dual matrices */
+.rebel-world .rp-replay-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.rebel-world .rp-replay-panel__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.rebel-world .rp-replay-panel__head h3 {
+  margin: 4px 0 0;
+  font-size: 18px;
+}
+
+.rebel-world .rp-dual-matrices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.rebel-world .rp-matrix-heading {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.rebel-world .rp-replay-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--rp-muted);
+}
+
+/* Beat 03 Timeline */
+.rebel-world .rp-empty-timeline {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.rebel-world .rp-empty-timeline h3,
+.rebel-world .rp-empty-timeline p {
+  margin: 0;
+}
+
+.rebel-world .rp-empty-timeline p {
+  color: var(--rp-muted);
+  max-width: 640px;
+}
+
+.rebel-world .rp-timeline-track {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--rp-border);
+}
+
+.rebel-world .rp-timeline-node {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 14px;
+  border-radius: 7px;
+  border: 1px solid var(--rp-border);
+  background: var(--rp-raised);
+  color: var(--rp-text);
+  cursor: pointer;
+}
+
+.rebel-world .rp-timeline-node.is-active {
+  border-color: var(--rp-green);
+  background: rgba(16, 185, 129, 0.14);
+}
+
+.rebel-world .rp-timeline-detail {
+  padding-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.rebel-world .rp-timeline-meta {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.rebel-world .rp-timeline-meta strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.rebel-world .rp-timeline-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+/* Beat 04 Evaluation Charts */
+.rebel-world .rp-bench-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.rebel-world .rp-bench-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.rebel-world .rp-bench-card {
+  margin: 0;
+  background: var(--rp-panel);
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius-panel);
+  padding: 16px;
+}
+
+.rebel-world .rp-bench-card__head h4 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.rebel-world .rp-bench-card__head span {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--rp-muted);
+}
+
+.rebel-world .rp-bench-svg {
+  width: 100%;
+  height: auto;
+  margin-top: 10px;
+  display: block;
+}
+
+.rebel-world .rp-svg-label {
+  fill: var(--rp-muted);
+  font-family: var(--rp-font-ui);
+  font-size: 11.5px;
+}
+
+.rebel-world .rp-svg-label.is-rebel {
+  fill: var(--rp-text);
+  font-weight: 600;
+}
+
+.rebel-world .rp-svg-val {
+  fill: var(--rp-muted);
+  font-family: var(--rp-font-mono);
+  font-size: 11px;
+}
+
+.rebel-world .rp-svg-val.is-rebel {
+  fill: var(--rp-positive);
+  font-weight: 600;
+}
+
+.rebel-world .rp-svg-missing,
+.rebel-world .rp-svg-axis {
+  fill: #64748b;
+  font-family: var(--rp-font-mono);
+  font-size: 10px;
+}
+
+.rebel-world .rp-table-scroll {
+  overflow-x: auto;
+}
+
+.rebel-world .rp-data-table,
+.rebel-world .rp-heatmap-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--rp-panel);
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius-panel);
+  overflow: hidden;
+  font-size: 13px;
+}
+
+.rebel-world .rp-data-table caption {
+  text-align: left;
+  padding: 0 0 8px;
+  font-size: 12px;
+  color: var(--rp-muted);
+}
+
+.rebel-world .rp-data-table th,
+.rebel-world .rp-data-table td,
+.rebel-world .rp-heatmap-table th,
+.rebel-world .rp-heatmap-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--rp-border);
+  text-align: left;
+}
+
+.rebel-world .rp-data-table thead th,
+.rebel-world .rp-heatmap-table thead th {
+  background: var(--rp-raised);
+  font-family: var(--rp-font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--rp-muted);
+}
+
+.rebel-world .rp-data-table tr.is-rebel th,
+.rebel-world .rp-data-table tr.is-rebel td {
+  background: rgba(16, 185, 129, 0.08);
+  color: var(--rp-text);
+  font-weight: 600;
+}
+
+.rebel-world .rp-eval-callouts {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 16px;
+}
+
+.rebel-world .rp-callout-card--human {
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
+.rebel-world .rp-callout-big {
+  display: block;
+  margin: 6px 0 8px;
+  font-family: var(--rp-font-mono);
+  font-size: 32px;
+  color: var(--rp-positive);
+}
+
+.rebel-world .rp-callout-card h4 {
+  margin: 6px 0 8px;
+  font-size: 16px;
+}
+
+.rebel-world .rp-callout-card p {
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #d8e1ee;
+}
+
+.rebel-world .rp-callout-sub {
+  color: var(--rp-muted) !important;
+  font-size: 13px !important;
+}
+
+/* Liar's Dice Exploitability Heatmap */
+.rebel-world .rp-exploit-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rebel-world .rp-exploit-card__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.rebel-world .rp-exploit-card__head h4 {
+  margin: 4px 0 0;
+  font-size: 16px;
+}
+
+.rebel-world .rp-exploit-legend {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.rebel-world .rp-exploit-legend__tag {
+  font-family: var(--rp-font-mono);
+  font-size: 11px;
+  color: var(--rp-green);
+}
+
+.rebel-world .rp-exploit-legend__bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--rp-muted);
+}
+
+.rebel-world .rp-exploit-legend__grad {
+  width: 90px;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.8), rgba(233, 175, 101, 0.45));
+}
+
+.rebel-world .rp-heatmap-cell {
+  text-align: center !important;
+  font-weight: 600;
+  color: var(--rp-text);
+}
+
+.rebel-world .rp-disclosure {
+  padding: 16px 20px;
+  border-radius: var(--rp-radius-panel);
+  border: 1px solid rgba(233, 175, 101, 0.4);
+  background: rgba(233, 175, 101, 0.06);
+}
+
+.rebel-world .rp-disclosure p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #e6dfd2;
+}
+
+/* Beat 05 Implementation */
+.rebel-world .rp-arch-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.rebel-world .rp-impl-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.rebel-world .rp-pseudocode {
+  margin: 10px 0 0;
+  padding: 14px;
+  border-radius: 7px;
+  background: var(--rp-bg);
+  border: 1px solid var(--rp-border);
+  font-family: var(--rp-font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  color: #d8e1ee;
+  overflow-x: auto;
+}
+
+.rebel-world .rp-citation-footer {
+  margin-top: 12px;
+  padding-top: 24px;
+  border-top: 1px solid var(--rp-border);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.rebel-world .rp-citation {
+  max-width: 720px;
+}
+
+.rebel-world .rp-citation p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--rp-muted);
+}
+
+.rebel-world .rp-citation a {
+  color: var(--rp-green);
+}
+
+.rebel-world .rp-footer-actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* ============================================================
+   RESPONSIVE — TABLET & MOBILE (390 × 844)
+   ============================================================ */
+@media (max-width: 1180px) {
+  .rebel-world .rp-hud__dock {
+    grid-template-columns: 1fr;
+    max-width: 720px;
+  }
+
+  .rebel-world .rp-session-card,
+  .rebel-world .rp-history-card {
+    display: none;
+  }
+
+  .rebel-world .rp-drawer.is-open {
+    position: fixed;
+    top: var(--rp-bar-h);
+    right: 0;
+    bottom: 0;
+    width: min(384px, 100vw);
+    z-index: 55;
+    box-shadow: -12px 0 36px rgba(0, 0, 0, 0.65);
+  }
+}
+
+@media (max-width: 860px) {
+  .rebel-world .rp-beat__grid,
+  .rebel-world .rp-pbs-diagram,
+  .rebel-world .rp-dual-matrices,
+  .rebel-world .rp-bench-grid,
+  .rebel-world .rp-eval-callouts,
+  .rebel-world .rp-impl-grid,
+  .rebel-world .rp-timeline-columns,
+  .rebel-world .rp-timeline-meta {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .rebel-world .rp-return-bar {
+    padding: 0 10px;
+  }
+
+  .rebel-world .rp-return-bar__title {
+    display: none;
+  }
+
+  .rebel-world .rp-hud__stage-column {
+    padding: 8px 10px 8px;
+  }
+
+  .rebel-world .rp-seat {
+    padding: 6px 10px;
+    gap: 8px;
+  }
+
+  .rebel-world .rp-seat__entropy {
+    display: none;
+  }
+
+  .rebel-world .rp-card--md {
+    width: 48px;
+    height: 68px;
+    font-size: 15px;
+  }
+
+  .rebel-world .rp-card-slot {
+    width: 48px;
+    height: 68px;
+  }
+
+  .rebel-world .rp-card--lg {
+    width: 52px;
+    height: 74px;
+    font-size: 17px;
+  }
+
+  .rebel-world .rp-action-panel,
+  .rebel-world .rp-result-panel {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .rebel-world .rp-btn {
+    padding: 8px 12px;
+    font-size: 12px;
+    flex: 1 1 auto;
+  }
+
+  .rebel-world .rp-beat {
+    padding: 48px 14px;
+  }
+}

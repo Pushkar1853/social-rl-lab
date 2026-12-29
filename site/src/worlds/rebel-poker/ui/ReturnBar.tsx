@@ -1,0 +1,53 @@
+interface ReturnBarProps {
+  readonly drawerOpen: boolean;
+  readonly onExitToDesktop: () => void;
+  readonly onToggleDrawer: () => void;
+  readonly onJumpToResearch: () => void;
+}
+
+export function ReturnBar({
+  drawerOpen,
+  onExitToDesktop,
+  onToggleDrawer,
+  onJumpToResearch,
+}: ReturnBarProps) {
+  return (
+    <header className="world-return-bar rp-return-bar">
+      <div className="rp-return-bar__left">
+        <button
+          type="button"
+          className="world-return-btn rp-return-btn"
+          onClick={onExitToDesktop}
+        >
+          <span aria-hidden="true">←</span>
+          <span>Desktop</span>
+        </button>
+        <span className="rp-return-bar__title">06 / ReBeL Poker</span>
+      </div>
+
+      <div className="rp-return-bar__right">
+        <button
+          type="button"
+          className="rp-nav-btn"
+          onClick={onJumpToResearch}
+        >
+          Research
+        </button>
+        <button
+          type="button"
+          className={`rp-nav-btn rp-nav-btn--strategy${
+            drawerOpen ? ' is-active' : ''
+          }`}
+          aria-expanded={drawerOpen}
+          aria-controls="rp-strategy-drawer"
+          onClick={onToggleDrawer}
+        >
+          <span>Strategy</span>
+          <span className="rp-nav-btn__icon" aria-hidden="true">
+            ▤
+          </span>
+        </button>
+      </div>
+    </header>
+  );
+}

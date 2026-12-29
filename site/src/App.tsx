@@ -23,6 +23,7 @@ import type {
 } from './desktop/WindowManager';
 import {
   getWorldById,
+  WORLD_REGISTRY,
   type WorldEntry,
   type WorldId,
 } from './worlds/registry';
@@ -31,6 +32,12 @@ import { WorldPortal, type PortalPhase } from './worlds/WorldPortal';
 const AgreementMachineWorld = lazy(() =>
   import('./worlds/AgreementMachineWorld').then((m) => ({
     default: m.AgreementMachineWorld,
+  }))
+);
+
+const RebelPokerWorld = lazy(() =>
+  import('./worlds/rebel-poker/RebelPokerWorld').then((m) => ({
+    default: m.RebelPokerWorld,
   }))
 );
 
@@ -74,6 +81,35 @@ function hasRecordHash(): boolean {
   );
 }
 
+function resolveLaunchableWorldFromLocation(): WorldId | null {
+  if (typeof window === 'undefined') return null;
+
+  const isLaunchable = (candidate: string | null): WorldId | null => {
+    if (!candidate) return null;
+    const found = WORLD_REGISTRY.find(
+      (w) => w.id === candidate && w.launchable
+    );
+    return found ? found.id : null;
+  };
+
+  // Query param: ?world=rebel-poker
+  const params = new URLSearchParams(window.location.search);
+  const fromQuery = isLaunchable(params.get('world'));
+  if (fromQuery) return fromQuery;
+
+  // Record deep link preserves Agreement Machine
+  if (hasRecordHash()) return 'agreement-machine';
+
+  // Hash patterns: #world=rebel-poker or #world/rebel-poker
+  const hash = window.location.hash;
+  const hashMatch = hash.match(/^#world[=/]([a-z0-9-]+)$/i);
+  if (hashMatch) {
+    return isLaunchable(hashMatch[1]);
+  }
+
+  return null;
+}
+
 export function App() {
   const [reducedMotion, setReducedMotion] = useState<boolean>(
     readInitialReducedMotion
@@ -81,11 +117,20 @@ export function App() {
   const [preset, setPreset] = useState<LandscapePreset>('clear');
   const [timeOfDay, setTimeOfDay] = useState<number>(13.0);
 
-  const [activeWorld, setActiveWorld] = useState<WorldId | null>(() =>
-    hasRecordHash() ? 'agreement-machine' : null
+  const [activeWorld, setActiveWorld] = useState<WorldId | null>(
+    resolveLaunchableWorldFromLocation
   );
   const [portalPhase, setPortalPhase] = useState<PortalPhase>('idle');
   const [portalRect, setPortalRect] = useState<DOMRect | null>(null);
+  const portalTimersRef = useRef<number[]>([]);
+  const desktopScrollRef = useRef<number>(0);
+
+  const clearPortalTimers = useCallback(() => {
+    for (const id of portalTimersRef.current) {
+      window.clearTimeout(id);
+    }
+    portalTimersRef.current = [];
+  }, []);
 
   const [windows, setWindows] = useState<ManagedWindowState[]>(
     createInitialWindows
@@ -126,18 +171,21 @@ export function App() {
     };
   }, [activeWorld]);
 
-  // Browser back/forward navigation between Desktop Hub and World 1
+  // Browser back/forward & hash navigation between Desktop Hub and launchable worlds
   useEffect(() => {
-    const onPopState = () => {
-      if (hasRecordHash() || window.location.hash === '#world/agreement-machine') {
-        setActiveWorld('agreement-machine');
-      } else {
-        setActiveWorld(null);
-      }
+    const syncRoute = () => {
+      clearPortalTimers();
+      setPortalPhase('idle');
+      setActiveWorld(resolveLaunchableWorldFromLocation());
     };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('hashchange', syncRoute);
+    return () => {
+      clearPortalTimers();
+      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('hashchange', syncRoute);
+    };
+  }, [clearPortalTimers]);
 
   const handleToggleMotion = useCallback(() => {
     setReducedMotion((prev) => {
@@ -248,61 +296,76 @@ export function App() {
     []
   );
 
-  // Enter World 1 via cinematic 750ms portal, or open preview window for upcoming worlds
-  const enterWorld1 = useCallback(
-    (origin?: DOMRect) => {
-      if (portalPhase !== 'idle' || activeWorld === 'agreement-machine') return;
+  // Enter any launchable world via cinematic portal
+  const enterWorld = useCallback(
+    (id: WorldId, origin?: DOMRect) => {
+      const entry = getWorldById(id);
+      if (!entry.launchable) return;
+      if (portalPhase !== 'idle' || activeWorld === id) return;
+      clearPortalTimers();
       lastFocusedElRef.current = document.activeElement as HTMLElement | null;
+      desktopScrollRef.current = window.scrollY;
       setPortalRect(origin ?? null);
       setPortalPhase('entering');
 
       const durationMs = reducedMotion ? 240 : 750;
-      window.setTimeout(() => {
-        setActiveWorld('agreement-machine');
-        if (!hasRecordHash()) {
-          window.history.pushState(
-            { world: 'agreement-machine' },
-            '',
-            '#world/agreement-machine'
-          );
+      const t1 = window.setTimeout(() => {
+        setActiveWorld(id);
+        if (!(id === 'agreement-machine' && hasRecordHash())) {
+          const url = new URL(window.location.href);
+          url.searchParams.delete('world');
+          url.hash = `#world/${id}`;
+          window.history.pushState({ world: id }, '', url.toString());
         }
-        window.setTimeout(() => {
+        const t2 = window.setTimeout(() => {
           setPortalPhase('idle');
         }, 120);
+        portalTimersRef.current.push(t2);
       }, durationMs);
+      portalTimersRef.current.push(t1);
     },
-    [portalPhase, activeWorld, reducedMotion]
+    [portalPhase, activeWorld, reducedMotion, clearPortalTimers]
   );
 
   const exitWorldToDesktop = useCallback(() => {
     if (portalPhase !== 'idle' || activeWorld === null) return;
+    clearPortalTimers();
     setPortalPhase('exiting');
 
     const durationMs = reducedMotion ? 220 : 520;
-    window.setTimeout(() => {
+    const t1 = window.setTimeout(() => {
       setActiveWorld(null);
-      window.scrollTo(0, 0);
-      if (window.location.hash) {
-        window.history.pushState(null, '', window.location.pathname);
+      const url = new URL(window.location.href);
+      url.searchParams.delete('world');
+      if (
+        /^#world[=/]/i.test(url.hash) ||
+        /^#record=/i.test(url.hash)
+      ) {
+        url.hash = '';
       }
+      const cleanUrl = `${url.pathname}${url.search}${url.hash}`;
+      window.history.pushState(null, '', cleanUrl);
       setPortalPhase('idle');
-      window.setTimeout(() => {
+      window.scrollTo(0, desktopScrollRef.current);
+      const t2 = window.setTimeout(() => {
         lastFocusedElRef.current?.focus();
       }, 60);
+      portalTimersRef.current.push(t2);
     }, durationMs);
-  }, [portalPhase, activeWorld, reducedMotion]);
+    portalTimersRef.current.push(t1);
+  }, [portalPhase, activeWorld, reducedMotion, clearPortalTimers]);
 
   const handleActivateWorld = useCallback(
     (world: WorldEntry, rect?: DOMRect) => {
-      if (world.id === 'agreement-machine') {
-        enterWorld1(rect);
+      if (world.launchable) {
+        enterWorld(world.id, rect);
       } else if (world.id === 'upcoming-labs') {
         openOrFocusWindow('upcoming-labs');
       } else {
         openOrFocusWindow(`preview:${world.id}`);
       }
     },
-    [enterWorld1, openOrFocusWindow]
+    [enterWorld, openOrFocusWindow]
   );
 
   const handleOpenWorldById = useCallback(
@@ -366,6 +429,22 @@ export function App() {
           }
         >
           <AgreementMachineWorld
+            reducedMotion={reducedMotion}
+            onExitToDesktop={exitWorldToDesktop}
+          />
+        </Suspense>
+      )}
+
+      {/* World 6: ReBeL Poker (lazy-loaded & cleanly unmounted on exit) */}
+      {activeWorld === 'rebel-poker' && (
+        <Suspense
+          fallback={
+            <div className="world-loading-screen">
+              <span>Opening ReBeL Poker…</span>
+            </div>
+          }
+        >
+          <RebelPokerWorld
             reducedMotion={reducedMotion}
             onExitToDesktop={exitWorldToDesktop}
           />
