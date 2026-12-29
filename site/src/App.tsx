@@ -126,11 +126,20 @@ export function App() {
   // Lock document scrolling while on the OS Desktop Hub, enable full scroll inside World 1
   useEffect(() => {
     const inWorld = activeWorld !== null;
+    const inAgreement = activeWorld === 'agreement-machine';
     document.documentElement.classList.toggle('os-desktop-mode', !inWorld);
     document.body.classList.toggle('os-desktop-mode', !inWorld);
+    document.documentElement.classList.toggle(
+      'agreement-world-mode',
+      inAgreement
+    );
+    document.body.classList.toggle('agreement-world-mode', inAgreement);
     return () => {
-      document.documentElement.classList.remove('os-desktop-mode');
-      document.body.classList.remove('os-desktop-mode');
+      document.documentElement.classList.remove(
+        'os-desktop-mode',
+        'agreement-world-mode'
+      );
+      document.body.classList.remove('os-desktop-mode', 'agreement-world-mode');
     };
   }, [activeWorld]);
 

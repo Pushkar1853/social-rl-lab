@@ -5,7 +5,7 @@
 }
 
 html {
-  background-color: var(--yellow);
+  background-color: #609CE0;
   color: var(--carbon);
   font-family: var(--font-mono);
   font-size: 16px;
@@ -16,7 +16,7 @@ html {
 
 body {
   margin: 0;
-  background-color: var(--yellow);
+  background-color: #609CE0;
   color: var(--carbon);
   font-family: var(--font-mono);
   font-size: 15px;
