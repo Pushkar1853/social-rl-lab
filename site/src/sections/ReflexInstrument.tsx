@@ -104,6 +104,10 @@ export function ReflexInstrument({ reducedMotion }: ReflexInstrumentProps) {
         </div>
       </div>
 
+      <p className="sr-only">
+        First-token logprobs across all {total} specimens range from{' '}
+        {formatLogProb(minimum)} to {formatLogProb(maximum)}.
+      </p>
       <div className="reflex-gauge" aria-hidden="true">
         <svg
           viewBox="0 0 300 16"
