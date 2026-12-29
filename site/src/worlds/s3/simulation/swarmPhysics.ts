@@ -1,37 +1,26 @@
 import { createSeededRng } from './seededRandom';
+import { computeSelectionSnapshot } from './selectionMetrics';
+import type {
+  AgentSnapshot,
+  AgentToolLabel,
+  ChamberObstacle,
+  FormationMode,
+  MessageEmission,
+  PointerField,
+  SelectionSnapshot,
+  SwarmTriggerEvent,
+} from './swarmTypes';
 
-export type SwarmTriggerEvent = 'broadcast' | 'coordinate' | 'scatter';
-export type AgentToolLabel = 'message(to, text)' | 'read_messages()' | 'explore()';
-
-export interface ChamberObstacle {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-  readonly radius: number;
-}
-
-export interface AgentSnapshot {
-  readonly id: number;
-  readonly privateValue: number;
-  readonly knowledgeCount: number;
-  readonly cohortSize: number;
-  readonly inboxUnread: number;
-  readonly lastTool: AgentToolLabel;
-  readonly speed: number;
-  readonly localNeighbors: number;
-  readonly isCohort: boolean;
-}
-
-export interface MessageEmission {
-  readonly fromX: number;
-  readonly fromY: number;
-  readonly fromZ: number;
-  readonly toX: number;
-  readonly toY: number;
-  readonly toZ: number;
-  readonly colorType: 0 | 1 | 2; // 0 = cyan, 1 = mint, 2 = amber
-  readonly duration: number;
-}
+export type {
+  AgentSnapshot,
+  AgentToolLabel,
+  ChamberObstacle,
+  FormationMode,
+  MessageEmission,
+  PointerField,
+  SelectionSnapshot,
+  SwarmTriggerEvent,
+};
 
 export const CHAMBER_HALF_X = 52;
 export const CHAMBER_HALF_Y = 34;
@@ -80,22 +69,45 @@ export class SwarmPhysics {
   private progress = 0;
   private cohortSize = 4;
 
+  // Communication & formation state
+  private communicationEnabled = true;
+  private formation: FormationMode = 'free';
+  private formationBlend = 0;
+  private formationCenterX = 12;
+  private formationCenterY = 0;
+  private formationCenterZ = -2;
+  private readonly formationTargets: Float32Array;
+  private readonly formationMask: Uint8Array;
+  private formationDirty = true;
+
+  // Selected agent IDs
+  private selectedIds: number[] = [];
+  private primarySelectedId: number | null = null;
+
+  // Active directed communication links: (fromId * count + toId) -> expirySimTime
+  private readonly activeLinks = new Map<number, number>();
+
   // Event boost envelopes (0..1, smoothly decaying)
   private broadcastBoost = 0;
   private coordinateBoost = 0;
   private scatterBoost = 0;
   private lastAutoCommTime = 0;
 
-  // Pointer field in world space
-  private pointerActive = false;
-  private pointerDown = false;
-  private pointerX = 0;
-  private pointerY = 0;
-  private pointerZ = 0;
-  private pointerSpeed = 0;
+  // Camera-aware pointer field with smooth activation/release
+  private pointerField: PointerField = {
+    enabled: false,
+    mode: 'attract',
+    x: 0,
+    y: 0,
+    z: 0,
+    radius: 13,
+    strength: 5.5,
+  };
+  private pointerFieldBlend = 0;
 
-  // Spatial hash buckets
+  // Spatial hash buckets (recycled to reduce GC pressure)
   private readonly grid = new Map<number, number[]>();
+  private readonly bucketPool: number[][] = [];
   private readonly rng = createSeededRng(261108615);
 
   constructor(count: number, obstacles: readonly ChamberObstacle[]) {
@@ -117,6 +129,9 @@ export class SwarmPhysics {
     this.lastToolCode = new Uint8Array(count);
     this.cohortMask = new Uint8Array(count);
 
+    this.formationTargets = new Float32Array(count * 3);
+    this.formationMask = new Uint8Array(count);
+
     this.initializeAgents();
   }
 
@@ -124,7 +139,6 @@ export class SwarmPhysics {
     const rng = createSeededRng(2026);
     for (let i = 0; i < this.count; i++) {
       const i3 = i * 3;
-      // Bias slightly rightward in the opening view to preserve negative space around left hero typography
       const angle = rng.next() * Math.PI * 2;
       const radius = 8 + Math.pow(rng.next(), 0.72) * 38;
       let x = Math.cos(angle) * radius + 8;
@@ -138,12 +152,9 @@ export class SwarmPhysics {
       this.pos[i3 + 1] = Math.max(-CHAMBER_HALF_Y + 4, Math.min(CHAMBER_HALF_Y - 4, y));
       this.pos[i3 + 2] = Math.max(-CHAMBER_HALF_Z + 6, Math.min(CHAMBER_HALF_Z - 6, z));
 
-      const vx = (rng.next() - 0.5) * 4.8;
-      const vy = (rng.next() - 0.5) * 3.6;
-      const vz = (rng.next() - 0.5) * 4.8;
-      this.vel[i3] = vx;
-      this.vel[i3 + 1] = vy;
-      this.vel[i3 + 2] = vz;
+      this.vel[i3] = (rng.next() - 0.5) * 4.8;
+      this.vel[i3 + 1] = (rng.next() - 0.5) * 3.6;
+      this.vel[i3 + 2] = (rng.next() - 0.5) * 4.8;
 
       this.intensity[i] = 0.42 + rng.next() * 0.35;
       this.knowledge[i] = i < 4 ? 0.25 : 0.1 + rng.next() * 0.18;
@@ -178,9 +189,48 @@ export class SwarmPhysics {
     return this.cohortSize;
   }
 
+  isCommunicationEnabled(): boolean {
+    return this.communicationEnabled;
+  }
+
+  getFormation(): FormationMode {
+    return this.formation;
+  }
+
+  getSelectedIds(): readonly number[] {
+    return this.selectedIds;
+  }
+
+  getPrimarySelectedId(): number | null {
+    return this.primarySelectedId;
+  }
+
+  setCommunicationEnabled(enabled: boolean): void {
+    if (this.communicationEnabled === enabled) return;
+    this.communicationEnabled = enabled;
+    if (!enabled) {
+      this.activeLinks.clear();
+      this.broadcastBoost = 0;
+    } else {
+      // Reset scheduling baseline to avoid replaying accumulated backlog
+      this.lastAutoCommTime = this.simTime;
+    }
+  }
+
+  setFormation(mode: FormationMode): void {
+    if (this.formation === mode) return;
+    this.formation = mode;
+    this.formationDirty = true;
+    if (mode === 'free') {
+      this.formationBlend = 0;
+    } else {
+      this.anchorFormationCenter();
+      this.rebuildFormationTargets();
+    }
+  }
+
   setProgress(progress: number): void {
     this.progress = Math.max(0, Math.min(1, progress));
-    // Highlighted cohort grows in Beat 05 (progress 0.8 -> 1.0): 4 -> 6 -> 8 -> 12 -> 16
     let nextCohort = 4;
     if (this.progress >= 0.8) {
       const t = (this.progress - 0.8) / 0.2;
@@ -190,33 +240,191 @@ export class SwarmPhysics {
       else if (t < 0.88) nextCohort = 12;
       else nextCohort = 16;
     }
-    this.cohortSize = Math.min(nextCohort, this.count);
-    for (let i = 0; i < this.count; i++) {
-      this.cohortMask[i] = i < this.cohortSize ? 1 : 0;
+    const clamped = Math.min(nextCohort, this.count);
+    if (clamped !== this.cohortSize) {
+      this.cohortSize = clamped;
+      for (let i = 0; i < this.count; i++) {
+        this.cohortMask[i] = i < this.cohortSize ? 1 : 0;
+      }
+      if (this.formation !== 'free' && this.selectedIds.length === 0) {
+        this.formationDirty = true;
+      }
+    }
+  }
+
+  setSelectedAgents(ids: readonly number[], primaryId?: number | null): void {
+    this.selectedArr.fill(0);
+    const deduped: number[] = [];
+    for (let k = 0; k < ids.length; k++) {
+      const id = ids[k];
+      if (Number.isInteger(id) && id >= 0 && id < this.count && this.selectedArr[id] === 0) {
+        this.selectedArr[id] = 1;
+        deduped.push(id);
+      }
+    }
+    this.selectedIds = deduped;
+    if (deduped.length === 0) {
+      this.primarySelectedId = null;
+    } else if (primaryId !== undefined && primaryId !== null && this.selectedArr[primaryId] === 1) {
+      this.primarySelectedId = primaryId;
+    } else {
+      this.primarySelectedId = deduped[0];
+    }
+
+    if (this.formation !== 'free') {
+      this.formationDirty = true;
     }
   }
 
   setSelectedAgent(id: number | null): void {
-    this.selectedArr.fill(0);
-    if (id !== null && id >= 0 && id < this.count) {
-      this.selectedArr[id] = 1;
+    this.setSelectedAgents(id === null ? [] : [id], id);
+  }
+
+  setPointerField(field: PointerField): void {
+    this.pointerField = field;
+  }
+
+  getInteractionFocus(out: { x: number; y: number; z: number }): boolean {
+    if (this.selectedIds.length > 0) {
+      let x = 0;
+      let y = 0;
+      let z = 0;
+      for (let i = 0; i < this.selectedIds.length; i++) {
+        const i3 = this.selectedIds[i] * 3;
+        x += this.pos[i3];
+        y += this.pos[i3 + 1];
+        z += this.pos[i3 + 2];
+      }
+      const inv = 1 / this.selectedIds.length;
+      out.x = x * inv;
+      out.y = y * inv;
+      out.z = z * inv;
+      return true;
+    }
+    if (this.cohortSize > 0) {
+      let x = 0;
+      let y = 0;
+      let z = 0;
+      for (let i = 0; i < this.cohortSize; i++) {
+        const i3 = i * 3;
+        x += this.pos[i3];
+        y += this.pos[i3 + 1];
+        z += this.pos[i3 + 2];
+      }
+      const inv = 1 / this.cohortSize;
+      out.x = x * inv;
+      out.y = y * inv;
+      out.z = z * inv;
+      return true;
+    }
+    return false;
+  }
+
+  private anchorFormationCenter(): void {
+    const focus = { x: 10, y: 0, z: -2 };
+    if (this.getInteractionFocus(focus)) {
+      this.formationCenterX = Math.max(-24, Math.min(28, focus.x));
+      this.formationCenterY = Math.max(-14, Math.min(14, focus.y));
+      this.formationCenterZ = Math.max(-28, Math.min(18, focus.z));
     }
   }
 
-  setPointerField(
-    active: boolean,
-    down: boolean,
-    x: number,
-    y: number,
-    z: number,
-    speed: number
-  ): void {
-    this.pointerActive = active;
-    this.pointerDown = down;
-    this.pointerX = x;
-    this.pointerY = y;
-    this.pointerZ = z;
-    this.pointerSpeed = speed;
+  private rebuildFormationTargets(): void {
+    this.formationMask.fill(0);
+    this.formationDirty = false;
+    if (this.formation === 'free') return;
+
+    // Apply to selected agents when selection is nonempty; else active cohort
+    const members: number[] = [];
+    if (this.selectedIds.length > 0) {
+      for (let i = 0; i < this.selectedIds.length; i++) {
+        members.push(this.selectedIds[i]);
+      }
+    } else {
+      for (let i = 0; i < this.cohortSize; i++) {
+        members.push(i);
+      }
+    }
+    const n = members.length;
+    if (n === 0) return;
+
+    const cx = this.formationCenterX;
+    const cy = this.formationCenterY;
+    const cz = this.formationCenterZ;
+
+    if (this.formation === 'ring') {
+      const radius = Math.max(5.5, Math.min(18, n * 0.72));
+      for (let k = 0; k < n; k++) {
+        const id = members[k];
+        this.formationMask[id] = 1;
+        const theta = (2 * Math.PI * k) / n;
+        const i3 = id * 3;
+        this.formationTargets[i3] = cx + radius * Math.cos(theta);
+        this.formationTargets[i3 + 1] = cy;
+        this.formationTargets[i3 + 2] = cz + radius * Math.sin(theta);
+      }
+    } else if (this.formation === 'sphere') {
+      const radius = Math.max(5.5, Math.min(16, Math.sqrt(n) * 2.5));
+      const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+      for (let k = 0; k < n; k++) {
+        const id = members[k];
+        this.formationMask[id] = 1;
+        const y = n === 1 ? 0 : 1 - (2 * (k + 0.5)) / n;
+        const r = Math.sqrt(Math.max(0, 1 - y * y));
+        const theta = k * goldenAngle;
+        const i3 = id * 3;
+        this.formationTargets[i3] = cx + radius * r * Math.cos(theta);
+        this.formationTargets[i3 + 1] = cy + radius * y;
+        this.formationTargets[i3 + 2] = cz + radius * r * Math.sin(theta);
+      }
+    } else if (this.formation === 'grid') {
+      const side = Math.max(1, Math.ceil(Math.cbrt(n)));
+      const spacing = 3.2;
+      const half = (side - 1) * 0.5;
+      for (let k = 0; k < n; k++) {
+        const id = members[k];
+        this.formationMask[id] = 1;
+        const gx = k % side;
+        const gy = Math.floor(k / side) % side;
+        const gz = Math.floor(k / (side * side));
+        const i3 = id * 3;
+        this.formationTargets[i3] = cx + (gx - half) * spacing;
+        this.formationTargets[i3 + 1] = cy + (gy - half) * spacing;
+        this.formationTargets[i3 + 2] = cz + (gz - half) * spacing;
+      }
+    }
+  }
+
+  private recordLink(fromId: number, toId: number, duration: number): void {
+    const key = fromId * this.count + toId;
+    this.activeLinks.set(key, this.simTime + duration);
+  }
+
+  private findNearestCohortRecipients(
+    sender: number,
+    maxCount: number
+  ): number[] {
+    const s3 = sender * 3;
+    const sx = this.pos[s3];
+    const sy = this.pos[s3 + 1];
+    const sz = this.pos[s3 + 2];
+
+    const candidates: Array<{ id: number; d2: number }> = [];
+    for (let j = 0; j < this.cohortSize; j++) {
+      if (j === sender) continue;
+      const j3 = j * 3;
+      const dx = this.pos[j3] - sx;
+      const dy = this.pos[j3 + 1] - sy;
+      const dz = this.pos[j3 + 2] - sz;
+      candidates.push({ id: j, d2: dx * dx + dy * dy + dz * dz });
+    }
+    candidates.sort((a, b) => (a.d2 !== b.d2 ? a.d2 - b.d2 : a.id - b.id));
+    const result: number[] = [];
+    const limit = Math.min(maxCount, candidates.length);
+    for (let k = 0; k < limit; k++) {
+      result.push(candidates[k].id);
+    }
+    return result;
   }
 
   trigger(
@@ -224,22 +432,32 @@ export class SwarmPhysics {
     emitMessage: (msg: MessageEmission) => void
   ): void {
     if (event === 'broadcast') {
+      if (!this.communicationEnabled) return;
       this.broadcastBoost = 1.0;
       const emitters = Math.min(16, this.count);
       for (let s = 0; s < emitters; s++) {
-        const sender = s < this.cohortSize ? s : this.rng.int(0, this.count - 1);
+        const sender =
+          s < this.cohortSize ? s : this.rng.int(0, this.count - 1);
         this.pulseTime[sender] = this.simTime;
         this.lastToolCode[sender] = 1;
         this.intensity[sender] = 1.0;
         const s3 = sender * 3;
-        // Sample recipient arcs while delivering to simulation state
         const recipients = 3;
         for (let r = 0; r < recipients; r++) {
-          const target = (sender + 1 + this.rng.int(0, Math.min(24, this.count - 2))) % this.count;
+          const target =
+            (sender + 1 + this.rng.int(0, Math.min(24, this.count - 2))) %
+            this.count;
+          if (target === sender) continue;
           const t3 = target * 3;
           this.inboxUnread[target] = Math.min(9, this.inboxUnread[target] + 1);
           this.knowledge[target] = Math.min(1, this.knowledge[target] + 0.2);
+          const duration = 0.45 + this.rng.next() * 0.28;
+          // Stagger broadcast emissions by 15-35ms for individual packet readability
+          const stagger = r * 0.024 + (s % 4) * 0.015;
+          this.recordLink(sender, target, duration + stagger);
           emitMessage({
+            fromId: sender,
+            toId: target,
             fromX: this.pos[s3],
             fromY: this.pos[s3 + 1],
             fromZ: this.pos[s3 + 2],
@@ -247,42 +465,60 @@ export class SwarmPhysics {
             toY: this.pos[t3 + 1],
             toZ: this.pos[t3 + 2],
             colorType: 0,
-            duration: 0.55 + this.rng.next() * 0.45,
+            duration,
+            kind: 'broadcast',
+            strength: 1.35,
+            simTime: this.simTime + stagger,
           });
         }
       }
     } else if (event === 'coordinate') {
       this.coordinateBoost = 1.0;
-      for (let i = 0; i < this.count; i++) {
-        if (this.inboxUnread[i] > 0) {
-          this.inboxUnread[i] = Math.max(0, this.inboxUnread[i] - 1);
-          this.lastToolCode[i] = 2;
-          this.knowledge[i] = Math.min(1, this.knowledge[i] + 0.28);
-        } else if (i < this.cohortSize) {
-          this.knowledge[i] = Math.min(1, this.knowledge[i] + 0.35);
-          this.lastToolCode[i] = 2;
+      if (this.communicationEnabled) {
+        for (let i = 0; i < this.count; i++) {
+          if (this.inboxUnread[i] > 0) {
+            this.inboxUnread[i] = Math.max(0, this.inboxUnread[i] - 1);
+            this.lastToolCode[i] = 2;
+            this.knowledge[i] = Math.min(1, this.knowledge[i] + 0.28);
+          } else if (i < this.cohortSize) {
+            this.knowledge[i] = Math.min(1, this.knowledge[i] + 0.35);
+            this.lastToolCode[i] = 2;
+          }
+          this.intensity[i] = Math.min(1, this.intensity[i] + 0.25);
         }
-        this.intensity[i] = Math.min(1, this.intensity[i] + 0.25);
-      }
-      // Emit crisp peer sync arcs within cohort
-      for (let i = 0; i < this.cohortSize; i++) {
-        const next = (i + 1) % this.cohortSize;
-        const a3 = i * 3;
-        const b3 = next * 3;
-        this.pulseTime[i] = this.simTime;
-        emitMessage({
-          fromX: this.pos[a3],
-          fromY: this.pos[a3 + 1],
-          fromZ: this.pos[a3 + 2],
-          toX: this.pos[b3],
-          toY: this.pos[b3 + 1],
-          toZ: this.pos[b3 + 2],
-          colorType: 1,
-          duration: 0.65,
-        });
+        // Emit crisp peer sync arcs within cohort
+        for (let i = 0; i < this.cohortSize; i++) {
+          const next = (i + 1) % this.cohortSize;
+          if (next === i) continue;
+          const a3 = i * 3;
+          const b3 = next * 3;
+          this.pulseTime[i] = this.simTime;
+          const duration = 0.65;
+          this.recordLink(i, next, duration);
+          emitMessage({
+            fromId: i,
+            toId: next,
+            fromX: this.pos[a3],
+            fromY: this.pos[a3 + 1],
+            fromZ: this.pos[a3 + 2],
+            toX: this.pos[b3],
+            toY: this.pos[b3 + 1],
+            toZ: this.pos[b3 + 2],
+            colorType: 1,
+            duration,
+            kind: 'coordinate',
+            strength: 1.15,
+            simTime: this.simTime,
+          });
+        }
       }
     } else if (event === 'scatter') {
       this.scatterBoost = 1.0;
+      // Scatter releases active formation steering
+      this.formation = 'free';
+      this.formationBlend = 0;
+      this.formationMask.fill(0);
+
       for (let i = 0; i < this.count; i++) {
         const i3 = i * 3;
         const dx = this.pos[i3] - 6;
@@ -309,7 +545,37 @@ export class SwarmPhysics {
     this.coordinateBoost = Math.max(0, this.coordinateBoost - dt * 0.25);
     this.scatterBoost = Math.max(0, this.scatterBoost - dt * 0.45);
 
-    // Chapter-driven local rule weights (no global leader / no formation controller)
+    // Expire completed communication links
+    if (this.activeLinks.size > 0) {
+      this.activeLinks.forEach((expiry, key) => {
+        if (expiry < this.simTime) {
+          this.activeLinks.delete(key);
+        }
+      });
+    }
+
+    // Smooth pointer field envelope
+    const targetFieldBlend = this.pointerField.enabled ? 1 : 0;
+    const fieldTau = this.pointerField.enabled
+      ? this.pointerField.mode === 'attract'
+        ? 0.12
+        : 0.09
+      : 0.18;
+    this.pointerFieldBlend +=
+      (targetFieldBlend - this.pointerFieldBlend) *
+      (1 - Math.exp(-dt / fieldTau));
+
+    // Smooth formation blend
+    if (this.formation !== 'free') {
+      if (this.formationDirty) {
+        this.rebuildFormationTargets();
+      }
+      this.formationBlend = Math.min(1, this.formationBlend + dt / 0.75);
+    } else {
+      this.formationBlend = Math.max(0, this.formationBlend - dt / 0.45);
+    }
+
+    // Chapter-driven local rule weights
     const p = this.progress;
     const alignWeight =
       0.22 +
@@ -322,10 +588,16 @@ export class SwarmPhysics {
       this.coordinateBoost * 0.35 -
       this.scatterBoost * 0.15;
     const separationWeight = 1.45 + this.scatterBoost * 0.9;
-    const exploreWeight = 0.72 + this.scatterBoost * 0.85 - this.coordinateBoost * 0.2;
+    const exploreWeight =
+      0.72 + this.scatterBoost * 0.85 - this.coordinateBoost * 0.2;
 
-    // Rebuild spatial hash
+    // Rebuild spatial hash (recycling bucket arrays)
+    this.grid.forEach((bucket) => {
+      bucket.length = 0;
+      this.bucketPool.push(bucket);
+    });
     this.grid.clear();
+
     for (let i = 0; i < this.count; i++) {
       const i3 = i * 3;
       const cx = Math.floor(this.pos[i3] / CELL_SIZE);
@@ -334,14 +606,16 @@ export class SwarmPhysics {
       const key = this.hashCell(cx, cy, cz);
       let bucket = this.grid.get(key);
       if (!bucket) {
-        bucket = [];
+        bucket = this.bucketPool.pop() ?? [];
         this.grid.set(key, bucket);
       }
       bucket.push(i);
     }
 
     const maxSpeed = 6.6 + this.scatterBoost * 4.5;
-    const minSpeed = 1.45;
+    const baseMinSpeed = 1.45;
+    const field = this.pointerField;
+    const fieldActive = this.pointerFieldBlend > 0.01;
 
     for (let i = 0; i < this.count; i++) {
       const i3 = i * 3;
@@ -356,16 +630,23 @@ export class SwarmPhysics {
       const cy = Math.floor(py / CELL_SIZE);
       const cz = Math.floor(pz / CELL_SIZE);
 
-      let sepX = 0, sepY = 0, sepZ = 0;
-      let aliX = 0, aliY = 0, aliZ = 0;
-      let cohX = 0, cohY = 0, cohZ = 0;
+      let sepX = 0;
+      let sepY = 0;
+      let sepZ = 0;
+      let aliX = 0;
+      let aliY = 0;
+      let aliZ = 0;
+      let cohX = 0;
+      let cohY = 0;
+      let cohZ = 0;
       let found = 0;
 
-      // Inspect 27 neighboring cells, capped at nearest ~8 neighbors
       for (let ox = -1; ox <= 1 && found < 9; ox++) {
         for (let oy = -1; oy <= 1 && found < 9; oy++) {
           for (let oz = -1; oz <= 1 && found < 9; oz++) {
-            const bucket = this.grid.get(this.hashCell(cx + ox, cy + oy, cz + oz));
+            const bucket = this.grid.get(
+              this.hashCell(cx + ox, cy + oy, cz + oz)
+            );
             if (!bucket) continue;
             for (let b = 0; b < bucket.length && found < 9; b++) {
               const j = bucket[b];
@@ -398,28 +679,57 @@ export class SwarmPhysics {
 
       this.neighborCount[i] = found;
 
+      const inFormation =
+        this.formation !== 'free' &&
+        this.formationMask[i] === 1 &&
+        this.formationBlend > 0.01;
+      const flockScale = inFormation ? 1 - this.formationBlend * 0.72 : 1;
+
       let ax = sepX * separationWeight;
       let ay = sepY * separationWeight;
       let az = sepZ * separationWeight;
 
       if (found > 0) {
         const inv = 1 / found;
-        ax += (aliX * inv - vx) * alignWeight;
-        ay += (aliY * inv - vy) * alignWeight;
-        az += (aliZ * inv - vz) * alignWeight;
-        ax += (cohX * inv - px) * cohesionWeight * 0.28;
-        ay += (cohY * inv - py) * cohesionWeight * 0.28;
-        az += (cohZ * inv - pz) * cohesionWeight * 0.28;
+        ax += (aliX * inv - vx) * alignWeight * flockScale;
+        ay += (aliY * inv - vy) * alignWeight * flockScale;
+        az += (aliZ * inv - vz) * alignWeight * flockScale;
+        ax += (cohX * inv - px) * cohesionWeight * 0.28 * flockScale;
+        ay += (cohY * inv - py) * cohesionWeight * 0.28 * flockScale;
+        az += (cohZ * inv - pz) * cohesionWeight * 0.28 * flockScale;
       }
 
-      // Independent exploration curl (deterministic per-agent seed)
+      // Independent exploration curl
       const s = this.seedArr[i] * 6.28318;
       const t = this.simTime * 0.45 + s;
-      ax += Math.sin(t + py * 0.07) * exploreWeight;
-      ay += Math.cos(t * 0.85 + pz * 0.06) * exploreWeight * 0.8;
-      az += Math.sin(t * 0.72 + px * 0.05) * exploreWeight;
+      ax += Math.sin(t + py * 0.07) * exploreWeight * flockScale;
+      ay += Math.cos(t * 0.85 + pz * 0.06) * exploreWeight * 0.8 * flockScale;
+      az += Math.sin(t * 0.72 + px * 0.05) * exploreWeight * flockScale;
 
-      // Obstacle avoidance
+      // Damped spring formation steering
+      if (inFormation) {
+        const tx = this.formationTargets[i3];
+        const ty = this.formationTargets[i3 + 1];
+        const tz = this.formationTargets[i3 + 2];
+        const stiffness = 0.9;
+        const damping = 1.25;
+        let fx = (tx - px) * stiffness - vx * damping;
+        let fy = (ty - py) * stiffness - vy * damping;
+        let fz = (tz - pz) * stiffness - vz * damping;
+        const fMag = Math.hypot(fx, fy, fz);
+        const maxFormAcc = 6.0;
+        if (fMag > maxFormAcc) {
+          const sc = maxFormAcc / fMag;
+          fx *= sc;
+          fy *= sc;
+          fz *= sc;
+        }
+        ax += fx * this.formationBlend;
+        ay += fy * this.formationBlend;
+        az += fz * this.formationBlend;
+      }
+
+      // Obstacle avoidance (always high priority)
       for (let k = 0; k < this.obstacles.length; k++) {
         const ob = this.obstacles[k];
         const dx = px - ob.x;
@@ -438,42 +748,34 @@ export class SwarmPhysics {
 
       // Soft chamber boundary return
       if (px > CHAMBER_HALF_X - 8) ax -= (px - (CHAMBER_HALF_X - 8)) * 0.55;
-      else if (px < -CHAMBER_HALF_X + 8) ax -= (px - (-CHAMBER_HALF_X + 8)) * 0.55;
+      else if (px < -CHAMBER_HALF_X + 8)
+        ax -= (px - (-CHAMBER_HALF_X + 8)) * 0.55;
 
       if (py > CHAMBER_HALF_Y - 6) ay -= (py - (CHAMBER_HALF_Y - 6)) * 0.6;
-      else if (py < -CHAMBER_HALF_Y + 6) ay -= (py - (-CHAMBER_HALF_Y + 6)) * 0.6;
+      else if (py < -CHAMBER_HALF_Y + 6)
+        ay -= (py - (-CHAMBER_HALF_Y + 6)) * 0.6;
 
       if (pz > CHAMBER_HALF_Z - 12) az -= (pz - (CHAMBER_HALF_Z - 12)) * 0.55;
-      else if (pz < -CHAMBER_HALF_Z + 12) az -= (pz - (-CHAMBER_HALF_Z + 12)) * 0.55;
+      else if (pz < -CHAMBER_HALF_Z + 12)
+        az -= (pz - (-CHAMBER_HALF_Z + 12)) * 0.55;
 
-      // Pointer influence: gentle attraction, fast-move wake, held repulsion
-      if (this.pointerActive) {
-        const dx = this.pointerX - px;
-        const dy = this.pointerY - py;
-        const dz = this.pointerZ - pz;
+      // Explicit camera-aware cursor gravity / repulsion field
+      if (fieldActive) {
+        const dx = field.x - px;
+        const dy = field.y - py;
+        const dz = field.z - pz;
         const d2 = dx * dx + dy * dy + dz * dz;
-        if (d2 < 625 && d2 > 0.1) {
-          const d = Math.sqrt(d2);
-          const falloff = 1 - d / 25;
-          if (this.pointerDown) {
-            // Repulsive field while pointer held
-            const rep = falloff * 16.0;
-            ax -= (dx / d) * rep;
-            ay -= (dy / d) * rep;
-            az -= (dz / d) * rep;
-          } else if (this.pointerSpeed > 0.08) {
-            // Displacement wake on fast cursor motion
-            const wake = falloff * Math.min(14, this.pointerSpeed * 55);
-            ax -= (dx / d) * wake;
-            ay -= (dy / d) * wake;
-            az -= (dz / d) * wake;
-          } else {
-            // Gentle local attraction
-            const attr = falloff * 4.2;
-            ax += (dx / d) * attr;
-            ay += (dy / d) * attr;
-            az += (dz / d) * attr;
-          }
+        const distance = Math.sqrt(d2);
+        if (distance < field.radius && distance > 0.001) {
+          const u = 1 - distance / field.radius;
+          const falloff = u * u * (3 - 2 * u);
+          const dir = field.mode === 'attract' ? 1 : -1;
+          const mag =
+            (dir * field.strength * falloff * this.pointerFieldBlend) /
+            Math.max(distance, 0.6);
+          ax += dx * mag;
+          ay += dy * mag;
+          az += dz * mag;
         }
       }
 
@@ -481,28 +783,30 @@ export class SwarmPhysics {
       this.acc[i3 + 1] = ay;
       this.acc[i3 + 2] = az;
 
-      // Update knowledge & visual intensity smoothly by chapter beat
+      // Update knowledge ONLY when communication is enabled (preserve locally held knowledge when off)
       const isCohort = this.cohortMask[i] === 1;
-      let targetKnowledge = 0.16;
-      if (isCohort) {
-        if (p < 0.2) targetKnowledge = 0.25;
-        else if (p < 0.4) targetKnowledge = 0.45;
-        else if (p < 0.6) targetKnowledge = 0.72;
-        else if (p < 0.8) targetKnowledge = 1.0;
-        else {
-          // Beat 05: at larger N, incomplete knowledge becomes visible
-          targetKnowledge = i < 4 ? 0.82 : i % 3 === 0 ? 0.35 : 0.62;
+      if (this.communicationEnabled) {
+        let targetKnowledge = 0.16;
+        if (isCohort) {
+          if (p < 0.2) targetKnowledge = 0.25;
+          else if (p < 0.4) targetKnowledge = 0.45;
+          else if (p < 0.6) targetKnowledge = 0.72;
+          else if (p < 0.8) targetKnowledge = 1.0;
+          else {
+            targetKnowledge = i < 4 ? 0.82 : i % 3 === 0 ? 0.35 : 0.62;
+          }
+        } else {
+          targetKnowledge = 0.14 + this.coordinateBoost * 0.45 + p * 0.18;
         }
-      } else {
-        targetKnowledge = 0.14 + this.coordinateBoost * 0.45 + p * 0.18;
+        this.knowledge[i] +=
+          (targetKnowledge - this.knowledge[i]) * Math.min(1, dt * 1.4);
       }
-
-      this.knowledge[i] += (targetKnowledge - this.knowledge[i]) * Math.min(1, dt * 1.4);
 
       const targetIntensity = isCohort
         ? 0.92 + (p >= 0.6 && p < 0.8 ? 0.08 : 0)
         : 0.36 + this.broadcastBoost * 0.35 + this.coordinateBoost * 0.25;
-      this.intensity[i] += (targetIntensity - this.intensity[i]) * Math.min(1, dt * 2.2);
+      this.intensity[i] +=
+        (targetIntensity - this.intensity[i]) * Math.min(1, dt * 2.2);
     }
 
     // Integrate positions & clamp speeds
@@ -511,6 +815,12 @@ export class SwarmPhysics {
       let vx = this.vel[i3] + this.acc[i3] * dt;
       let vy = this.vel[i3 + 1] + this.acc[i3 + 1] * dt;
       let vz = this.vel[i3 + 2] + this.acc[i3 + 2] * dt;
+
+      const settledInFormation =
+        this.formation !== 'free' &&
+        this.formationMask[i] === 1 &&
+        this.formationBlend > 0.3;
+      const minSpeed = settledInFormation ? 0.18 : baseMinSpeed;
 
       const sp = Math.hypot(vx, vy, vz);
       if (sp > maxSpeed) {
@@ -534,12 +844,9 @@ export class SwarmPhysics {
       this.pos[i3 + 2] += vz * dt;
     }
 
-    // Chapter-driven autonomous communication packets
-    // Beat 01 (0-20%): no automatic communication unless broadcastBoost active
-    // Beat 02 (20-40%): sparse direct messages
-    // Beat 03 (40-60%): broadcast-first waves
-    // Beat 04 (60-80%): synchronized mint-white completion exchanges
-    // Beat 05 (80-100%): denser traffic across N=4..16 cohort with occasional amber contention
+    // Chapter-driven autonomous communication packets (gated by communicationEnabled)
+    if (!this.communicationEnabled) return;
+
     const commInterval =
       p < 0.2
         ? this.broadcastBoost > 0.1
@@ -560,10 +867,12 @@ export class SwarmPhysics {
       this.pulseTime[sender] = this.simTime;
       this.lastToolCode[sender] = 1;
 
-      const fanout = p < 0.4 ? 1 : p < 0.6 ? Math.min(3, this.cohortSize - 1) : 2;
-      for (let f = 0; f < fanout; f++) {
-        let target = (sender + 1 + f) % this.cohortSize;
-        if (target === sender) target = (sender + 1) % this.count;
+      const fanout =
+        p < 0.4 ? 1 : p < 0.6 ? Math.min(3, this.cohortSize - 1) : 2;
+      const recipients = this.findNearestCohortRecipients(sender, fanout);
+
+      for (let f = 0; f < recipients.length; f++) {
+        const target = recipients[f];
         const t3 = target * 3;
         this.inboxUnread[target] = Math.min(9, this.inboxUnread[target] + 1);
         const colorType: 0 | 1 | 2 =
@@ -572,7 +881,24 @@ export class SwarmPhysics {
             : p >= 0.85 && this.rng.next() < 0.32
             ? 2
             : 0;
+        const duration =
+          colorType === 1
+            ? 0.6 + this.rng.next() * 0.25
+            : 0.65 + this.rng.next() * 0.3;
+        const kind =
+          p >= 0.4 && p < 0.6
+            ? 'broadcast'
+            : colorType === 1
+            ? 'coordinate'
+            : 'direct';
+        const strength =
+          kind === 'broadcast' ? 1.3 : kind === 'coordinate' ? 1.15 : 1.0;
+        const stagger = kind === 'broadcast' ? f * 0.025 : 0;
+
+        this.recordLink(sender, target, duration + stagger);
         emitMessage({
+          fromId: sender,
+          toId: target,
           fromX: this.pos[s3],
           fromY: this.pos[s3 + 1],
           fromZ: this.pos[s3 + 2],
@@ -580,7 +906,10 @@ export class SwarmPhysics {
           toY: this.pos[t3 + 1],
           toZ: this.pos[t3 + 2],
           colorType,
-          duration: 0.55 + this.rng.next() * 0.45,
+          duration,
+          kind,
+          strength,
+          simTime: this.simTime + stagger,
         });
       }
     }
@@ -596,7 +925,10 @@ export class SwarmPhysics {
     );
     const kCount = Math.max(
       1,
-      Math.min(this.cohortSize, Math.round(this.knowledge[safeId] * this.cohortSize))
+      Math.min(
+        this.cohortSize,
+        Math.round(this.knowledge[safeId] * this.cohortSize)
+      )
     );
     const toolCode = this.lastToolCode[safeId];
     const lastTool: AgentToolLabel =
@@ -605,6 +937,18 @@ export class SwarmPhysics {
         : toolCode === 2
         ? 'read_messages()'
         : 'explore()';
+
+    let incidentLinks = 0;
+    if (this.communicationEnabled) {
+      this.activeLinks.forEach((expiry, key) => {
+        if (expiry < this.simTime) return;
+        const fromId = Math.floor(key / this.count);
+        const toId = key - fromId * this.count;
+        if (fromId === safeId || toId === safeId) {
+          incidentLinks++;
+        }
+      });
+    }
 
     return {
       id: safeId,
@@ -615,7 +959,23 @@ export class SwarmPhysics {
       lastTool,
       speed,
       localNeighbors: this.neighborCount[safeId],
+      activeLinks: incidentLinks,
       isCohort: this.cohortMask[safeId] === 1,
+      communicationEnabled: this.communicationEnabled,
     };
+  }
+
+  getSelectionSnapshot(): SelectionSnapshot {
+    return computeSelectionSnapshot(
+      this.selectedIds,
+      this.primarySelectedId,
+      this.pos,
+      this.vel,
+      this.cohortMask,
+      this.count,
+      this.activeLinks,
+      this.simTime,
+      this.communicationEnabled
+    );
   }
 }

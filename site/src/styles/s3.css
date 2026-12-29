@@ -6,15 +6,19 @@
 .s3-world {
   --s3-void: #02060b;
   --s3-chamber: #06111c;
+  --s3-panel: #07111b;
+  --s3-panel-fill: rgba(5, 14, 23, 0.93);
   --s3-steel: #142938;
   --s3-blue: #218bff;
   --s3-cyan: #39deff;
   --s3-core: #d5faff;
   --s3-ok: #75e7bc;
-  --s3-warn: #ffac65;
+  --s3-warn: #ffad68;
   --s3-ink: #edf5fa;
-  --s3-ink-muted: #a0b5c5;
-  --s3-hairline: #233948;
+  --s3-ink-muted: #a5bac8;
+  --s3-hairline: rgba(155, 195, 218, 0.22);
+  --s3-active-line: rgba(57, 222, 255, 0.78);
+  --s3-control-height: 34px;
 
   position: relative;
   z-index: 30;
@@ -252,8 +256,83 @@
   transition: opacity 420ms ease;
 }
 
+.s3-world .s3-stage-canvas[data-mode="select"] {
+  touch-action: none;
+  cursor: cell;
+}
+
+.s3-world .s3-stage-canvas[data-mode="attract"] {
+  cursor: copy;
+}
+
+.s3-world .s3-stage-canvas[data-mode="repel"] {
+  cursor: alias;
+}
+
 .s3-world .s3-stage-canvas--ready {
   opacity: 1;
+}
+
+/* Ref-driven marquee selection overlay */
+.s3-world .s3-selection-marquee {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  pointer-events: none;
+  border: 1px solid rgba(116, 228, 255, 0.95);
+  background: rgba(57, 222, 255, 0.075);
+  box-shadow: inset 0 0 0 1px rgba(3, 12, 20, 0.7);
+  will-change: transform, width, height;
+}
+
+.s3-world .s3-selection-marquee__corner {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-color: #d3f8ff;
+  border-style: solid;
+  border-width: 0;
+}
+
+.s3-world .s3-selection-marquee__corner--tl {
+  top: -1px;
+  left: -1px;
+  border-top-width: 2px;
+  border-left-width: 2px;
+}
+
+.s3-world .s3-selection-marquee__corner--tr {
+  top: -1px;
+  right: -1px;
+  border-top-width: 2px;
+  border-right-width: 2px;
+}
+
+.s3-world .s3-selection-marquee__corner--bl {
+  bottom: -1px;
+  left: -1px;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+}
+
+.s3-world .s3-selection-marquee__corner--br {
+  bottom: -1px;
+  right: -1px;
+  border-bottom-width: 2px;
+  border-right-width: 2px;
+}
+
+.s3-world .s3-selection-marquee__count {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  padding: 1px 5px;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: #d3f8ff;
+  background: rgba(2, 6, 11, 0.85);
+  border: 1px solid rgba(57, 222, 255, 0.5);
 }
 
 /* Opening Hero overlay (pointer-events pass through to canvas except controls) */
@@ -264,21 +343,32 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 64px clamp(20px, 4.5vw, 64px) 28px;
+  padding: 58px clamp(20px, 4.2vw, 56px) 22px;
   pointer-events: none;
 }
 
 .s3-world .s3-hero__scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    90deg,
-    rgba(2, 6, 11, 0.86) 0%,
-    rgba(2, 6, 11, 0.56) 36%,
-    rgba(2, 6, 11, 0.08) 68%,
-    rgba(2, 6, 11, 0) 100%
-  );
+  background:
+    linear-gradient(
+      90deg,
+      rgba(2, 6, 11, 0.92) 0%,
+      rgba(2, 6, 11, 0.72) 24%,
+      rgba(2, 6, 11, 0.28) 46%,
+      transparent 72%
+    ),
+    linear-gradient(
+      0deg,
+      rgba(2, 6, 11, 0.48),
+      transparent 24%
+    );
   pointer-events: none;
+  transition: opacity 280ms ease;
+}
+
+.s3-world .s3-hero--collapsed .s3-hero__scrim {
+  opacity: 0.38;
 }
 
 .s3-world .s3-hero__fallback-svg {
@@ -291,55 +381,214 @@
 
 .s3-world .s3-hero__fallback-node {
   cursor: pointer;
+  pointer-events: auto;
 }
 
 .s3-world .s3-hero__content {
   position: relative;
   z-index: 2;
-  max-width: 560px;
-  margin-top: clamp(20px, 7vh, 72px);
-  pointer-events: auto;
+  max-width: 520px;
+  margin-top: clamp(10px, 3vh, 36px);
+  pointer-events: none;
+}
+
+.s3-world .s3-hero__identity {
+  transition: opacity 260ms ease, transform 260ms ease;
+  pointer-events: none;
+}
+
+.s3-world .s3-hero__identity--hidden {
+  opacity: 0;
+  transform: translateY(-14px);
+  max-height: 0;
+  overflow: hidden;
+  margin: 0;
 }
 
 .s3-world .s3-hero__mark {
-  margin: 14px 0 4px;
+  margin: 10px 0 2px;
   font-family: var(--font-display);
   font-weight: 760;
-  font-size: clamp(108px, 15vw, 244px);
+  font-size: clamp(92px, 11.5vw, 176px);
   line-height: 0.86;
-  letter-spacing: -0.075em;
+  letter-spacing: -0.07em;
   color: var(--s3-ink);
 }
 
 .s3-world .s3-hero__title {
-  margin: 10px 0 2px;
+  margin: 8px 0 2px;
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: clamp(30px, 4vw, 68px);
-  line-height: 1.02;
-  letter-spacing: -0.03em;
+  font-size: clamp(24px, 3vw, 42px);
+  line-height: 1.06;
+  letter-spacing: -0.025em;
   color: var(--s3-ink);
 }
 
 .s3-world .s3-hero__subtitle {
-  margin: 6px 0 18px;
+  margin: 5px 0 12px;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 12.5px;
   letter-spacing: 0.04em;
   color: var(--s3-cyan);
 }
 
 .s3-world .s3-hero__question {
-  margin: 0 0 22px;
+  margin: 0 0 16px;
   font-size: 18px;
+  line-height: 1.45;
   color: var(--s3-ink-muted);
   max-width: 38ch;
 }
 
-.s3-world .s3-hero__actions {
+/* Compact Scientific Control Deck */
+.s3-world .s3-control-deck {
+  pointer-events: auto;
+  width: min(472px, 100%);
+  padding: 12px 14px 10px;
+  background: var(--s3-panel-fill);
+  border: 1px solid var(--s3-hairline);
+  border-radius: 5px;
+  box-shadow:
+    0 12px 36px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  font-variant-numeric: tabular-nums;
+}
+
+.s3-world .s3-control-deck__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 8px;
+  margin-bottom: 9px;
+  border-bottom: 1px solid var(--s3-hairline);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.s3-world .s3-control-deck__title {
+  color: var(--s3-ink);
+  font-weight: 500;
+}
+
+.s3-world .s3-control-deck__scope {
+  color: var(--s3-cyan);
+}
+
+.s3-world .s3-control-deck__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.s3-world .s3-control-row {
+  display: grid;
+  grid-template-columns: 78px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.s3-world .s3-control-row__label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--s3-ink-muted);
+}
+
+.s3-world .s3-control-group {
   display: flex;
   flex-wrap: wrap;
+  gap: 5px;
+}
+
+.s3-world .s3-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--s3-control-height);
+  padding: 0 11px;
+  border: 1px solid var(--s3-hairline);
+  border-radius: 3px;
+  color: var(--s3-ink);
+  background: rgba(111, 161, 190, 0.06);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    transform 90ms ease;
+}
+
+.s3-world .s3-control:hover:not(:disabled) {
+  border-color: rgba(116, 228, 255, 0.6);
+  background: rgba(57, 222, 255, 0.1);
+}
+
+.s3-world .s3-control:active:not(:disabled) {
+  transform: translateY(1px);
+  background: rgba(57, 222, 255, 0.18);
+}
+
+.s3-world .s3-control[aria-pressed="true"],
+.s3-world .s3-control[aria-checked="true"] {
+  border-color: var(--s3-active-line);
+  color: #d3f8ff;
+  background: rgba(57, 222, 255, 0.15);
+}
+
+.s3-world .s3-control:focus-visible {
+  outline: 2px solid #a6f0ff;
+  outline-offset: 2px;
+}
+
+.s3-world .s3-control:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.s3-world .s3-control--primary {
+  border-color: rgba(57, 222, 255, 0.55);
+  background: rgba(33, 139, 255, 0.18);
+  color: var(--s3-core);
+}
+
+.s3-world .s3-control--xs {
+  min-height: 26px;
+  padding: 0 9px;
+  font-size: 10.5px;
+}
+
+.s3-world .s3-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  background: var(--s3-warn);
+}
+
+.s3-world .s3-status-dot--on {
+  background: var(--s3-ok);
+}
+
+.s3-world .s3-control-deck__foot {
+  display: flex;
+  align-items: center;
   gap: 8px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--s3-hairline);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: var(--s3-ink-muted);
 }
 
 .s3-world .s3-hero__footer {
@@ -349,7 +598,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  pointer-events: auto;
+  pointer-events: none;
 }
 
 .s3-world .s3-hero__scroll-cue {
@@ -361,6 +610,7 @@
   color: var(--s3-ink);
   letter-spacing: 0.04em;
   cursor: pointer;
+  pointer-events: auto;
 }
 
 .s3-world .s3-hero__scroll-cue:hover {
@@ -375,6 +625,7 @@
   font-size: 11px;
   letter-spacing: 0.08em;
   color: var(--s3-ink-muted);
+  pointer-events: none;
 }
 
 /* Five scroll narrative chapters */
@@ -479,15 +730,59 @@
    ============================================================ */
 .s3-world .s3-inspector {
   position: fixed;
-  top: 48px;
+  top: 52px;
   right: 20px;
-  width: 296px;
+  width: 304px;
   z-index: 65;
-  background: var(--s3-chamber);
+  background: var(--s3-panel-fill);
   border: 1px solid var(--s3-hairline);
   border-top: 2px solid var(--s3-cyan);
-  padding: 16px 18px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  border-radius: 5px;
+  padding: 15px 16px;
+  box-shadow:
+    0 16px 42px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  font-variant-numeric: tabular-nums;
+  pointer-events: auto;
+}
+
+.s3-world .s3-inspector__section-label {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--s3-hairline);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--s3-ink-muted);
+}
+
+.s3-world .s3-inspector__row--stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+
+.s3-world .s3-inspector__row-head {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.s3-world .s3-cohesion-bar {
+  height: 5px;
+  width: 100%;
+  background: rgba(155, 195, 218, 0.14);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.s3-world .s3-cohesion-bar__fill {
+  height: 100%;
+  background: var(--s3-cyan);
+  transition: width 160ms linear;
 }
 
 .s3-world .s3-inspector__header {
@@ -1177,6 +1472,17 @@
 
   .s3-world .s3-hero__question {
     font-size: 15.5px;
+  }
+
+  .s3-world .s3-control-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .s3-world .s3-control {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 11px;
   }
 
   .s3-world .s3-hero__footer {

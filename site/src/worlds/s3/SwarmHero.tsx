@@ -1,11 +1,26 @@
-import type { SwarmTriggerEvent } from './simulation/swarmPhysics';
+import type {
+  FormationMode,
+  PointerMode,
+  SwarmTriggerEvent,
+} from './simulation/swarmTypes';
+import { SwarmControls } from './SwarmControls';
 
 interface SwarmHeroProps {
   agentCount: number;
+  cohortSize: number;
+  selectedCount: number;
   webglReady: boolean;
+  heroCollapsed: boolean;
   selectedAgentId: number | null;
+  formation: FormationMode;
+  pointerMode: PointerMode;
+  communicationEnabled: boolean;
+  onFormationChange: (mode: FormationMode) => void;
+  onPointerModeChange: (mode: PointerMode) => void;
+  onCommunicationChange: (enabled: boolean) => void;
   onTrigger: (event: SwarmTriggerEvent) => void;
   onSelectAgent: (id: number) => void;
+  onSelectCohort: () => void;
   onExploreClick: () => void;
 }
 
@@ -26,25 +41,35 @@ const FALLBACK_NODES = [
 
 export function SwarmHero({
   agentCount,
+  cohortSize,
+  selectedCount,
   webglReady,
+  heroCollapsed,
   selectedAgentId,
+  formation,
+  pointerMode,
+  communicationEnabled,
+  onFormationChange,
+  onPointerModeChange,
+  onCommunicationChange,
   onTrigger,
   onSelectAgent,
+  onSelectCohort,
   onExploreClick,
 }: SwarmHeroProps) {
   return (
-    <div className="s3-hero">
+    <div className={`s3-hero${heroCollapsed ? ' s3-hero--collapsed' : ''}`}>
       {!webglReady && (
         <svg
           className="s3-hero__fallback-svg"
           viewBox="0 0 1000 640"
           role="img"
-          aria-label="Interactive fallback projection of autonomous swarm agents"
+          aria-label="Illustrative static fallback projection of autonomous swarm agents"
         >
           <polygon
             points="220,40 780,40 940,180 940,460 780,600 220,600 60,460 60,180"
             fill="none"
-            stroke="#142938"
+            stroke="#1d3648"
             strokeWidth="1.5"
           />
           <g stroke="#39DEFF" strokeWidth="1.2" opacity="0.55">
@@ -55,13 +80,14 @@ export function SwarmHero({
           </g>
           {FALLBACK_NODES.map((node) => {
             const isSel = selectedAgentId === node.id;
+            const displayId = String(node.id + 1).padStart(3, '0');
             return (
               <g
                 key={node.id}
                 className="s3-hero__fallback-node"
                 role="button"
                 tabIndex={0}
-                aria-label={`Select simulated agent ${String(node.id).padStart(3, '0')}`}
+                aria-label={`Select illustrative fallback agent ${displayId}`}
                 onClick={() => onSelectAgent(node.id)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -97,49 +123,43 @@ export function SwarmHero({
       <div className="s3-hero__scrim" aria-hidden="true" />
 
       <div className="s3-hero__content">
-        <div className="s3-badge s3-badge--sim">
-          Illustrative Interactive Simulation
+        <div
+          className={`s3-hero__identity${
+            heroCollapsed ? ' s3-hero__identity--hidden' : ''
+          }`}
+          aria-hidden={heroCollapsed}
+        >
+          <div className="s3-badge s3-badge--sim">
+            Illustrative Interactive Simulation
+          </div>
+
+          <h1 className="s3-hero__mark">s³</h1>
+          <p className="s3-hero__title">Simple Scaling of Swarms</p>
+          <p className="s3-hero__subtitle">via Cooperative Multi-Agent RL</p>
+          <p className="s3-hero__question">
+            How do independent agents learn to think together?
+          </p>
         </div>
 
-        <h1 className="s3-hero__mark">s³</h1>
-        <p className="s3-hero__title">Simple Scaling of Swarms</p>
-        <p className="s3-hero__subtitle">via Cooperative Multi-Agent RL</p>
-        <p className="s3-hero__question">
-          How do independent agents learn to think together?
-        </p>
-
-        <div className="s3-hero__actions" role="group" aria-label="Swarm controls">
-          <button
-            type="button"
-            className="s3-btn s3-btn--primary"
-            onClick={() => onTrigger('broadcast')}
-          >
-            Broadcast Pulse
-          </button>
-          <button
-            type="button"
-            className="s3-btn"
-            onClick={() => onTrigger('coordinate')}
-          >
-            Coordinate
-          </button>
-          <button
-            type="button"
-            className="s3-btn"
-            onClick={() => onTrigger('scatter')}
-          >
-            Scatter
-          </button>
-          <button
-            type="button"
-            className="s3-btn s3-btn--ghost"
-            onClick={() =>
-              onSelectAgent(selectedAgentId === null ? 0 : (selectedAgentId + 1) % agentCount)
-            }
-          >
-            {selectedAgentId === null ? 'Inspect Agent' : 'Next Agent'}
-          </button>
-        </div>
+        <SwarmControls
+          agentCount={agentCount}
+          cohortSize={cohortSize}
+          selectedCount={selectedCount}
+          webglReady={webglReady}
+          formation={formation}
+          pointerMode={pointerMode}
+          communicationEnabled={communicationEnabled}
+          onFormationChange={onFormationChange}
+          onPointerModeChange={onPointerModeChange}
+          onCommunicationChange={onCommunicationChange}
+          onTrigger={onTrigger}
+          onSelectCohort={onSelectCohort}
+          onInspectNext={() =>
+            onSelectAgent(
+              selectedAgentId === null ? 0 : (selectedAgentId + 1) % agentCount
+            )
+          }
+        />
       </div>
 
       <div className="s3-hero__footer">
@@ -151,10 +171,25 @@ export function SwarmHero({
           <span aria-hidden="true">↓</span>
           <span>Explore the research</span>
         </button>
-        <div className="s3-hero__telemetry">
-          <span>{agentCount} AGENTS</span>
-          <span aria-hidden="true">/</span>
-          <span>CLICK ANY AGENT TO INSPECT</span>
+        <div className="s3-hero__telemetry s3-mono">
+          {pointerMode === 'select' ? (
+            <>
+              <span className="s3-cyan">MARQUEE SELECT ACTIVE</span>
+              <button
+                type="button"
+                className="s3-control s3-control--xs"
+                onClick={() => onPointerModeChange('inspect')}
+              >
+                Exit Selection
+              </button>
+            </>
+          ) : (
+            <>
+              <span>SHIFT+DRAG TO MULTI-SELECT</span>
+              <span aria-hidden="true">/</span>
+              <span>CLICK ANY DRONE TO INSPECT</span>
+            </>
+          )}
         </div>
       </div>
     </div>
