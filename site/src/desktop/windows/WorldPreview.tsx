@@ -12,7 +12,11 @@ export function WorldPreview({ world, onLaunchWorld }: WorldPreviewProps) {
         <span className="os-mono-tag">{world.sprintTag}</span>
         <span
           className={`os-status-pill${
-            world.status === 'LIVE' ? ' os-status-pill--live' : ''
+            world.status === 'LIVE'
+              ? ' os-status-pill--live'
+              : world.status === 'Preview'
+              ? ' os-status-pill--preview'
+              : ''
           }`}
         >
           {world.status}

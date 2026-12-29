@@ -1,0 +1,35 @@
+{
+  "sprint": 3,
+  "worldId": "social-influence",
+  "title": "Counterfactual KL Causal Influence in Harvest & Cleanup",
+  "model": "Multi-Agent RL (Harvest & Cleanup)",
+  "status": "awaiting_run",
+  "updatedAt": null,
+  "runs": [],
+  "reservedFigures": [
+    {
+      "id": "collective-return",
+      "title": "Collective Extrinsic Return Over Training",
+      "axes": "X: Environment steps · Y: Collective extrinsic return (Harvest & Cleanup)",
+      "description": "Grouped by environment and influence-reward coefficient across matched random seeds."
+    },
+    {
+      "id": "inequality-returns",
+      "title": "Per-Agent Returns & Inequality Statistics",
+      "axes": "Per-agent return distribution & Gini coefficient across seeds",
+      "description": "Separates aggregate welfare from individual resource capture across inhabitants."
+    },
+    {
+      "id": "resource-dynamics",
+      "title": "Resource Abundance, Depletion & River Cleanup Dynamics",
+      "axes": "Harvest: apple abundance & depletion events · Cleanup: cleaning actions & waste",
+      "description": "Tracks commons sustainability alongside intrinsic influence motivation."
+    },
+    {
+      "id": "influence-matrices",
+      "title": "Intrinsic Influence Rewards & Directed Influence Matrices",
+      "axes": "Agent i → Agent j counterfactual KL influence (nats)",
+      "description": "Directed influence heatmaps and matched evaluation replays with visible run identifiers."
+    }
+  ]
+}

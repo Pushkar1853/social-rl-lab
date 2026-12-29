@@ -33,7 +33,11 @@ export function FutureLabs({ mode, onOpenWorld }: FutureLabsProps) {
                   <span className="launcher-card__title">{w.label}</span>
                   <span
                     className={`os-status-pill${
-                      w.status === 'LIVE' ? ' os-status-pill--live' : ''
+                      w.status === 'LIVE'
+                        ? ' os-status-pill--live'
+                        : w.status === 'Preview'
+                        ? ' os-status-pill--preview'
+                        : ''
                     }`}
                   >
                     {w.status}
