@@ -70,22 +70,35 @@ export function FutureLabs({ mode, onOpenWorld }: FutureLabsProps) {
             className="upcoming-paper-card"
             role="listitem"
           >
-            <div className="upcoming-paper-card__top">
-              <span className="os-mono-tag">{paper.releaseLabel}</span>
-              <span className="os-status-pill">{paper.status}</span>
+            <div className="upcoming-paper-card__media">
+              <img
+                src={paper.thumbnailSrc}
+                alt={paper.thumbnailAlt}
+                width={800}
+                height={500}
+                loading="lazy"
+                decoding="async"
+                className="upcoming-paper-card__thumb"
+              />
             </div>
-            <h3 className="upcoming-paper-card__title">{paper.title}</h3>
-            <p className="upcoming-paper-card__teaser">{paper.teaser}</p>
-            <div className="upcoming-paper-card__footer">
-              <a
-                href={paper.paperUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="upcoming-paper-card__link"
-              >
-                <span>Paper: {paper.paperLabel}</span>
-                <span aria-hidden="true">↗</span>
-              </a>
+            <div className="upcoming-paper-card__content">
+              <div className="upcoming-paper-card__top">
+                <span className="os-mono-tag">{paper.releaseLabel}</span>
+                <span className="os-status-pill">{paper.status}</span>
+              </div>
+              <h3 className="upcoming-paper-card__title">{paper.title}</h3>
+              <p className="upcoming-paper-card__teaser">{paper.teaser}</p>
+              <div className="upcoming-paper-card__footer">
+                <a
+                  href={paper.paperUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="upcoming-paper-card__link"
+                >
+                  <span>Paper: {paper.paperLabel}</span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              </div>
             </div>
           </article>
         ))}
