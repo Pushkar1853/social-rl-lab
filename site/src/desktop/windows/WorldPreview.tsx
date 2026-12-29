@@ -19,6 +19,19 @@ export function WorldPreview({ world, onLaunchWorld }: WorldPreviewProps) {
         </span>
       </div>
 
+      {world.thumbnailSrc && (
+        <div className="world-preview__media">
+          <img
+            src={world.thumbnailSrc}
+            alt={world.thumbnailAlt ?? ''}
+            width={800}
+            height={500}
+            decoding="async"
+            className="world-preview__thumb"
+          />
+        </div>
+      )}
+
       {world.conceptTitle && (
         <p className="world-preview__concept">{world.conceptTitle}</p>
       )}
