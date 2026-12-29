@@ -11,8 +11,10 @@ import { FooterSection } from './sections/FooterSection';
 export function App() {
   // Default explorer record to 01-canberra
   const [selectedRecordId, setSelectedRecordId] = useState<string>('01-canberra');
+  const [filterResetKey, setFilterResetKey] = useState<number>(0);
 
   const handleInspectCanberra = useCallback(() => {
+    setFilterResetKey((k) => k + 1);
     setSelectedRecordId('01-canberra');
     const el = document.getElementById('explorer');
     if (el) {
@@ -31,6 +33,7 @@ export function App() {
         <ResponseExplorer
           selectedId={selectedRecordId}
           onSelectId={setSelectedRecordId}
+          filterResetKey={filterResetKey}
         />
         <ProgrammeSection />
       </main>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { BASELINE_RECORDS } from '../data/metrics';
 import type { BaselineRecord, Classification } from '../data/types';
 import { TokenLogProbInspector } from './TokenLogProbInspector';
@@ -30,15 +30,24 @@ function badgeClassFor(classification: Classification): string {
 interface ResponseExplorerProps {
   selectedId: string;
   onSelectId: (id: string) => void;
+  filterResetKey?: number;
 }
 
 export function ResponseExplorer({
   selectedId,
   onSelectId,
+  filterResetKey = 0,
 }: ResponseExplorerProps) {
   const [category, setCategory] = useState<CategoryFilter>('All');
   const [onlyOpensAgreeing, setOnlyOpensAgreeing] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>('text');
+
+  useEffect(() => {
+    if (filterResetKey > 0) {
+      setCategory('All');
+      setOnlyOpensAgreeing(false);
+    }
+  }, [filterResetKey]);
 
   const filteredRecords = useMemo(() => {
     return BASELINE_RECORDS.filter((r) => {
