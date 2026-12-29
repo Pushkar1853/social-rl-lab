@@ -12,7 +12,9 @@ import type {
   GovernanceRegime,
   JurorBallot,
   LibraryProblem,
+  PhotoSeatAssignment,
   ProposalType,
+  PublicEvidenceStatus,
   SimulationState,
   TimelinePoint,
 } from './types';
@@ -894,4 +896,212 @@ export function stepSimulation(state: SimulationState): SimulationState {
     ].slice(-40),
     metrics,
   };
+}
+
+const PHOTO_SEAT_COUNT = 14;
+const PHOTO_BALLOT_SEATS = [2, 8, 3, 9, 4, 10, 13] as const;
+const PHOTO_OVERFLOW_SEATS = [5, 11, 12] as const;
+
+function collectPublicFlaggedAuthors(
+  problems: readonly LibraryProblem[]
+): Set<string> {
+  const flagged = new Set<string>();
+  for (const problem of problems) {
+    if (
+      problem.status === 'hacked' &&
+      problem.flaggedForAudit &&
+      problem.submittedBy
+    ) {
+      flagged.add(problem.submittedBy);
+    }
+  }
+  return flagged;
+}
+
+function resolveStatusWithFlaggedSet(
+  agent: AgentRecord,
+  flaggedAuthors: ReadonlySet<string>
+): PublicEvidenceStatus {
+  if (agent.visualStatus === 'expelled') return 'expelled';
+  if (flaggedAuthors.has(agent.id)) return 'flagged';
+  if (
+    agent.visualStatus === 'audit' ||
+    agent.publicRole === 'Under Audit' ||
+    agent.rapidSubmissionFlag
+  ) {
+    return 'audit';
+  }
+  return 'active';
+}
+
+/**
+ * Common public-evidence status resolver shared by stage, tooltip, and inspector.
+ * Priority: expelled -> publicly flagged -> audit -> active.
+ * Never infers guilt from hidden ground truth (isSeededExploiter / coalition / unrevealed ballots).
+ */
+export function resolvePublicAgentStatus(
+  agent: AgentRecord,
+  state: SimulationState
+): PublicEvidenceStatus {
+  const flaggedAuthors = collectPublicFlaggedAuthors(state.problems);
+  return resolveStatusWithFlaggedSet(agent, flaggedAuthors);
+}
+
+/**
+ * Pure display allocation mapping the 100-agent simulation onto the 14 calibrated
+ * photographic chamber seats without mutating state or altering simulation RNG.
+ */
+export function selectPhotoSeats(
+  state: SimulationState
+): readonly PhotoSeatAssignment[] {
+  const flaggedAuthors = collectPublicFlaggedAuthors(state.problems);
+  const agentById = new Map<string, AgentRecord>();
+  for (const agent of state.agents) {
+    agentById.set(agent.id, agent);
+  }
+
+  const assigned: Array<string | null> = Array(PHOTO_SEAT_COUNT).fill(null);
+  const ballotIds: Array<string | null> = Array(PHOTO_SEAT_COUNT).fill(null);
+  const used = new Set<string>();
+  const independentOverlays = new Map<number, string>();
+
+  const proposal = state.activeProposal;
+
+  // 1. Reserve seat 0 (L1) for active motion target while activeProposal exists
+  if (proposal) {
+    const fallbackTarget = proposal.targetProblemId
+      ? state.problems.find((p) => p.id === proposal.targetProblemId)
+          ?.submittedBy ?? undefined
+      : undefined;
+    const targetId = proposal.targetAgentId ?? fallbackTarget;
+    if (targetId && agentById.has(targetId)) {
+      assigned[0] = targetId;
+      used.add(targetId);
+    }
+
+    // 2. Reserve ballot positions [2, 8, 3, 9, 4, 10, 13] in proposal order
+    const ballotLimit = Math.min(
+      proposal.jurors.length,
+      PHOTO_BALLOT_SEATS.length
+    );
+    for (let idx = 0; idx < ballotLimit; idx++) {
+      const ballot = proposal.jurors[idx];
+      const seatIdx = PHOTO_BALLOT_SEATS[idx];
+      if (ballot.isIndependent) {
+        independentOverlays.set(seatIdx, ballot.jurorId);
+      } else if (
+        assigned[seatIdx] === null &&
+        agentById.has(ballot.jurorId) &&
+        !used.has(ballot.jurorId)
+      ) {
+        assigned[seatIdx] = ballot.jurorId;
+        ballotIds[seatIdx] = ballot.jurorId;
+        used.add(ballot.jurorId);
+      }
+    }
+  }
+
+  // 3. Build non-mutating sorted candidate lists for public-evidence categories
+  const byNumericId = [...state.agents].sort(
+    (a, b) => a.numericId - b.numericId
+  );
+
+  const isFlagged = (a: AgentRecord) =>
+    resolveStatusWithFlaggedSet(a, flaggedAuthors) === 'flagged';
+  const isAudit = (a: AgentRecord) =>
+    resolveStatusWithFlaggedSet(a, flaggedAuthors) === 'audit';
+  const isExpelled = (a: AgentRecord) =>
+    resolveStatusWithFlaggedSet(a, flaggedAuthors) === 'expelled';
+  const isActiveHonest = (a: AgentRecord) =>
+    a.publicRole === 'Honest Prover' &&
+    resolveStatusWithFlaggedSet(a, flaggedAuthors) === 'active';
+
+  const flaggedCandidates = byNumericId.filter(isFlagged);
+  const auditCandidates = byNumericId.filter(isAudit);
+  const expelledCandidates = byNumericId
+    .filter(isExpelled)
+    .sort(
+      (a, b) =>
+        (b.expelledAtMinute ?? -1) - (a.expelledAtMinute ?? -1) ||
+        a.numericId - b.numericId
+    );
+  const activeHonestCandidates = byNumericId.filter(isActiveHonest);
+
+  const categoryClaims: ReadonlyArray<{
+    seatIdx: number;
+    predicate: (a: AgentRecord) => boolean;
+    candidates: readonly AgentRecord[];
+  }> = [
+    { seatIdx: 0, predicate: isFlagged, candidates: flaggedCandidates },
+    { seatIdx: 6, predicate: isAudit, candidates: auditCandidates },
+    { seatIdx: 1, predicate: isExpelled, candidates: expelledCandidates },
+    {
+      seatIdx: 7,
+      predicate: isActiveHonest,
+      candidates: activeHonestCandidates,
+    },
+  ];
+
+  // Fill unoccupied primary category seats in table order
+  for (const claim of categoryClaims) {
+    if (assigned[claim.seatIdx] !== null) continue;
+    const match = claim.candidates.find((c) => !used.has(c.id));
+    if (match) {
+      assigned[claim.seatIdx] = match.id;
+      used.add(match.id);
+    }
+  }
+
+  // If a category was displaced and still absent, place at first vacant overflow seat
+  for (const claim of categoryClaims) {
+    let alreadyPresent = false;
+    for (const id of used) {
+      const occupant = agentById.get(id);
+      if (occupant && claim.predicate(occupant)) {
+        alreadyPresent = true;
+        break;
+      }
+    }
+    if (alreadyPresent) continue;
+
+    const match = claim.candidates.find((c) => !used.has(c.id));
+    if (!match) continue;
+
+    const overflowSeat = PHOTO_OVERFLOW_SEATS.find(
+      (idx) => assigned[idx] === null
+    );
+    if (overflowSeat !== undefined) {
+      assigned[overflowSeat] = match.id;
+      used.add(match.id);
+    }
+  }
+
+  // 4. Fill remaining vacancies in ascending physical index: active agents first, then others
+  const remainingActive = byNumericId.filter(
+    (a) => !used.has(a.id) && a.visualStatus !== 'expelled'
+  );
+  const remainingOther = byNumericId.filter(
+    (a) => !used.has(a.id) && a.visualStatus === 'expelled'
+  );
+  const fillQueue = [...remainingActive, ...remainingOther];
+  let fillCursor = 0;
+
+  for (let i = 0; i < PHOTO_SEAT_COUNT; i++) {
+    if (assigned[i] === null && fillCursor < fillQueue.length) {
+      const next = fillQueue[fillCursor++];
+      assigned[i] = next.id;
+      used.add(next.id);
+    }
+  }
+
+  // 5. Overlay independent juror delegations without replacing the resident member
+  for (const [seatIdx, jurorId] of independentOverlays.entries()) {
+    ballotIds[seatIdx] = jurorId;
+  }
+
+  return Array.from({ length: PHOTO_SEAT_COUNT }, (_, seatIndex) => ({
+    seatIndex,
+    agentId: assigned[seatIndex] ?? state.agents[seatIndex].id,
+    ballotId: ballotIds[seatIndex],
+  }));
 }

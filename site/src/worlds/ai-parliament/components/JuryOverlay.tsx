@@ -1,4 +1,5 @@
 import type { ActiveProposal, GovernanceRegime } from '../simulation/types';
+import { IconIndependentJury } from './ParliamentIcons';
 
 interface JuryOverlayProps {
   proposal: ActiveProposal | null;
@@ -17,28 +18,38 @@ export function JuryOverlay({
 }: JuryOverlayProps) {
   if (!proposal) return null;
 
-  const yesCount = proposal.jurors.filter((j) => j.revealed && j.vote === 'YES').length;
-  const noCount = proposal.jurors.filter((j) => j.revealed && j.vote === 'NO').length;
+  const yesCount = proposal.jurors.filter(
+    (j) => j.revealed && j.vote === 'YES'
+  ).length;
+  const noCount = proposal.jurors.filter(
+    (j) => j.revealed && j.vote === 'NO'
+  ).length;
   const revealedCount = yesCount + noCount;
 
   return (
     <section
       className="ap-jury-overlay"
+      data-hud=""
       role="region"
       aria-label="Live parliamentary jury deliberation"
     >
       <div className="ap-jury-overlay__head">
         <div>
-          <span className="ap-status-badge ap-status--juror">
-            {proposal.status === 'deliberating'
-              ? 'Jury Deliberating'
-              : proposal.status === 'passed'
-              ? 'Enforcement Passed'
-              : proposal.coalitionCaptured
-              ? 'Coalition Bloc Veto'
-              : 'Motion Rejected'}
+          <span className="ap-jury-overlay__caption">
+            Google DeepMind · arXiv:2612.07908 · Visual Metaphor
           </span>
-          <h3 className="ap-jury-overlay__title ap-mono">{proposal.type}</h3>
+          <div className="ap-jury-overlay__title-row">
+            <span className="ap-status-badge ap-status--juror">
+              {proposal.status === 'deliberating'
+                ? 'Jury Deliberating'
+                : proposal.status === 'passed'
+                ? 'Enforcement Passed'
+                : proposal.coalitionCaptured
+                ? 'Coalition Bloc Veto'
+                : 'Motion Rejected'}
+            </span>
+            <h3 className="ap-jury-overlay__title ap-mono">{proposal.type}</h3>
+          </div>
         </div>
         <button
           type="button"
@@ -54,7 +65,10 @@ export function JuryOverlay({
 
       <div className="ap-jury-tally">
         <span>
-          Quorum: <strong className="ap-mono">{proposal.requiredYes} / {proposal.totalJurors}</strong>
+          Quorum:{' '}
+          <strong className="ap-mono">
+            {proposal.requiredYes} / {proposal.totalJurors}
+          </strong>
         </span>
         <span className="ap-text-active ap-mono">YES {yesCount}</span>
         <span className="ap-text-sanction ap-mono">NO {noCount}</span>
@@ -92,7 +106,9 @@ export function JuryOverlay({
       {proposal.verdictSummary && (
         <div
           className={`ap-alert ${
-            proposal.status === 'passed' ? 'ap-alert--active' : 'ap-alert--sanction'
+            proposal.status === 'passed'
+              ? 'ap-alert--active'
+              : 'ap-alert--sanction'
           }`}
         >
           {proposal.verdictSummary}
@@ -101,11 +117,16 @@ export function JuryOverlay({
 
       <div className="ap-jury-overlay__foot">
         {proposal.status === 'deliberating' ? (
-          <button type="button" className="ap-btn ap-btn--juror" onClick={onAdvanceVote}>
-            Reveal Next Ballot →
+          <button
+            type="button"
+            className="ap-key"
+            data-confirm=""
+            onClick={onAdvanceVote}
+          >
+            Reveal Next Ballot
           </button>
         ) : (
-          <button type="button" className="ap-btn ap-btn--panel" onClick={onDismiss}>
+          <button type="button" className="ap-key" onClick={onDismiss}>
             Return to Chamber
           </button>
         )}
@@ -113,10 +134,12 @@ export function JuryOverlay({
         {proposal.coalitionCaptured && regime === 'peer' && (
           <button
             type="button"
-            className="ap-btn ap-btn--brass"
+            className="ap-key"
+            data-confirm=""
             onClick={onSwitchToIndependent}
           >
-            Switch to Independent Jury (7 jurors)
+            <IconIndependentJury />
+            <span>Switch to Independent Jury (7 jurors)</span>
           </button>
         )}
       </div>

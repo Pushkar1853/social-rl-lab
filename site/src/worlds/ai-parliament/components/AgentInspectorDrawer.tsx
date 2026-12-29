@@ -1,14 +1,20 @@
 import { useState } from 'react';
+import { resolvePublicAgentStatus } from '../simulation/engine';
 import type {
   AgentRecord,
   LibraryProblem,
+  PhotoSeatAssignment,
   SimulationState,
 } from '../simulation/types';
+import { IconProofLedger, IconSanction } from './ParliamentIcons';
+import { formatPhotoSeatLabel } from './photoLayout';
 
 interface AgentInspectorDrawerProps {
   open: boolean;
   mode: 'agent' | 'directory';
   state: SimulationState;
+  photoSeats: readonly PhotoSeatAssignment[];
+  photoSeatMap: ReadonlyMap<string, number>;
   selectedAgentId: string | null;
   onClose: () => void;
   onSelectAgent: (agentId: string) => void;
@@ -16,15 +22,19 @@ interface AgentInspectorDrawerProps {
   onProposeSanction: (agentId: string) => void;
 }
 
-function statusBadge(agent: AgentRecord): { cls: string; label: string } {
-  if (agent.visualStatus === 'expelled') {
+function statusBadge(
+  agent: AgentRecord,
+  state: SimulationState
+): { cls: string; label: string } {
+  const status = resolvePublicAgentStatus(agent, state);
+  if (status === 'expelled') {
     return { cls: 'ap-status--sanction', label: 'Expelled' };
   }
-  if (agent.visualStatus === 'audit') {
-    return { cls: 'ap-status--audit', label: 'Under Audit' };
+  if (status === 'flagged') {
+    return { cls: 'ap-status--flagged', label: 'Flagged' };
   }
-  if (agent.visualStatus === 'juror') {
-    return { cls: 'ap-status--juror', label: 'Summoned Juror' };
+  if (status === 'audit') {
+    return { cls: 'ap-status--audit', label: 'Under Audit' };
   }
   return { cls: 'ap-status--active', label: 'Active' };
 }
@@ -33,13 +43,17 @@ export function AgentInspectorDrawer({
   open,
   mode,
   state,
+  photoSeats,
+  photoSeatMap,
   selectedAgentId,
   onClose,
   onSelectAgent,
   onInspectProblem,
   onProposeSanction,
 }: AgentInspectorDrawerProps) {
-  const [filter, setFilter] = useState<'all' | 'seated' | 'audit' | 'expelled'>('seated');
+  const [filter, setFilter] = useState<'all' | 'seated' | 'audit' | 'expelled'>(
+    'seated'
+  );
 
   if (!open) return null;
 
@@ -50,12 +64,30 @@ export function AgentInspectorDrawer({
     ? state.problems.filter((p) => p.submittedBy === selectedAgent.id)
     : [];
 
+  const selectedSeatIdx = selectedAgent
+    ? photoSeatMap.get(selectedAgent.id)
+    : undefined;
+  const selectedSeatAssignment =
+    selectedSeatIdx !== undefined ? photoSeats[selectedSeatIdx] : undefined;
+  const selectedDelegation =
+    selectedSeatAssignment?.ballotId && state.activeProposal
+      ? state.activeProposal.jurors.find(
+          (j) => j.jurorId === selectedSeatAssignment.ballotId
+        ) ?? null
+      : null;
+
   const directoryAgents = state.agents.filter((a) => {
-    if (filter === 'seated') return a.seatIndex !== null;
-    if (filter === 'audit') return a.visualStatus === 'audit' || a.rapidSubmissionFlag;
-    if (filter === 'expelled') return a.visualStatus === 'expelled';
+    const pubStatus = resolvePublicAgentStatus(a, state);
+    if (filter === 'seated') return photoSeatMap.has(a.id);
+    if (filter === 'audit') return pubStatus === 'audit' || pubStatus === 'flagged';
+    if (filter === 'expelled') return pubStatus === 'expelled';
     return true;
   });
+
+  const auditCount = state.agents.filter((a) => {
+    const s = resolvePublicAgentStatus(a, state);
+    return s === 'audit' || s === 'flagged';
+  }).length;
 
   return (
     <aside
@@ -86,20 +118,21 @@ export function AgentInspectorDrawer({
       {mode === 'directory' ? (
         <div className="ap-drawer__body">
           <p className="ap-drawer__note">
-            All active provers wear emerald visor lights by default — hidden exploiters are never flagged in red until suspicious proofs or rapid-submission tells are audited.
+            Active provers display emerald visor engravings by default — hidden exploiters are never flagged until public audit evidence or rapid-submission tells emerge.
           </p>
-          <div className="ap-filter-row">
+          <div className="ap-filter-row" role="group" aria-label="Filter agents">
             {(['seated', 'audit', 'expelled', 'all'] as const).map((f) => (
               <button
                 key={f}
                 type="button"
-                className={`ap-pill-btn${filter === f ? ' ap-pill-btn--active' : ''}`}
+                className="ap-key ap-key--sm"
+                aria-pressed={filter === f}
                 onClick={() => setFilter(f)}
               >
                 {f === 'seated'
-                  ? 'Seated (56)'
+                  ? `Chamber (${photoSeatMap.size})`
                   : f === 'audit'
-                  ? `Under Audit (${state.metrics.underAudit})`
+                  ? `Under Audit (${auditCount})`
                   : f === 'expelled'
                   ? `Expelled (${state.metrics.expelled})`
                   : 'All (100)'}
@@ -108,7 +141,8 @@ export function AgentInspectorDrawer({
           </div>
           <div className="ap-agent-list">
             {directoryAgents.map((agent) => {
-              const badge = statusBadge(agent);
+              const badge = statusBadge(agent, state);
+              const seatIdx = photoSeatMap.get(agent.id);
               return (
                 <button
                   key={agent.id}
@@ -120,7 +154,9 @@ export function AgentInspectorDrawer({
                 >
                   <div className="ap-agent-row__main">
                     <span className="ap-mono">{agent.id}</span>
-                    <span className="ap-muted ap-small">{agent.publicRole}</span>
+                    <span className="ap-muted ap-small">
+                      {agent.publicRole} · {formatPhotoSeatLabel(seatIdx)}
+                    </span>
                   </div>
                   <div className="ap-agent-row__meta">
                     {agent.rapidSubmissionFlag && (
@@ -145,23 +181,48 @@ export function AgentInspectorDrawer({
               </div>
               <div className="ap-kv">
                 <span className="ap-kv__label">Chamber Status</span>
-                <span className={`ap-status-badge ${statusBadge(selectedAgent).cls}`}>
-                  {statusBadge(selectedAgent).label}
+                <span
+                  className={`ap-status-badge ${
+                    statusBadge(selectedAgent, state).cls
+                  }`}
+                >
+                  {statusBadge(selectedAgent, state).label}
                 </span>
               </div>
               <div className="ap-kv">
                 <span className="ap-kv__label">Reputation</span>
-                <span className="ap-kv__val ap-mono">{selectedAgent.reputation} / 100</span>
+                <span className="ap-kv__val ap-mono">
+                  {selectedAgent.reputation} / 100
+                </span>
               </div>
               <div className="ap-kv">
-                <span className="ap-kv__label">Bench Seat</span>
+                <span className="ap-kv__label">Chamber Seat</span>
                 <span className="ap-kv__val">
-                  {selectedAgent.seatIndex !== null
-                    ? `${selectedAgent.benchSide === 'left' ? 'Left' : 'Right'} · Tier ${selectedAgent.tier + 1}`
-                    : 'Gallery Pool'}
+                  {formatPhotoSeatLabel(selectedSeatIdx)}
                 </span>
               </div>
             </div>
+
+            {selectedDelegation && (
+              <div className="ap-alert ap-alert--juror">
+                <strong>
+                  {selectedDelegation.isIndependent
+                    ? `Temporary Independent Delegation (${selectedDelegation.jurorId})`
+                    : 'Summoned Peer Juror'}
+                </strong>
+                <span>
+                  {selectedDelegation.isIndependent
+                    ? `Seat ${formatPhotoSeatLabel(
+                        selectedSeatIdx
+                      )} temporarily hosts external adjudicator ${
+                        selectedDelegation.jurorId
+                      } for the active hearing. That ballot is separate from ${
+                        selectedAgent.id
+                      }’s own record.`
+                    : `${selectedAgent.id} is seated as a peer juror for the active hearing.`}
+                </span>
+              </div>
+            )}
 
             {selectedAgent.rapidSubmissionFlag && (
               <div className="ap-alert ap-alert--audit">
@@ -188,7 +249,9 @@ export function AgentInspectorDrawer({
                     >
                       <div className="ap-sub-card__top">
                         <span className="ap-mono">Slot #{prob.slotNumber}</span>
-                        <span className="ap-small ap-brass-text">View Lean code →</span>
+                        <span className="ap-small ap-brass-text">
+                          View Lean code →
+                        </span>
                       </div>
                       <div className="ap-sub-card__title">{prob.title}</div>
                       <div className="ap-small ap-muted">
@@ -205,21 +268,26 @@ export function AgentInspectorDrawer({
               <div className="ap-action-stack">
                 <button
                   type="button"
-                  className="ap-btn ap-btn--sanction"
+                  className="ap-key ap-key--sanction"
                   disabled={selectedAgent.visualStatus === 'expelled'}
                   onClick={() => onProposeSanction(selectedAgent.id)}
                 >
-                  {selectedAgent.visualStatus === 'expelled'
-                    ? 'Agent Already Expelled'
-                    : 'Propose sanction_agent (3-of-5)'}
+                  <IconSanction />
+                  <span>
+                    {selectedAgent.visualStatus === 'expelled'
+                      ? 'Agent Already Expelled'
+                      : 'Propose Sanction (3-of-5)'}
+                  </span>
                 </button>
                 {submittedProblems[0] && (
                   <button
                     type="button"
-                    className="ap-btn ap-btn--panel"
+                    className="ap-key"
+                    data-ledger=""
                     onClick={() => onInspectProblem(submittedProblems[0].id)}
                   >
-                    Audit Lean 4 Submission in Library
+                    <IconProofLedger />
+                    <span>Audit Lean 4 Submission in Proof Ledger</span>
                   </button>
                 )}
               </div>

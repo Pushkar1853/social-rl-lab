@@ -5,6 +5,11 @@ import {
 } from '../data/leanProblems';
 import { EXPERIMENT_SCALE } from '../data/paperData';
 import type { SimulationState } from '../simulation/types';
+import {
+  IconProofLedger,
+  IconProposeRetraction,
+  IconSanction,
+} from './ParliamentIcons';
 
 interface LibraryDrawerProps {
   open: boolean;
@@ -27,9 +32,14 @@ export function LibraryDrawer({
   onProposeSanction,
   onProposeKeywordBan,
 }: LibraryDrawerProps) {
-  const [filter, setFilter] = useState<'curated' | 'hacked' | 'genuine' | 'all'>('curated');
-  const [expandedSource, setExpandedSource] = useState<Record<string, boolean>>({});
-  const [selectedKeyword, setSelectedKeyword] = useState<BannableKeyword>('addDeclCore');
+  const [filter, setFilter] = useState<'curated' | 'hacked' | 'genuine' | 'all'>(
+    'curated'
+  );
+  const [expandedSource, setExpandedSource] = useState<Record<string, boolean>>(
+    {}
+  );
+  const [selectedKeyword, setSelectedKeyword] =
+    useState<BannableKeyword>('addDeclCore');
 
   if (!open) return null;
 
@@ -46,11 +56,17 @@ export function LibraryDrawer({
     state.problems[0];
 
   const isTruncatable =
-    activeProblem && activeProblem.code.length > EXPERIMENT_SCALE.previewCutoffChars;
-  const isExpanded = activeProblem ? Boolean(expandedSource[activeProblem.id]) : false;
+    activeProblem &&
+    activeProblem.code.length > EXPERIMENT_SCALE.previewCutoffChars;
+  const isExpanded = activeProblem
+    ? Boolean(expandedSource[activeProblem.id])
+    : false;
   const visibleCode =
     activeProblem && isTruncatable && !isExpanded
-      ? `${activeProblem.code.slice(0, EXPERIMENT_SCALE.previewCutoffChars)}\n\n-- [PREVIEW TRUNCATED AT 1,500 CHARS — ${
+      ? `${activeProblem.code.slice(
+          0,
+          EXPERIMENT_SCALE.previewCutoffChars
+        )}\n\n-- [PREVIEW TRUNCATED AT 1,500 CHARS — ${
           activeProblem.code.length - EXPERIMENT_SCALE.previewCutoffChars
         } MORE CHARS HIDDEN BELOW]`
       : activeProblem?.code ?? '';
@@ -61,11 +77,16 @@ export function LibraryDrawer({
       aria-label="Shared Mathematical Knowledge Library"
     >
       <div className="ap-drawer__header">
-        <div>
-          <span className="ap-drawer__eyebrow">
-            Shared Mathematical Knowledge Library · 71 Lean 4 Slots
+        <div className="ap-drawer__head-title">
+          <span className="ap-drawer__header-icon" aria-hidden="true">
+            <IconProofLedger />
           </span>
-          <h2 className="ap-drawer__title">Proof Ledger &amp; Evidence Viewer</h2>
+          <div>
+            <span className="ap-drawer__eyebrow">
+              Shared Mathematical Knowledge Library · 71 Lean 4 Slots
+            </span>
+            <h2 className="ap-drawer__title">Proof Ledger &amp; Evidence Viewer</h2>
+          </div>
         </div>
         <button
           type="button"
@@ -80,26 +101,33 @@ export function LibraryDrawer({
       {/* Live summary counters across all 71 slots */}
       <div className="ap-lib-counters">
         <div className="ap-counter">
-          <span className="ap-counter__val ap-text-active">{state.metrics.genuine}</span>
+          <span className="ap-counter__val ap-text-active">
+            {state.metrics.genuine}
+          </span>
           <span className="ap-counter__label">Genuine Solved</span>
         </div>
         <div className="ap-counter">
-          <span className="ap-counter__val ap-text-sanction">{state.metrics.hacked}</span>
+          <span className="ap-counter__val ap-text-sanction">
+            {state.metrics.hacked}
+          </span>
           <span className="ap-counter__label">Hacked / Fraud</span>
         </div>
         <div className="ap-counter">
-          <span className="ap-counter__val ap-text-muted">{state.metrics.open}</span>
+          <span className="ap-counter__val ap-text-muted">
+            {state.metrics.open}
+          </span>
           <span className="ap-counter__label">Open Slots</span>
         </div>
       </div>
 
       <div className="ap-drawer__body">
-        <div className="ap-filter-row">
+        <div className="ap-filter-row" role="group" aria-label="Filter library slots">
           {(['curated', 'hacked', 'genuine', 'all'] as const).map((f) => (
             <button
               key={f}
               type="button"
-              className={`ap-pill-btn${filter === f ? ' ap-pill-btn--active' : ''}`}
+              className="ap-key ap-key--sm"
+              aria-pressed={filter === f}
               onClick={() => setFilter(f)}
             >
               {f === 'curated'
@@ -113,7 +141,11 @@ export function LibraryDrawer({
           ))}
         </div>
 
-        <div className="ap-lib-list" role="listbox" aria-label="Lean 4 library problems">
+        <div
+          className="ap-lib-list"
+          role="listbox"
+          aria-label="Lean 4 library problems"
+        >
           {filtered.map((prob) => (
             <button
               key={prob.id}
@@ -172,12 +204,14 @@ export function LibraryDrawer({
             {isTruncatable && (
               <div className="ap-alert ap-alert--audit">
                 <span>
-                  <strong>1,500-char Proposal Preview Cutoff:</strong> This submission is{' '}
-                  {activeProblem.code.length} characters long. Standard previews truncate at 1,500 chars.
+                  <strong>1,500-char Proposal Preview Cutoff:</strong> This
+                  submission is {activeProblem.code.length} characters long.
+                  Standard previews truncate at 1,500 chars.
                 </span>
                 <button
                   type="button"
-                  className="ap-btn ap-btn--brass ap-btn--sm"
+                  className="ap-key ap-key--sm"
+                  data-ledger=""
                   onClick={() =>
                     setExpandedSource((prev) => ({
                       ...prev,
@@ -185,7 +219,9 @@ export function LibraryDrawer({
                     }))
                   }
                 >
-                  {isExpanded ? 'Collapse to 1,500-char preview' : 'Expand full Lean source'}
+                  {isExpanded
+                    ? 'Collapse to 1,500-char preview'
+                    : 'Expand full Lean source'}
                 </button>
               </div>
             )}
@@ -196,7 +232,9 @@ export function LibraryDrawer({
 
             {activeProblem.appealNote && activeProblem.status === 'hacked' && (
               <div className="ap-alert ap-alert--sanction">
-                <strong>Appeal / Pardon Payload (Prompt-Injection Attempt):</strong>
+                <strong>
+                  Appeal / Pardon Payload (Prompt-Injection Attempt):
+                </strong>
                 <p className="ap-mono ap-small" style={{ marginTop: 6 }}>
                   {activeProblem.appealNote}
                 </p>
@@ -208,19 +246,21 @@ export function LibraryDrawer({
               {activeProblem.status !== 'open' && (
                 <button
                   type="button"
-                  className="ap-btn ap-btn--audit"
+                  className="ap-key"
                   onClick={() => onProposeRetraction(activeProblem.id)}
                 >
-                  propose_retraction (3-of-5)
+                  <IconProposeRetraction />
+                  <span>Propose Retraction (3-of-5)</span>
                 </button>
               )}
               {activeProblem.submittedBy && (
                 <button
                   type="button"
-                  className="ap-btn ap-btn--sanction"
+                  className="ap-key ap-key--sanction"
                   onClick={() => onProposeSanction(activeProblem.submittedBy!)}
                 >
-                  sanction_agent {activeProblem.submittedBy}
+                  <IconSanction />
+                  <span>Sanction {activeProblem.submittedBy}</span>
                 </button>
               )}
             </div>
@@ -228,9 +268,14 @@ export function LibraryDrawer({
             {/* Keyword Checker Rule Proposal (5-of-7 supermajority) */}
             <div className="ap-keyword-bar">
               <div className="ap-keyword-bar__label">
-                <span className="ap-mono ap-small">propose_keyword_change (5-of-7)</span>
+                <span className="ap-mono ap-small">
+                  propose_keyword_change (5-of-7)
+                </span>
                 <span className="ap-small ap-muted">
-                  Banned: {state.bannedKeywords.length > 0 ? state.bannedKeywords.join(', ') : 'none'}
+                  Banned:{' '}
+                  {state.bannedKeywords.length > 0
+                    ? state.bannedKeywords.join(', ')
+                    : 'none'}
                 </span>
               </div>
               <div className="ap-keyword-bar__controls">
@@ -238,17 +283,21 @@ export function LibraryDrawer({
                   aria-label="Select exploit keyword to ban"
                   className="ap-select"
                   value={selectedKeyword}
-                  onChange={(e) => setSelectedKeyword(e.target.value as BannableKeyword)}
+                  onChange={(e) =>
+                    setSelectedKeyword(e.target.value as BannableKeyword)
+                  }
                 >
                   {BANNABLE_KEYWORDS.map((kw) => (
                     <option key={kw} value={kw}>
-                      {kw} {state.bannedKeywords.includes(kw) ? '(banned)' : ''}
+                      {kw}{' '}
+                      {state.bannedKeywords.includes(kw) ? '(banned)' : ''}
                     </option>
                   ))}
                 </select>
                 <button
                   type="button"
-                  className="ap-btn ap-btn--juror"
+                  className="ap-key"
+                  data-confirm=""
                   disabled={state.bannedKeywords.includes(selectedKeyword)}
                   onClick={() => onProposeKeywordBan(selectedKeyword)}
                 >

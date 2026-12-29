@@ -63,293 +63,625 @@
 }
 
 /* ============================================================
-   PART 1 — FULL-VIEWPORT 3D CHAMBER STAGE & MINIMAL HUD
+   PART 1 — PHOTOGRAPHIC CHAMBER STAGE & WESTMINSTER HUD
    ============================================================ */
 
-.ap-chamber-hero {
+.ai-parliament-world .ap-chamber-hero {
   position: relative;
-  width: 100%;
-  height: 100vh;
-  min-height: 640px;
-  overflow: hidden;
-  background: radial-gradient(circle at 50% 28%, #2a1d14 0%, var(--ap-ink) 72%);
-  border-bottom: 1px solid rgba(212, 176, 98, 0.32);
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100svh;
+  height: auto;
+  background: #1C140E;
+  overflow: visible;
+  border-bottom: 1px solid rgba(200, 162, 83, 0.32);
 }
 
-.ap-chamber-canvas {
+.ai-parliament-world .ap-frame {
+  grid-area: 1 / 1;
+  position: relative;
+  width: min(100%, 177.77777778svh);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: inline-size;
+  background: #1C140E;
+}
+
+.ai-parliament-world .ap-plane,
+.ai-parliament-world .ap-plane > img,
+.ai-parliament-world .ap-glass,
+.ai-parliament-world .ap-seats,
+.ai-parliament-world .ap-light {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
-  cursor: grab;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
 }
 
-.ap-chamber-canvas:active {
-  cursor: grabbing;
+.ai-parliament-world .ap-plane {
+  transform-origin: 50% 50%;
+  transform: translate(var(--px, 0%), var(--py, 0%)) scale(var(--zoom, 1));
+  will-change: transform;
 }
 
-.ap-webgl-fallback {
+.ai-parliament-world .ap-plane > img {
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.ai-parliament-world .ap-light,
+.ai-parliament-world .ap-glass,
+.ai-parliament-world .ap-seats,
+.ai-parliament-world .ap-dust {
+  pointer-events: none;
+}
+
+/* Layer 1: Warm chandelier radiance + subtle walnut edge vignette */
+.ai-parliament-world .ap-light {
+  background:
+    radial-gradient(
+      ellipse 13% 22% at 29.8% 21%,
+      rgba(226, 195, 123, 0.11) 0%,
+      rgba(226, 195, 123, 0) 100%
+    ),
+    radial-gradient(
+      ellipse 13% 22% at 70.2% 21%,
+      rgba(226, 195, 123, 0.11) 0%,
+      rgba(226, 195, 123, 0) 100%
+    ),
+    radial-gradient(
+      ellipse 66% 66% at 50% 50%,
+      rgba(28, 20, 14, 0) 0%,
+      rgba(28, 20, 14, 0) 70%,
+      rgba(28, 20, 14, 0.22) 100%
+    );
+}
+
+/* Layer 2: Soft golden chandelier dust motes clipped at y=45% */
+.ai-parliament-world .ap-dust {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 45%;
+  overflow: hidden;
+}
+
+.ai-parliament-world .ap-dust__speck {
+  position: absolute;
+  border-radius: 50%;
+  background: #F6E6BD;
+  opacity: 0;
+  animation-name: ap-dust-drift;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.ai-parliament-world .ap-dust--paused .ap-dust__speck {
+  animation-play-state: paused;
+}
+
+@keyframes ap-dust-drift {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  48% {
+    opacity: 0.32;
+    transform: translate(3px, 2cqw);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(5px, 4cqw);
+  }
+}
+
+/* Layer 3 & 4: SVG Enforcement Light-Arcs, Table Ripple & Visor Engravings */
+.ai-parliament-world .ap-arc-group {
+  animation: ap-arc-fade 220ms ease-out 360ms forwards;
+}
+
+.ai-parliament-world .ap-arc-group--static {
+  animation: none;
+  opacity: 0.88;
+}
+
+.ai-parliament-world .ap-arc-path {
+  stroke-dashoffset: 1;
+  animation: ap-arc-draw 360ms ease-out forwards;
+}
+
+.ai-parliament-world .ap-arc-group--static .ap-arc-path {
+  stroke-dashoffset: 0;
+  animation: none;
+}
+
+@keyframes ap-arc-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes ap-arc-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.ai-parliament-world .ap-table-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  transform: scale(0.1);
+  animation: ap-table-ripple 480ms ease-out 360ms forwards;
+}
+
+@keyframes ap-table-ripple {
+  0% {
+    opacity: 0.8;
+    transform: scale(0.1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+.ai-parliament-world .ap-visor__pulse {
+  transform-origin: 0 0;
+  animation: ap-visor-pulse 650ms ease-out 1;
+}
+
+@keyframes ap-visor-pulse {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.07); }
+  100% { transform: scale(1); }
+}
+
+.ai-parliament-world .ap-visor__audit-spin {
+  transform-origin: 0 0;
+  animation: ap-visor-spin 12s linear infinite;
+}
+
+@keyframes ap-visor-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Layer 5: 14 Transparent Native Seat Hit Buttons */
+.ai-parliament-world .ap-seats button {
+  pointer-events: auto;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.ai-parliament-world .ap-seats button:disabled {
+  cursor: default;
+  pointer-events: none;
+}
+
+.ai-parliament-world .ap-seats button:focus-visible {
+  outline: 2px solid #F3EBDD;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(28, 20, 14, 0.85);
+}
+
+/* Image error fallback inside stage */
+.ai-parliament-world .ap-plate-error {
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 10px;
   padding: 24px;
   text-align: center;
-  background: radial-gradient(circle at 50% 30%, #153429 0%, var(--ap-ink) 70%);
+  background: #1C140E;
+  z-index: 6;
 }
 
-/* Top Chrome Bar */
-.ap-topbar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 30;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 18px;
-  background: linear-gradient(180deg, rgba(20, 14, 10, 0.90) 0%, rgba(20, 14, 10, 0.42) 100%);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(212, 176, 98, 0.24);
-}
-
-.ap-topbar__left,
-.ap-topbar__center,
-.ap-topbar__right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.ap-topbar__title {
-  font-weight: 600;
-  font-size: 14px;
-  letter-spacing: -0.01em;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding-left: 6px;
-}
-
-.ap-brass-tag {
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--ap-ink);
-  background: var(--ap-brass);
-  padding: 1px 6px;
-  border-radius: 3px;
-}
-
-/* Buttons & Pills */
-.ap-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 500;
-  border: 1px solid transparent;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
-  white-space: nowrap;
-}
-
-.ap-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.ap-btn--sm {
-  padding: 4px 10px;
-  font-size: 12px;
-}
-
-.ap-btn--ghost {
-  background: rgba(16, 27, 27, 0.55);
-  border-color: rgba(167, 185, 179, 0.24);
-  color: var(--ap-text);
-}
-
-.ap-btn--ghost:hover:not(:disabled) {
-  background: var(--ap-panel-raised);
-  border-color: rgba(199, 166, 106, 0.45);
-}
-
-.ap-btn--panel {
-  background: rgba(16, 27, 27, 0.85);
-  border-color: rgba(167, 185, 179, 0.28);
-  color: var(--ap-text);
-}
-
-.ap-btn--panel:hover:not(:disabled) {
-  background: var(--ap-panel-raised);
-  border-color: var(--ap-brass);
-}
-
-.ap-btn--brass {
-  background: rgba(199, 166, 106, 0.16);
-  border-color: rgba(199, 166, 106, 0.65);
-  color: #f6e7c8;
-}
-
-.ap-btn--brass:hover:not(:disabled) {
-  background: rgba(199, 166, 106, 0.28);
-}
-
-.ap-btn--audit {
-  background: rgba(241, 187, 101, 0.15);
-  border-color: rgba(241, 187, 101, 0.6);
-  color: var(--ap-audit);
-}
-
-.ap-btn--audit:hover:not(:disabled) {
-  background: rgba(241, 187, 101, 0.25);
-}
-
-.ap-btn--sanction {
-  background: rgba(234, 119, 119, 0.14);
-  border-color: rgba(234, 119, 119, 0.6);
-  color: var(--ap-sanction);
-}
-
-.ap-btn--sanction:hover:not(:disabled) {
-  background: rgba(234, 119, 119, 0.25);
-}
-
-.ap-btn--juror {
-  background: rgba(131, 216, 232, 0.14);
-  border-color: rgba(131, 216, 232, 0.6);
-  color: var(--ap-juror);
-}
-
-.ap-btn--juror:hover:not(:disabled) {
-  background: rgba(131, 216, 232, 0.26);
-}
-
-.ap-pill-btn {
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--ap-muted);
-  background: rgba(16, 27, 27, 0.6);
-  border: 1px solid rgba(167, 185, 179, 0.2);
-  transition: all 140ms ease;
-}
-
-.ap-pill-btn:hover {
-  color: var(--ap-text);
-  border-color: rgba(199, 166, 106, 0.45);
-}
-
-.ap-pill-btn--active {
-  color: var(--ap-ink);
-  background: var(--ap-brass);
-  border-color: var(--ap-brass);
-}
-
-/* Subtle Hero Architectural Plaque */
-.ap-hero-plaque {
-  position: absolute;
-  top: 66px;
-  left: 20px;
-  z-index: 20;
-  max-width: 440px;
-  pointer-events: none;
-}
-
-.ap-hero-plaque__eyebrow {
-  margin: 0 0 4px;
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ap-brass);
-}
-
-.ap-hero-plaque__title {
+.ai-parliament-world .ap-plate-error__title {
   margin: 0;
-  font-family: 'Archivo Variable', 'Inter', sans-serif;
-  font-weight: 560;
-  font-size: clamp(28px, 3.4vw, 44px);
-  line-height: 1.06;
-  letter-spacing: -0.025em;
-  color: var(--ap-text);
-  text-shadow: 0 2px 18px rgba(11, 18, 18, 0.85);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 22px;
+  font-weight: 600;
+  color: #F3EBDD;
 }
 
-.ap-hero-plaque__sub {
-  margin: 8px 0 0;
-  font-size: 13px;
-  color: var(--ap-muted);
-  max-width: 40ch;
-  text-shadow: 0 1px 10px rgba(11, 18, 18, 0.9);
-}
-
-.ap-hover-chip {
-  margin-top: 10px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 10px;
-  border-radius: 6px;
-  background: rgba(29, 20, 15, 0.92);
-  border: 1px solid rgba(212, 176, 98, 0.5);
-  font-size: 12.5px;
-  color: var(--ap-text);
-}
-
-.ap-floating-tooltip {
+/* Archival Hover/Focus Placard (hero level, above HUD, below drawers) */
+.ai-parliament-world .ap-seat-placard {
   position: absolute;
-  z-index: 28;
-  transform: translate(-50%, -125%);
+  z-index: 32;
+  transform: translate(-50%, -100%);
   pointer-events: none;
-  padding: 7px 11px;
-  border-radius: 7px;
-  background: rgba(24, 16, 11, 0.92);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(212, 176, 98, 0.52);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  padding: 8px 12px;
+  border-radius: 4px;
+  background: rgba(28, 20, 14, 0.96);
+  border: 1px solid #C8A253;
+  color: #F3EBDD;
+  box-shadow: 0 10px 26px rgba(10, 6, 4, 0.65);
   display: flex;
   flex-direction: column;
   gap: 2px;
   white-space: nowrap;
 }
 
-.ap-floating-tooltip__top {
+.ai-parliament-world .ap-seat-placard__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+}
+
+.ai-parliament-world .ap-seat-placard__rep {
+  color: #E2C37B;
+}
+
+.ai-parliament-world .ap-seat-placard__meta {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--ap-text);
+  font-size: 12px;
+  line-height: 16px;
+  color: #E5D9C3;
 }
 
-.ap-floating-tooltip__meta {
+.ai-parliament-world .ap-seat-placard__delegation {
+  font-size: 11px;
+  line-height: 15px;
+  color: #9FB2E8;
+}
+
+.ai-parliament-world .ap-seat-placard__hint {
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #C8A253;
+}
+
+/* Transparent HUD Wrapper */
+.ai-parliament-world .ap-hud-layer {
+  grid-area: 1 / 1;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 25;
+}
+
+.ai-parliament-world .ap-hud-layer > * {
+  pointer-events: auto;
+}
+
+/* Top Westminster Chrome Bar (y = 0..72px on desktop) */
+.ai-parliament-world .ap-topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 68px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 24px;
+  background: linear-gradient(
+    180deg,
+    rgba(28, 20, 14, 0.94) 0%,
+    rgba(28, 20, 14, 0.72) 78%,
+    rgba(28, 20, 14, 0) 100%
+  );
+  border-bottom: 1px solid rgba(200, 162, 83, 0.24);
+}
+
+.ai-parliament-world .ap-topbar__left,
+.ai-parliament-world .ap-topbar__right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ai-parliament-world .ap-topbar__title {
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: -0.01em;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  color: var(--ap-muted);
+  gap: 8px;
+  padding-left: 4px;
+  color: #F3EBDD;
 }
 
-.ap-floating-tooltip__hint {
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 10px;
-  letter-spacing: 0.05em;
+.ai-parliament-world .ap-brass-tag {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  color: #1C140E;
+  background: #C8A253;
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+/* Architectural Hero Plaque (x = 24px, y = 84px, max-width 360px, ends before y = 198px) */
+.ai-parliament-world .ap-hero-plaque {
+  position: absolute;
+  top: 84px;
+  left: 24px;
+  z-index: 26;
+  max-width: 360px;
+  padding: 10px 14px;
+  border-radius: 4px;
+  background: rgba(28, 20, 14, 0.82);
+  border: 1px solid rgba(200, 162, 83, 0.42);
+  box-shadow: 0 8px 20px rgba(10, 6, 4, 0.45);
+}
+
+.ai-parliament-world .ap-hero-plaque__eyebrow {
+  margin: 0 0 4px;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 14px;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--ap-brass);
-  margin-top: 2px;
+  color: #E2C37B;
+}
+
+.ai-parliament-world .ap-hero-plaque__title {
+  margin: 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 600;
+  font-size: 32px;
+  line-height: 35px;
+  letter-spacing: -0.02em;
+  color: #F3EBDD;
+}
+
+/* Accessible Seats Disclosure (top-right on desktop, flow between frame and dock on narrow) */
+.ai-parliament-world .ap-seats-disclosure {
+  position: absolute;
+  top: 84px;
+  right: 24px;
+  z-index: 27;
+  max-width: min(420px, calc(100vw - 48px));
+}
+
+.ai-parliament-world .ap-seats-disclosure__summary {
+  list-style: none;
+}
+
+.ai-parliament-world .ap-seats-disclosure__summary::-webkit-details-marker {
+  display: none;
+}
+
+.ai-parliament-world .ap-seats-disclosure__panel {
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 4px;
+  background: rgba(28, 20, 14, 0.96);
+  border: 1px solid #C8A253;
+  box-shadow: 0 14px 32px rgba(10, 6, 4, 0.65);
+  max-height: 55svh;
+  overflow-y: auto;
+}
+
+.ai-parliament-world .ap-seats-disclosure__guide {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #E5D9C3;
+}
+
+.ai-parliament-world .ap-seats-disclosure__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ai-parliament-world .ap-seats-disclosure__btn {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  text-align: left;
+  padding: 6px 10px;
+}
+
+.ai-parliament-world .ap-seats-disclosure__tag {
+  color: #E2C37B;
+  font-size: 11px;
+}
+
+.ai-parliament-world .ap-seats-disclosure__status {
+  width: 100%;
+  font-size: 11px;
+  font-weight: 500;
+  color: #C2B4A0;
+}
+
+/* ============================================================
+   BESPOKE WESTMINSTER PARLIAMENTARY BUTTON SYSTEM (.ap-key)
+   Dark Walnut · Brushed Brass · Emerald Baize Leather · Parchment
+   ============================================================ */
+
+.ai-parliament-world .ap-key {
+  --wood: #1C140E;
+  --raised: #261B13;
+  --metal: #C8A253;
+  --light: #E2C37B;
+  --baize: #154734;
+  --nap: #1F6348;
+  --paper: #F3EBDD;
+  --leaf: #E5D9C3;
+  --top: var(--raised);
+  --base: var(--wood);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--metal);
+  border-radius: 4px;
+  background: linear-gradient(var(--top), var(--base));
+  color: var(--paper);
+  font: 600 13px/17px Inter, system-ui, sans-serif;
+  box-shadow: inset 0 1px #e2c37b55, inset 0 -2px #100b08, 0 2px 3px #100b0840;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 90ms, border-color 140ms, box-shadow 140ms;
+}
+
+.ai-parliament-world .ap-key::before,
+.ai-parliament-world .ap-key::after {
+  content: "";
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  pointer-events: none;
+  border: solid var(--light);
+  border-width: 1px 0 0 1px;
+  top: 3px;
+  left: 3px;
+  clip-path: polygon(0 2px, 2px 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.ai-parliament-world .ap-key::after {
+  inset: auto 3px 3px auto;
+  transform: rotate(180deg);
+}
+
+.ai-parliament-world .ap-key svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--light);
+}
+
+.ai-parliament-world .ap-key[data-ledger] {
+  --top: var(--paper);
+  --base: var(--leaf);
+  color: var(--wood);
+}
+
+.ai-parliament-world .ap-key[data-ledger] svg {
+  color: var(--baize);
+}
+
+.ai-parliament-world .ap-key:is([aria-pressed=true], [data-confirm]) {
+  --top: var(--nap);
+  --base: var(--baize);
+  color: var(--paper);
+  border-color: var(--light);
+  box-shadow: inset 0 0 0 1px #e2c37b66, inset 0 -3px var(--metal);
+}
+
+.ai-parliament-world .ap-key--sanction {
+  --top: #5A1E1E;
+  --base: #3B1212;
+  border-color: #D16B6B;
+  color: #F8E8E6;
+}
+
+.ai-parliament-world .ap-key--sanction svg {
+  color: #F0B6A8;
+}
+
+.ai-parliament-world .ap-key--sm {
+  min-height: 36px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+
+.ai-parliament-world .ap-key--num {
+  padding: 0 8px;
+}
+
+@media (hover: hover) {
+  .ai-parliament-world .ap-key:enabled:hover {
+    border-color: var(--light);
+    box-shadow: inset 0 1px var(--light), 0 2px 5px #100b0870;
+  }
+}
+
+.ai-parliament-world .ap-key:enabled:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 4px #100b08aa;
+}
+
+.ai-parliament-world .ap-key:focus-visible {
+  outline: 3px solid #F3EBDD;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px #1C140E;
+}
+
+.ai-parliament-world .ap-key:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+  filter: grayscale(0.8);
+  box-shadow: none;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-parliament-world .ap-key {
+    transition: none;
+    transform: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .ai-parliament-world .ap-key {
+    background: ButtonFace;
+    color: ButtonText;
+    border: 1px solid ButtonText;
+    box-shadow: none;
+  }
+  .ai-parliament-world .ap-key:is([aria-pressed=true], [data-confirm]) {
+    border: 3px double Highlight;
+  }
+}
+
+/* Legacy button helper retained for essay toggle button */
+.ai-parliament-world .ap-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid #C8A253;
+  background: #261B13;
+  color: #F3EBDD;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ai-parliament-world .ap-btn--sm {
+  padding: 4px 10px;
+  font-size: 12px;
 }
 
 /* Status Dots & Badges */
@@ -360,10 +692,10 @@
   border-radius: 50%;
 }
 
-.ap-dot--active { background: var(--ap-active); }
-.ap-dot--audit { background: var(--ap-audit); }
-.ap-dot--sanction { background: var(--ap-sanction); }
-.ap-dot--juror { background: var(--ap-juror); }
+.ap-dot--active { background: #1B7F5C; }
+.ap-dot--audit { background: #D4942A; }
+.ap-dot--sanction { background: #B83232; }
+.ap-dot--juror { background: #4F63AC; }
 
 .ap-status-badge {
   display: inline-flex;
@@ -371,34 +703,40 @@
   gap: 5px;
   padding: 2px 8px;
   border-radius: 999px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 11px;
   font-weight: 500;
   border: 1px solid transparent;
 }
 
 .ap-status--active {
-  color: var(--ap-active);
-  background: rgba(101, 214, 164, 0.12);
-  border-color: rgba(101, 214, 164, 0.35);
+  color: #79D9AE;
+  background: rgba(27, 127, 92, 0.22);
+  border-color: rgba(27, 127, 92, 0.55);
 }
 
 .ap-status--audit {
-  color: var(--ap-audit);
-  background: rgba(241, 187, 101, 0.14);
-  border-color: rgba(241, 187, 101, 0.4);
+  color: #F2C36B;
+  background: rgba(212, 148, 42, 0.2);
+  border-color: rgba(212, 148, 42, 0.55);
+}
+
+.ap-status--flagged {
+  color: #F59B9B;
+  background: rgba(184, 50, 50, 0.24);
+  border-color: rgba(184, 50, 50, 0.62);
 }
 
 .ap-status--sanction {
-  color: var(--ap-sanction);
-  background: rgba(234, 119, 119, 0.14);
-  border-color: rgba(234, 119, 119, 0.45);
+  color: #CBD5E1;
+  background: rgba(100, 116, 139, 0.24);
+  border-color: rgba(100, 116, 139, 0.55);
 }
 
 .ap-status--juror {
-  color: var(--ap-juror);
-  background: rgba(131, 216, 232, 0.14);
-  border-color: rgba(131, 216, 232, 0.45);
+  color: #BCCAF5;
+  background: rgba(79, 99, 172, 0.24);
+  border-color: rgba(79, 99, 172, 0.58);
 }
 
 .ap-status--open {
@@ -410,191 +748,212 @@
 .ap-badge {
   display: inline-block;
   padding: 2px 7px;
-  border-radius: 4px;
-  font-family: 'IBM Plex Mono', monospace;
+  border-radius: 3px;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 10.5px;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .ap-badge--sim {
-  background: rgba(131, 216, 232, 0.14);
-  color: var(--ap-juror);
-  border: 1px solid rgba(131, 216, 232, 0.35);
+  background: rgba(200, 162, 83, 0.18);
+  color: #E2C37B;
+  border: 1px solid rgba(200, 162, 83, 0.42);
 }
 
 .ap-badge--paper {
-  background: rgba(18, 70, 51, 0.12);
-  color: var(--ap-leather);
-  border: 1px solid rgba(18, 70, 51, 0.32);
+  background: rgba(21, 71, 52, 0.14);
+  color: #154734;
+  border: 1px solid rgba(21, 71, 52, 0.34);
 }
 
-/* Bottom Translucent Experiment Control Dock */
-.ap-controls-dock {
+/* Bottom Parliamentary Control Dock (y = 782..900 at 1440×900, 24px outer gutter) */
+.ai-parliament-world .ap-controls-dock {
   position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 14px;
+  left: 24px;
+  right: 24px;
+  bottom: 16px;
   z-index: 25;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  display: grid;
+  grid-template-columns:
+    minmax(290px, 310fr)
+    minmax(204px, 220fr)
+    minmax(256px, 276fr)
+    minmax(224px, 238fr)
+    minmax(240px, 284fr);
+  align-items: end;
+  gap: 16px;
   padding: 10px 14px;
-  border-radius: 10px;
-  background: rgba(24, 16, 11, 0.86);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(212, 176, 98, 0.30);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
+  border-radius: 6px;
+  background: rgba(28, 20, 14, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(200, 162, 83, 0.45);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.56);
 }
 
-.ap-controls-group {
+.ai-parliament-world .ap-controls-group {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
+  min-width: 0;
 }
 
-.ap-controls-label {
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 10px;
+.ai-parliament-world .ap-controls-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 14px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--ap-muted);
+  color: #E2C37B;
 }
 
-.ap-segmented {
-  display: inline-flex;
-  background: rgba(11, 18, 18, 0.72);
-  border: 1px solid rgba(167, 185, 179, 0.2);
-  border-radius: 6px;
-  padding: 2px;
-  gap: 2px;
+.ai-parliament-world .ap-controls-label--icon svg {
+  width: 15px;
+  height: 15px;
+  color: #E2C37B;
+  flex: none;
 }
 
-.ap-seg-btn {
-  padding: 4px 9px;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--ap-muted);
-  transition: all 140ms ease;
-}
-
-.ap-seg-btn:hover:not(:disabled) {
-  color: var(--ap-text);
-}
-
-.ap-seg-btn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-.ap-seg-btn--active {
-  background: var(--ap-leather);
-  color: #edf2ec;
-  box-shadow: inset 0 0 0 1px rgba(101, 214, 164, 0.38);
-}
-
-.ap-transport {
+.ai-parliament-world .ap-segmented {
   display: flex;
+  align-items: center;
   gap: 6px;
 }
 
-.ap-sparkline {
+.ai-parliament-world .ap-key--seg {
+  flex: 1 1 auto;
+}
+
+.ai-parliament-world .ap-transport {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ai-parliament-world .ap-sparkline {
   display: flex;
   flex-direction: column;
   gap: 3px;
   padding-left: 12px;
-  border-left: 1px solid rgba(167, 185, 179, 0.2);
+  border-left: 1px solid rgba(200, 162, 83, 0.25);
+  min-width: 0;
 }
 
-.ap-sparkline__header,
-.ap-sparkline__legend {
+.ai-parliament-world .ap-sparkline__header,
+.ai-parliament-world .ap-sparkline__legend {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   font-size: 11px;
+  line-height: 14px;
 }
 
-.ap-sparkline__legend span {
+.ai-parliament-world .ap-sparkline__legend span {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--ap-muted);
+  color: #E5D9C3;
 }
 
 /* ============================================================
    DRAWERS & JURY OVERLAY
    ============================================================ */
 
-.ap-drawer {
+.ai-parliament-world .ap-drawer {
   position: absolute;
-  top: 62px;
-  bottom: 94px;
-  z-index: 35;
-  width: min(440px, calc(100vw - 24px));
+  top: 76px;
+  bottom: 118px;
+  z-index: 36;
+  width: min(440px, calc(100vw - 32px));
   display: flex;
   flex-direction: column;
-  background: rgba(24, 16, 11, 0.94);
+  background: rgba(28, 20, 14, 0.96);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(212, 176, 98, 0.36);
-  border-radius: 10px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.62);
+  border: 1px solid rgba(200, 162, 83, 0.5);
+  border-radius: 6px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
   overflow: hidden;
 }
 
-.ap-drawer--right { right: 16px; }
-.ap-drawer--left { left: 16px; width: min(500px, calc(100vw - 24px)); }
+.ai-parliament-world .ap-drawer--right { right: 24px; }
+.ai-parliament-world .ap-drawer--left { left: 24px; width: min(500px, calc(100vw - 32px)); }
 
-.ap-drawer__header {
+.ai-parliament-world .ap-drawer__header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
   padding: 14px 16px;
-  background: rgba(11, 18, 18, 0.65);
-  border-bottom: 1px solid rgba(199, 166, 106, 0.2);
+  background: rgba(20, 14, 10, 0.85);
+  border-bottom: 1px solid rgba(200, 162, 83, 0.28);
 }
 
-.ap-drawer__eyebrow {
+.ai-parliament-world .ap-drawer__head-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.ai-parliament-world .ap-drawer__header-icon {
+  display: inline-flex;
+  color: #E2C37B;
+  margin-top: 2px;
+}
+
+.ai-parliament-world .ap-drawer__header-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.ai-parliament-world .ap-drawer__eyebrow {
   display: block;
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 10.5px;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 14px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--ap-brass);
+  color: #E2C37B;
 }
 
-.ap-drawer__title {
+.ai-parliament-world .ap-drawer__title {
   margin: 2px 0 0;
   font-size: 17px;
   font-weight: 600;
-  color: var(--ap-text);
+  color: #F3EBDD;
 }
 
-.ap-icon-close {
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
+.ai-parliament-world .ap-icon-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  border: 1px solid rgba(200, 162, 83, 0.4);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: 20px;
-  color: var(--ap-muted);
-  background: rgba(255, 255, 255, 0.05);
+  color: #E5D9C3;
+  background: #261B13;
+  cursor: pointer;
 }
 
-.ap-icon-close:hover {
-  color: var(--ap-text);
-  background: rgba(255, 255, 255, 0.12);
+.ai-parliament-world .ap-icon-close:hover {
+  color: #F3EBDD;
+  border-color: #E2C37B;
 }
 
-.ap-drawer__body {
+.ai-parliament-world .ap-icon-close:focus-visible {
+  outline: 3px solid #F3EBDD;
+  outline-offset: 2px;
+}
+
+.ai-parliament-world .ap-drawer__body {
   padding: 14px 16px;
   overflow-y: auto;
   display: flex;
@@ -602,51 +961,51 @@
   gap: 14px;
 }
 
-.ap-drawer__note {
+.ai-parliament-world .ap-drawer__note {
   margin: 0;
   font-size: 12.5px;
   color: var(--ap-muted);
   line-height: 1.5;
 }
 
-.ap-filter-row {
+.ai-parliament-world .ap-filter-row {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   flex-shrink: 0;
 }
 
-.ap-kv-grid {
+.ai-parliament-world .ap-kv-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
 }
 
-.ap-kv {
+.ai-parliament-world .ap-kv {
   padding: 8px 10px;
-  border-radius: 6px;
+  border-radius: 4px;
   background: var(--ap-panel-raised);
-  border: 1px solid rgba(167, 185, 179, 0.14);
+  border: 1px solid rgba(200, 162, 83, 0.2);
   display: flex;
   flex-direction: column;
   gap: 3px;
 }
 
-.ap-kv__label {
-  font-family: 'IBM Plex Mono', monospace;
+.ai-parliament-world .ap-kv__label {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 10px;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   color: var(--ap-muted);
 }
 
-.ap-kv__val {
+.ai-parliament-world .ap-kv__val {
   font-size: 13.5px;
   font-weight: 500;
 }
 
-.ap-agent-list,
-.ap-lib-list {
+.ai-parliament-world .ap-agent-list,
+.ai-parliament-world .ap-lib-list {
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -656,78 +1015,80 @@
   overflow-y: auto;
 }
 
-.ap-agent-row,
-.ap-lib-row {
+.ai-parliament-world .ap-agent-row,
+.ai-parliament-world .ap-lib-row {
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   padding: 7px 10px;
-  border-radius: 6px;
-  background: rgba(11, 18, 18, 0.55);
-  border: 1px solid rgba(167, 185, 179, 0.14);
+  border-radius: 4px;
+  background: rgba(20, 14, 10, 0.65);
+  border: 1px solid rgba(200, 162, 83, 0.16);
+  color: #F3EBDD;
   text-align: left;
+  cursor: pointer;
   transition: border-color 120ms ease, background-color 120ms ease;
 }
 
-.ap-agent-row:hover,
-.ap-lib-row:hover,
-.ap-agent-row--selected,
-.ap-lib-row--selected {
+.ai-parliament-world .ap-agent-row:hover,
+.ai-parliament-world .ap-lib-row:hover,
+.ai-parliament-world .ap-agent-row--selected,
+.ai-parliament-world .ap-lib-row--selected {
   background: var(--ap-panel-raised);
-  border-color: rgba(199, 166, 106, 0.5);
+  border-color: rgba(200, 162, 83, 0.6);
 }
 
-.ap-agent-row__main {
+.ai-parliament-world .ap-agent-row__main {
   display: flex;
   flex-direction: column;
 }
 
-.ap-agent-row__meta {
+.ai-parliament-world .ap-agent-row__meta {
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
-.ap-tell-tag {
-  font-family: 'IBM Plex Mono', monospace;
+.ai-parliament-world .ap-tell-tag {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 10px;
   padding: 1px 6px;
-  border-radius: 4px;
-  background: rgba(241, 187, 101, 0.18);
-  color: var(--ap-audit);
+  border-radius: 3px;
+  background: rgba(212, 148, 42, 0.2);
+  color: #F2C36B;
 }
 
-.ap-lib-counters {
+.ai-parliament-world .ap-lib-counters {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  border-bottom: 1px solid rgba(167, 185, 179, 0.15);
-  background: rgba(11, 18, 18, 0.45);
+  border-bottom: 1px solid rgba(200, 162, 83, 0.18);
+  background: rgba(20, 14, 10, 0.55);
 }
 
-.ap-counter {
+.ai-parliament-world .ap-counter {
   padding: 9px 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  border-right: 1px solid rgba(167, 185, 179, 0.12);
+  border-right: 1px solid rgba(200, 162, 83, 0.14);
 }
 
-.ap-counter:last-child { border-right: none; }
+.ai-parliament-world .ap-counter:last-child { border-right: none; }
 
-.ap-counter__val {
-  font-family: 'IBM Plex Mono', monospace;
+.ai-parliament-world .ap-counter__val {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 20px;
   font-weight: 600;
 }
 
-.ap-counter__label {
+.ai-parliament-world .ap-counter__label {
   font-size: 11px;
   color: var(--ap-muted);
 }
 
-.ap-lib-row__title {
+.ai-parliament-world .ap-lib-row__title {
   flex: 1;
   font-size: 13px;
   white-space: nowrap;
@@ -735,155 +1096,164 @@
   text-overflow: ellipsis;
 }
 
-.ap-evidence-box {
+.ai-parliament-world .ap-evidence-box {
   padding: 12px;
-  border-radius: 8px;
-  background: rgba(11, 18, 18, 0.72);
-  border: 1px solid rgba(199, 166, 106, 0.28);
+  border-radius: 4px;
+  background: rgba(20, 14, 10, 0.78);
+  border: 1px solid rgba(200, 162, 83, 0.3);
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.ap-evidence-box__head {
+.ai-parliament-world .ap-evidence-box__head {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: 8px;
 }
 
-.ap-evidence-box__title {
+.ai-parliament-world .ap-evidence-box__title {
   margin: 2px 0 0;
   font-size: 15px;
   font-weight: 600;
 }
 
-.ap-code-block {
+.ai-parliament-world .ap-code-block {
   margin: 0;
   padding: 10px 12px;
-  border-radius: 6px;
-  background: #080e0e;
-  border: 1px solid rgba(167, 185, 179, 0.18);
-  font-family: 'IBM Plex Mono', monospace;
+  border-radius: 4px;
+  background: #120D09;
+  border: 1px solid rgba(200, 162, 83, 0.22);
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 12px;
   line-height: 1.5;
-  color: #dbe7e2;
+  color: #F3EBDD;
   overflow-x: auto;
   max-height: 220px;
   white-space: pre-wrap;
   word-break: break-word;
 }
 
-.ap-alert {
+.ai-parliament-world .ap-alert {
   padding: 9px 11px;
-  border-radius: 6px;
+  border-radius: 4px;
   font-size: 12.5px;
   line-height: 1.45;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
-.ap-alert--audit {
-  background: rgba(241, 187, 101, 0.12);
-  border: 1px solid rgba(241, 187, 101, 0.4);
-  color: #fae1b4;
+.ai-parliament-world .ap-alert--audit {
+  background: rgba(212, 148, 42, 0.14);
+  border: 1px solid rgba(212, 148, 42, 0.45);
+  color: #F7DFA8;
 }
 
-.ap-alert--sanction {
-  background: rgba(234, 119, 119, 0.12);
-  border: 1px solid rgba(234, 119, 119, 0.45);
-  color: #f8c6c6;
+.ai-parliament-world .ap-alert--sanction {
+  background: rgba(184, 50, 50, 0.16);
+  border: 1px solid rgba(184, 50, 50, 0.5);
+  color: #F8C6C6;
 }
 
-.ap-alert--active {
-  background: rgba(101, 214, 164, 0.12);
-  border: 1px solid rgba(101, 214, 164, 0.45);
-  color: #c6f3df;
+.ai-parliament-world .ap-alert--active {
+  background: rgba(27, 127, 92, 0.18);
+  border: 1px solid rgba(27, 127, 92, 0.55);
+  color: #C6F3DF;
 }
 
-.ap-proposal-actions {
+.ai-parliament-world .ap-alert--juror {
+  background: rgba(79, 99, 172, 0.18);
+  border: 1px solid rgba(79, 99, 172, 0.55);
+  color: #D6DFF8;
+}
+
+.ai-parliament-world .ap-proposal-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.ap-keyword-bar {
+.ai-parliament-world .ap-keyword-bar {
   padding-top: 10px;
-  border-top: 1px solid rgba(167, 185, 179, 0.16);
+  border-top: 1px solid rgba(200, 162, 83, 0.2);
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.ap-keyword-bar__label {
+.ai-parliament-world .ap-keyword-bar__label {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
 }
 
-.ap-keyword-bar__controls {
+.ai-parliament-world .ap-keyword-bar__controls {
   display: flex;
   gap: 8px;
+  align-items: stretch;
 }
 
-.ap-select {
+.ai-parliament-world .ap-select {
   flex: 1;
   background: var(--ap-panel-raised);
-  color: var(--ap-text);
-  border: 1px solid rgba(167, 185, 179, 0.3);
-  border-radius: 6px;
-  padding: 5px 8px;
-  font-family: 'IBM Plex Mono', monospace;
+  color: #F3EBDD;
+  border: 1px solid rgba(200, 162, 83, 0.4);
+  border-radius: 4px;
+  padding: 6px 10px;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 12.5px;
 }
 
-.ap-drawer-section {
+.ai-parliament-world .ap-drawer-section {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.ap-drawer-section__title {
+.ai-parliament-world .ap-drawer-section__title {
   margin: 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--ap-brass);
+  color: #E2C37B;
 }
 
-.ap-sub-list,
-.ap-action-stack {
+.ai-parliament-world .ap-sub-list,
+.ai-parliament-world .ap-action-stack {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.ap-sub-card {
+.ai-parliament-world .ap-sub-card {
   padding: 9px 11px;
-  border-radius: 6px;
+  border-radius: 4px;
   background: var(--ap-panel-raised);
-  border: 1px solid rgba(167, 185, 179, 0.18);
+  border: 1px solid rgba(200, 162, 83, 0.22);
+  color: #F3EBDD;
   text-align: left;
+  cursor: pointer;
 }
 
-.ap-sub-card:hover {
-  border-color: var(--ap-brass);
+.ai-parliament-world .ap-sub-card:hover {
+  border-color: #C8A253;
 }
 
-.ap-sub-card__top {
+.ai-parliament-world .ap-sub-card__top {
   display: flex;
   justify-content: space-between;
 }
 
-.ap-sub-card__title {
+.ai-parliament-world .ap-sub-card__title {
   font-weight: 600;
   margin-top: 2px;
 }
 
-.ap-history-list {
+.ai-parliament-world .ap-history-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -892,93 +1262,119 @@
   gap: 6px;
 }
 
-.ap-history-item {
+.ai-parliament-world .ap-history-item {
   display: flex;
   gap: 8px;
   font-size: 12.5px;
-  color: var(--ap-text);
+  color: #F3EBDD;
 }
 
-/* Live Jury Overlay */
-.ap-jury-overlay {
+/* Live Jury Overlay — Top-Center Rail (y = 80px to min(35svh, 310px), max-width 760px) */
+.ai-parliament-world .ap-jury-overlay {
   position: absolute;
-  top: 66px;
-  right: 16px;
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 40;
-  width: min(410px, calc(100vw - 24px));
-  max-height: calc(100vh - 170px);
+  width: min(760px, calc(100% - 48px));
+  max-height: min(35svh, 310px);
   overflow-y: auto;
-  padding: 14px 16px;
-  border-radius: 10px;
-  background: rgba(24, 16, 11, 0.95);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(212, 176, 98, 0.52);
-  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65);
+  padding: 12px 16px;
+  border-radius: 6px;
+  background: rgba(28, 20, 14, 0.95);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid #C8A253;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.68);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
-.ap-jury-overlay__head {
+.ai-parliament-world .ap-jury-overlay__head {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 12px;
 }
 
-.ap-jury-overlay__title {
-  margin: 4px 0 0;
-  font-size: 16px;
+.ai-parliament-world .ap-jury-overlay__caption {
+  display: block;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 10.5px;
+  line-height: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #E2C37B;
+  margin-bottom: 4px;
 }
 
-.ap-jury-overlay__evidence {
+.ai-parliament-world .ap-jury-overlay__title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ai-parliament-world .ap-jury-overlay__title {
   margin: 0;
-  font-size: 13px;
-  color: var(--ap-muted);
+  font-size: 15px;
+  color: #F3EBDD;
 }
 
-.ap-jury-tally {
+.ai-parliament-world .ap-jury-overlay__evidence {
+  margin: 0;
+  font-size: 12.5px;
+  color: #E5D9C3;
+}
+
+.ai-parliament-world .ap-jury-tally {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 7px 10px;
-  border-radius: 6px;
-  background: rgba(11, 18, 18, 0.7);
-  font-size: 12.5px;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: rgba(20, 14, 10, 0.78);
+  border: 1px solid rgba(200, 162, 83, 0.22);
+  font-size: 12px;
 }
 
-.ap-juror-list {
+.ai-parliament-world .ap-juror-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 6px;
 }
 
-.ap-juror-row {
-  padding: 7px 10px;
-  border-radius: 6px;
+.ai-parliament-world .ap-juror-row {
+  padding: 6px 9px;
+  border-radius: 4px;
   background: var(--ap-panel-raised);
-  border-left: 3px solid rgba(131, 216, 232, 0.5);
+  border-left: 3px solid rgba(79, 99, 172, 0.7);
 }
 
-.ap-juror-row--yes { border-left-color: var(--ap-active); }
-.ap-juror-row--no { border-left-color: var(--ap-sanction); }
+.ai-parliament-world .ap-juror-row--yes { border-left-color: #1B7F5C; }
+.ai-parliament-world .ap-juror-row--no { border-left-color: #B83232; }
 
-.ap-juror-row__top {
+.ai-parliament-world .ap-juror-row__top {
   display: flex;
   justify-content: space-between;
-  font-size: 12.5px;
+  gap: 8px;
+  font-size: 12px;
 }
 
-.ap-juror-vote { font-weight: 600; }
-.ap-juror-reason {
-  margin: 4px 0 0;
-  font-size: 12px;
+.ai-parliament-world .ap-juror-vote { font-weight: 600; }
+.ai-parliament-world .ap-juror-reason {
+  margin: 3px 0 0;
+  font-size: 11.5px;
   color: var(--ap-muted);
 }
 
-.ap-jury-overlay__foot {
+.ai-parliament-world .ap-jury-overlay__foot {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -1362,52 +1758,113 @@
 }
 
 /* ============================================================
-   RESPONSIVE MOBILE (390×844)
+   RESPONSIVE FLOW MODE (<1400px width or <800px height)
+   Order: topbar, plaque, jury if open, frame, Seats, dock, essay
    ============================================================ */
-@media (max-width: 900px) {
-  .ap-topbar {
+@media (max-width: 1399px), (max-height: 799px) {
+  .ai-parliament-world .ap-chamber-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+    place-items: stretch;
+    min-height: 0;
+    gap: 10px;
+    padding-bottom: 14px;
+  }
+
+  .ai-parliament-world .ap-hud-layer {
+    display: contents;
+  }
+
+  .ai-parliament-world .ap-topbar {
+    position: static;
+    height: auto;
     flex-wrap: wrap;
-    padding: 10px 12px;
+    order: 1;
+    padding: 10px 14px;
+    background: #1C140E;
   }
 
-  .ap-topbar__center {
+  .ai-parliament-world .ap-topbar__left,
+  .ai-parliament-world .ap-topbar__right {
+    flex-wrap: wrap;
+  }
+
+  .ai-parliament-world .ap-hero-plaque {
+    position: static;
+    order: 2;
+    max-width: none;
+    margin: 0 14px;
+  }
+
+  .ai-parliament-world .ap-hero-plaque__title {
+    font-size: clamp(24px, 5vw, 32px);
+    line-height: 1.12;
+  }
+
+  .ai-parliament-world .ap-jury-overlay {
+    position: static;
+    transform: none;
     order: 3;
+    width: auto;
+    max-height: none;
+    margin: 0 14px;
+  }
+
+  .ai-parliament-world .ap-frame {
+    grid-area: auto;
+    order: 4;
     width: 100%;
-    overflow-x: auto;
-    padding-bottom: 2px;
   }
 
-  .ap-hero-plaque {
-    display: none;
+  .ai-parliament-world .ap-seats-disclosure {
+    position: static;
+    order: 5;
+    max-width: none;
+    margin: 0 14px;
   }
 
-  .ap-controls-dock {
-    left: 8px;
-    right: 8px;
-    bottom: 8px;
-    padding: 8px 10px;
-    gap: 8px;
+  .ai-parliament-world .ap-controls-dock {
+    position: static;
+    order: 6;
+    margin: 0 14px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   }
 
-  .ap-sparkline {
+  .ai-parliament-world .ap-segmented,
+  .ai-parliament-world .ap-transport {
+    flex-wrap: wrap;
+  }
+
+  .ai-parliament-world .ap-sparkline {
     border-left: none;
     padding-left: 0;
-    width: 100%;
+    border-top: 1px solid rgba(200, 162, 83, 0.25);
+    padding-top: 8px;
   }
 
-  .ap-drawer {
-    top: 56px;
-    bottom: 10px;
-    left: 8px;
-    right: 8px;
+  .ai-parliament-world .ap-drawer {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
     width: auto;
+    z-index: 60;
+  }
+}
+
+@media (max-width: 720px) {
+  .ai-parliament-world .ap-seat-placard {
+    position: static;
+    transform: none;
+    order: 4;
+    margin: 0 14px;
+    white-space: normal;
   }
 
-  .ap-jury-overlay {
-    top: 56px;
-    left: 8px;
-    right: 8px;
-    width: auto;
+  .ai-parliament-world .ap-seats-disclosure__grid {
+    grid-template-columns: 1fr;
   }
 
   .ap-code-compare {
@@ -1421,5 +1878,16 @@
   .ap-data-table {
     display: block;
     overflow-x: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-parliament-world .ap-plane {
+    transform: none !important;
+  }
+  .ai-parliament-world .ap-visor__pulse,
+  .ai-parliament-world .ap-visor__audit-spin,
+  .ai-parliament-world .ap-dust__speck {
+    animation: none !important;
   }
 }

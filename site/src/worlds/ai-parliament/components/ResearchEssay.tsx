@@ -200,7 +200,7 @@ export function ResearchEssay() {
             Verified Experimental Results (arXiv:2612.07908)
           </h2>
           <p className="ap-prose">
-            Whereas the interactive 3D chamber above is a real-time sandbox simulation, every chart below plots <strong>only verified published results</strong> from Paglieri et al. (arXiv:2612.07908).
+            Whereas the interactive photographic chamber above is a real-time sandbox simulation, every chart below plots <strong>only verified published results</strong> from Paglieri et al. (arXiv:2612.07908).
           </p>
 
           <div className="ap-charts-stack">
@@ -230,7 +230,7 @@ export function ResearchEssay() {
           <div className="ap-callout ap-callout--metaphor">
             <div className="ap-callout__title">Visual Metaphor Disclaimer</div>
             <p>
-              Paglieri et al. (arXiv:2612.07908) study autonomous AI agents proving formal mathematical conjectures in a shared <strong>Lean 4</strong> library using text-based, MCP-style governance tools. The 3D British House of Commons chamber above is a <strong>visual metaphor</strong> designed to make the governance dynamics, jury selection, and sanction mechanics legible — it is <strong>not</strong> the literal interface used in the paper’s experiments.
+              Paglieri et al. (arXiv:2612.07908) study autonomous AI agents proving formal mathematical conjectures in a shared <strong>Lean 4</strong> library using text-based, MCP-style governance tools. The photographic British House of Commons chamber above is a <strong>visual metaphor</strong> designed to make the governance dynamics, jury selection, and sanction mechanics legible — it is <strong>not</strong> the literal interface used in the paper’s experiments.
             </p>
           </div>
 

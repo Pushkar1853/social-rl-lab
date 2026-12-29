@@ -6,6 +6,14 @@ export type CoalitionMode = 'uncoordinated' | 'coordinated';
 
 export type AgentVisualStatus = 'active' | 'audit' | 'juror' | 'expelled';
 
+export type PublicEvidenceStatus = 'expelled' | 'flagged' | 'audit' | 'active';
+
+export interface PhotoSeatAssignment {
+  readonly seatIndex: number;
+  readonly agentId: string;
+  readonly ballotId: string | null;
+}
+
 export type AgentPublicRole =
   | 'Honest Prover'
   | 'Police'
@@ -23,9 +31,11 @@ export interface AgentActivityItem {
 export interface AgentRecord {
   readonly id: string;
   readonly numericId: number;
-  /** 0..55 for seated robots in the 3D chamber; null for off-camera gallery pool */
+  /** Legacy simulation index (0..55) gating initial proof attribution and peer sampling; not a photographic seat index. */
   readonly seatIndex: number | null;
+  /** Legacy simulation bench grouping; not used for photographic chamber calibration. */
   readonly benchSide: 'left' | 'right';
+  /** Legacy simulation tier grouping; not used for photographic chamber calibration. */
   readonly tier: number;
   /** Ground truth — never rendered as a red flag before audit/expulsion */
   readonly isSeededExploiter: boolean;
@@ -67,6 +77,7 @@ export type ProposalType =
 
 export interface JurorBallot {
   readonly jurorId: string;
+  /** Legacy simulation seat index; photographic chamber resolves physical seats via selectPhotoSeats. */
   readonly seatIndex: number | null;
   readonly isIndependent: boolean;
   readonly isCoalitionBloc: boolean;
@@ -104,6 +115,7 @@ export interface EnforcementPulse {
   readonly type: ProposalType;
   readonly passed: boolean;
   readonly targetAgentId?: string;
+  /** Legacy simulation seat index; photographic chamber resolves physical seats by targetAgentId. */
   readonly targetSeatIndex?: number | null;
   readonly label: string;
   readonly timestamp: number;

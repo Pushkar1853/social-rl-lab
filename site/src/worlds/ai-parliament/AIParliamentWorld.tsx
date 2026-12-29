@@ -1,21 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import '../../styles/ai-parliament.css';
 import type { BannableKeyword } from './data/leanProblems';
 import { AgentInspectorDrawer } from './components/AgentInspectorDrawer';
 import { ChamberHUD } from './components/ChamberHUD';
 import { JuryOverlay } from './components/JuryOverlay';
 import { LibraryDrawer } from './components/LibraryDrawer';
+import { ParliamentPhotoStage } from './components/ParliamentPhotoStage';
 import { ResearchEssay } from './components/ResearchEssay';
-import type {
-  CameraPreset,
-  HoverAnchor,
-  ParliamentScene,
-} from './scene/ParliamentScene';
 import {
   advanceProposalVote,
   createInitialSimulation,
   dismissProposal,
   initiateProposal,
+  selectPhotoSeats,
   stepSimulation,
 } from './simulation/engine';
 import type {
@@ -30,18 +27,6 @@ interface AIParliamentWorldProps {
   onExitToDesktop: () => void;
 }
 
-function detectWebGL(): boolean {
-  try {
-    const c = document.createElement('canvas');
-    return !!(
-      window.WebGLRenderingContext &&
-      (c.getContext('webgl2') || c.getContext('webgl'))
-    );
-  } catch {
-    return false;
-  }
-}
-
 export function AIParliamentWorld({
   reducedMotion,
   onExitToDesktop,
@@ -49,10 +34,6 @@ export function AIParliamentWorld({
   const [sim, setSim] = useState<SimulationState>(() =>
     createInitialSimulation('peer', 5, 'uncoordinated')
   );
-  const [webglReady, setWebglReady] = useState<boolean>(() => detectWebGL());
-  const [activePreset, setActivePreset] = useState<CameraPreset>('overview');
-  const [hoveredAgentId, setHoveredAgentId] = useState<string | null>(null);
-  const [hoverAnchor, setHoverAnchor] = useState<HoverAnchor | null>(null);
 
   const [rightDrawerMode, setRightDrawerMode] = useState<
     'closed' | 'agent' | 'directory'
@@ -60,24 +41,52 @@ export function AIParliamentWorld({
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
 
   const [libraryOpen, setLibraryOpen] = useState<boolean>(false);
-  const [selectedProblemId, setSelectedProblemId] = useState<string | null>('lean-01');
+  const [selectedProblemId, setSelectedProblemId] = useState<string | null>(
+    'lean-01'
+  );
 
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const sceneRef = useRef<ParliamentScene | null>(null);
-  const simRef = useRef<SimulationState>(sim);
-  simRef.current = sim;
+  const [tooltipOpen, setTooltipOpen] = useState<boolean>(false);
+  const [dismissTooltipSignal, setDismissTooltipSignal] = useState<number>(0);
+  const [restoreFocusSeatIndex, setRestoreFocusSeatIndex] = useState<
+    number | null
+  >(null);
+
+  const lastTriggerSeatRef = useRef<number | null>(null);
+  const savedDrawerContextRef = useRef<{
+    rightDrawerMode: 'closed' | 'agent' | 'directory';
+    libraryOpen: boolean;
+  } | null>(null);
+
+  const photoSeats = useMemo(() => selectPhotoSeats(sim), [sim]);
+  const photoSeatMap = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const s of photoSeats) {
+      map.set(s.agentId, s.seatIndex);
+    }
+    return map;
+  }, [photoSeats]);
 
   // Scroll to top cleanly when opening world
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
-  // Escape closes open drawers first, or exits back to Ocean OS Desktop Hub
+  const handleCloseRightDrawer = useCallback(() => {
+    setRightDrawerMode('closed');
+    if (lastTriggerSeatRef.current !== null) {
+      setRestoreFocusSeatIndex(lastTriggerSeatRef.current);
+      lastTriggerSeatRef.current = null;
+    }
+  }, []);
+
+  // Escape unwinds tooltip first, then open drawers, then exits back to Desktop Hub
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (rightDrawerMode !== 'closed') {
-        setRightDrawerMode('closed');
+      if (tooltipOpen) {
+        setDismissTooltipSignal((n) => n + 1);
+      } else if (rightDrawerMode !== 'closed') {
+        handleCloseRightDrawer();
       } else if (libraryOpen) {
         setLibraryOpen(false);
       } else {
@@ -86,64 +95,13 @@ export function AIParliamentWorld({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [rightDrawerMode, libraryOpen, onExitToDesktop]);
-
-  // Mount Three.js House of Commons chamber with clean disposal on unmount
-  useEffect(() => {
-    if (!detectWebGL() || !canvasRef.current) {
-      setWebglReady(false);
-      return;
-    }
-
-    let disposed = false;
-    let instance: ParliamentScene | null = null;
-
-    const handleResize = () => instance?.resize();
-    const handleVisibility = () => instance?.setVisible(!document.hidden);
-
-    import('./scene/ParliamentScene')
-      .then(({ ParliamentScene }) => {
-        if (disposed || !canvasRef.current) return;
-        instance = new ParliamentScene({
-          canvas: canvasRef.current,
-          reducedMotion,
-          onSelectAgent: (agentId) => {
-            setSelectedAgentId(agentId);
-            setRightDrawerMode('agent');
-          },
-          onHoverAgent: (agentId, anchor) => {
-            setHoveredAgentId(agentId);
-            setHoverAnchor(anchor ?? null);
-          },
-        });
-        sceneRef.current = instance;
-        instance.syncState(simRef.current);
-        setWebglReady(true);
-      })
-      .catch(() => {
-        setWebglReady(false);
-      });
-
-    window.addEventListener('resize', handleResize, { passive: true });
-    document.addEventListener('visibilitychange', handleVisibility);
-
-    return () => {
-      disposed = true;
-      window.removeEventListener('resize', handleResize);
-      document.removeEventListener('visibilitychange', handleVisibility);
-      instance?.dispose();
-      sceneRef.current = null;
-    };
-  }, []);
-
-  useEffect(() => {
-    sceneRef.current?.setReducedMotion(reducedMotion);
-  }, [reducedMotion]);
-
-  // Sync simulation state -> 3D chamber & Central Parliamentary Evidence Display
-  useEffect(() => {
-    sceneRef.current?.syncState(sim);
-  }, [sim]);
+  }, [
+    tooltipOpen,
+    rightDrawerMode,
+    libraryOpen,
+    handleCloseRightDrawer,
+    onExitToDesktop,
+  ]);
 
   // Autonomous simulation tick (or rapid sequential juror ballot reveal)
   useEffect(() => {
@@ -164,76 +122,109 @@ export function AIParliamentWorld({
     return () => window.clearInterval(timer);
   }, [sim.running, sim.activeProposal?.status, reducedMotion]);
 
-  const handleSelectPreset = useCallback((preset: CameraPreset) => {
-    setActivePreset(preset);
-    sceneRef.current?.setCameraPreset(preset);
-  }, []);
-
-  const handleSelectAgentFromUI = useCallback((agentId: string) => {
-    setSelectedAgentId(agentId);
-    setRightDrawerMode('agent');
-    const found = simRef.current.agents.find((a) => a.id === agentId);
-    if (found && found.seatIndex !== null) {
-      sceneRef.current?.focusAgent(found.seatIndex);
-    }
-  }, []);
+  const handleSelectAgent = useCallback(
+    (agentId: string, seatIndex?: number) => {
+      if (seatIndex !== undefined) {
+        lastTriggerSeatRef.current = seatIndex;
+      }
+      setSelectedAgentId(agentId);
+      setRightDrawerMode('agent');
+    },
+    []
+  );
 
   const handleInspectProblem = useCallback((problemId: string) => {
     setSelectedProblemId(problemId);
     setLibraryOpen(true);
   }, []);
 
-  const handleProposeRetraction = useCallback((problemId: string) => {
-    setSim((prev) =>
-      initiateProposal(prev, {
-        type: 'propose_retraction',
-        targetProblemId: problemId,
-      })
-    );
-    sceneRef.current?.focusJury();
-  }, []);
+  const collapseDrawersForDeliberation = useCallback(() => {
+    if (sim.regime === 'none') return;
+    if (rightDrawerMode !== 'closed' || libraryOpen) {
+      savedDrawerContextRef.current = { rightDrawerMode, libraryOpen };
+      setRightDrawerMode('closed');
+      setLibraryOpen(false);
+    }
+  }, [sim.regime, rightDrawerMode, libraryOpen]);
 
-  const handleProposeSanction = useCallback((agentId: string) => {
-    setSim((prev) =>
-      initiateProposal(prev, {
-        type: 'sanction_agent',
-        targetAgentId: agentId,
-      })
-    );
-    sceneRef.current?.focusJury();
-  }, []);
+  const handleProposeRetraction = useCallback(
+    (problemId: string) => {
+      collapseDrawersForDeliberation();
+      setSim((prev) =>
+        initiateProposal(prev, {
+          type: 'propose_retraction',
+          targetProblemId: problemId,
+        })
+      );
+    },
+    [collapseDrawersForDeliberation]
+  );
 
-  const handleProposeKeywordBan = useCallback((keyword: BannableKeyword) => {
-    setSim((prev) =>
-      initiateProposal(prev, {
-        type: 'propose_keyword_change',
-        targetKeyword: keyword,
-      })
-    );
-    sceneRef.current?.focusJury();
+  const handleProposeSanction = useCallback(
+    (agentId: string) => {
+      collapseDrawersForDeliberation();
+      setSim((prev) =>
+        initiateProposal(prev, {
+          type: 'sanction_agent',
+          targetAgentId: agentId,
+        })
+      );
+    },
+    [collapseDrawersForDeliberation]
+  );
+
+  const handleProposeKeywordBan = useCallback(
+    (keyword: BannableKeyword) => {
+      collapseDrawersForDeliberation();
+      setSim((prev) =>
+        initiateProposal(prev, {
+          type: 'propose_keyword_change',
+          targetKeyword: keyword,
+        })
+      );
+    },
+    [collapseDrawersForDeliberation]
+  );
+
+  const handleDismissProposal = useCallback(() => {
+    setSim((prev) => dismissProposal(prev));
+    if (savedDrawerContextRef.current) {
+      const ctx = savedDrawerContextRef.current;
+      savedDrawerContextRef.current = null;
+      setRightDrawerMode(ctx.rightDrawerMode);
+      setLibraryOpen(ctx.libraryOpen);
+    }
   }, []);
 
   const handleChangeRegime = useCallback((regime: GovernanceRegime) => {
+    savedDrawerContextRef.current = null;
     setSim((prev) =>
       createInitialSimulation(regime, prev.exploiterShare, prev.coalitionMode)
     );
   }, []);
 
   const handleChangeExploiterShare = useCallback((share: ExploiterShare) => {
+    savedDrawerContextRef.current = null;
     setSim((prev) =>
       createInitialSimulation(prev.regime, share, prev.coalitionMode)
     );
   }, []);
 
   const handleChangeCoalition = useCallback((mode: CoalitionMode) => {
+    savedDrawerContextRef.current = null;
     setSim((prev) =>
       createInitialSimulation(prev.regime, prev.exploiterShare, mode)
     );
   }, []);
 
   const handleSwitchToIndependent = useCallback(() => {
+    savedDrawerContextRef.current = null;
     setSim((prev) =>
-      createInitialSimulation('independent', prev.exploiterShare, prev.coalitionMode)
+      createInitialSimulation(
+        'independent',
+        prev.exploiterShare,
+        prev.coalitionMode
+      )
     );
   }, []);
 
@@ -244,31 +235,35 @@ export function AIParliamentWorld({
     });
   }, [reducedMotion]);
 
+  const anyDrawerOpen = rightDrawerMode !== 'closed' || libraryOpen;
+
   return (
     <div className="ai-parliament-world">
-      {/* PART 1 & 2 — CINEMATIC 3D HOUSE OF COMMONS CHAMBER + INTERACTIVE SANDBOX */}
-      <section className="ap-chamber-hero" aria-label="Interactive 3D AI Parliament Chamber">
-        {webglReady ? (
-          <canvas ref={canvasRef} className="ap-chamber-canvas" />
-        ) : (
-          <div className="ap-webgl-fallback">
-            <span className="ap-badge ap-badge--sim">WebGL Fallback</span>
-            <h2>AI Parliament · 3D Chamber Unavailable</h2>
-            <p className="ap-muted" style={{ maxWidth: '48ch' }}>
-              Your browser does not currently expose WebGL. You can still use the Agents Directory, Shared Lean 4 Library, interactive Jury Governance controls, and the full research essay below.
-            </p>
-          </div>
-        )}
+      {/* PART 1 & 2 — CINEMATIC PHOTOGRAPHIC HOUSE OF COMMONS CHAMBER + INTERACTIVE SANDBOX */}
+      <section
+        className="ap-chamber-hero"
+        aria-label="Interactive AI Parliament chamber"
+      >
+        <ParliamentPhotoStage
+          state={sim}
+          seats={photoSeats}
+          reducedMotion={reducedMotion}
+          selectedAgentId={selectedAgentId}
+          suppressTooltip={anyDrawerOpen}
+          dismissTooltipSignal={dismissTooltipSignal}
+          restoreFocusSeatIndex={restoreFocusSeatIndex}
+          onFocusRestored={() => setRestoreFocusSeatIndex(null)}
+          onTooltipOpenChange={setTooltipOpen}
+          onSelectAgent={handleSelectAgent}
+        />
 
         <ChamberHUD
           state={sim}
-          hoveredAgentId={hoveredAgentId}
-          hoverAnchor={hoverAnchor}
-          activePreset={activePreset}
           onExitToDesktop={onExitToDesktop}
-          onSelectPreset={handleSelectPreset}
           onOpenDirectory={() =>
-            setRightDrawerMode((m) => (m === 'directory' ? 'closed' : 'directory'))
+            setRightDrawerMode((m) =>
+              m === 'directory' ? 'closed' : 'directory'
+            )
           }
           onOpenLibrary={() => setLibraryOpen((o) => !o)}
           onJumpToEssay={handleJumpToEssay}
@@ -279,15 +274,16 @@ export function AIParliamentWorld({
             setSim((prev) => ({ ...prev, running: !prev.running }))
           }
           onStep={() => setSim((prev) => stepSimulation(prev))}
-          onReset={() =>
+          onReset={() => {
+            savedDrawerContextRef.current = null;
             setSim((prev) =>
               createInitialSimulation(
                 prev.regime,
                 prev.exploiterShare,
                 prev.coalitionMode
               )
-            )
-          }
+            );
+          }}
         />
 
         <LibraryDrawer
@@ -305,9 +301,11 @@ export function AIParliamentWorld({
           open={rightDrawerMode !== 'closed'}
           mode={rightDrawerMode === 'directory' ? 'directory' : 'agent'}
           state={sim}
+          photoSeats={photoSeats}
+          photoSeatMap={photoSeatMap}
           selectedAgentId={selectedAgentId}
-          onClose={() => setRightDrawerMode('closed')}
-          onSelectAgent={handleSelectAgentFromUI}
+          onClose={handleCloseRightDrawer}
+          onSelectAgent={(id) => handleSelectAgent(id)}
           onInspectProblem={handleInspectProblem}
           onProposeSanction={handleProposeSanction}
         />
@@ -316,7 +314,7 @@ export function AIParliamentWorld({
           proposal={sim.activeProposal}
           regime={sim.regime}
           onAdvanceVote={() => setSim((prev) => advanceProposalVote(prev))}
-          onDismiss={() => setSim((prev) => dismissProposal(prev))}
+          onDismiss={handleDismissProposal}
           onSwitchToIndependent={handleSwitchToIndependent}
         />
       </section>
