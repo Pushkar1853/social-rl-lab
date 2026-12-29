@@ -1,7 +1,13 @@
-import type { StampChapterMode } from '../scene/AgreementStampScene';
+export type AgreementChapter =
+  | 'opening'
+  | 'reflex'
+  | 'baseline'
+  | 'archive'
+  | 'roadmap'
+  | 'finale';
 
 interface TopBarProps {
-  activeChapter: StampChapterMode;
+  activeChapter: AgreementChapter;
 }
 
 export function TopBar({ activeChapter }: TopBarProps) {
