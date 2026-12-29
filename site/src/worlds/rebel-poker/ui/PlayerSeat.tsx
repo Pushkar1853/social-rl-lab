@@ -67,6 +67,7 @@ interface PlayerSeatProps {
   readonly winningCards?: readonly Card[];
   readonly variant: 'ai' | 'visitor';
   readonly rangeEntropy?: number;
+  readonly compact?: boolean;
 }
 
 export function PlayerSeat({
@@ -83,14 +84,15 @@ export function PlayerSeat({
   winningCards,
   variant,
   rangeEntropy,
+  compact = false,
 }: PlayerSeatProps) {
   const winSet = new Set(winningCards ?? []);
 
   return (
     <div
       className={`rp-seat rp-seat--${variant}${
-        isActive ? ' rp-seat--active' : ''
-      }${folded ? ' rp-seat--folded' : ''}`}
+        compact ? ' rp-seat--compact' : ''
+      }${isActive ? ' rp-seat--active' : ''}${folded ? ' rp-seat--folded' : ''}`}
     >
       <div className="rp-seat__info">
         <div className="rp-seat__header">
@@ -100,7 +102,9 @@ export function PlayerSeat({
               D
             </span>
           )}
-          {allIn && <span className="rp-seat__tag rp-seat__tag--allin">ALL-IN</span>}
+          {allIn && (
+            <span className="rp-seat__tag rp-seat__tag--allin">ALL-IN</span>
+          )}
           {folded && <span className="rp-seat__tag">FOLDED</span>}
           {isThinking && (
             <span className="rp-seat__tag rp-seat__tag--thinking">
@@ -109,18 +113,18 @@ export function PlayerSeat({
           )}
         </div>
         <div className="rp-seat__metrics">
-          <span className="rp-seat__stack">{formatChips(stack)} chips</span>
+          <span className="rp-seat__stack">{formatChips(stack)}</span>
           {streetCommitted > 0 && (
             <span className="rp-seat__bet">
-              In: {formatChips(streetCommitted)}
+              In {formatChips(streetCommitted)}
             </span>
           )}
           {variant === 'ai' && rangeEntropy !== undefined && (
             <span
               className="rp-seat__entropy"
-              title="The translucent emerald arc behind the opponent's cards visualizes normalized belief entropy over your 1,326 possible hands. A narrower arc means tighter uncertainty."
+              title="Normalized belief entropy over your 1,326 possible hands."
             >
-              Belief arc · {Math.round(rangeEntropy * 100)}% entropy
+              H {Math.round(rangeEntropy * 100)}%
             </span>
           )}
         </div>
@@ -133,7 +137,7 @@ export function PlayerSeat({
             card={revealHole ? card : null}
             faceDown={!revealHole}
             highlighted={revealHole && winSet.has(card)}
-            size={variant === 'visitor' ? 'lg' : 'sm'}
+            size={compact ? 'sm' : variant === 'visitor' ? 'lg' : 'sm'}
           />
         ))}
       </div>

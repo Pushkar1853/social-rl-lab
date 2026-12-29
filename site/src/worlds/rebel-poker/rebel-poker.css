@@ -116,6 +116,38 @@
   color: var(--rp-text);
 }
 
+.rebel-world .rp-mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: var(--rp-radius-btn);
+  background: rgba(24, 34, 50, 0.85);
+  border: 1px solid var(--rp-border);
+}
+
+.rebel-world .rp-mode-toggle__btn {
+  padding: 4px 10px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--rp-muted);
+  font-family: var(--rp-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.rebel-world .rp-mode-toggle__btn:hover {
+  color: var(--rp-text);
+}
+
+.rebel-world .rp-mode-toggle__btn.is-active {
+  background: rgba(233, 175, 101, 0.2);
+  color: var(--rp-amber);
+}
+
 /* ============================================================
    GAME VIEWPORT (100svh) & THREE.JS STAGE
    ============================================================ */
@@ -180,17 +212,18 @@
   transition: padding-right 200ms ease;
 }
 
-.rebel-world .rp-hud__top {
+.rebel-world .rp-hud__top-row {
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
+  align-items: flex-start;
+  width: 100%;
 }
 
-.rebel-world .rp-hud__center {
+.rebel-world .rp-hud__top-right {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  margin: auto 0;
+  align-items: flex-end;
+  gap: 6px;
 }
 
 .rebel-world .rp-pot-pill {
@@ -198,23 +231,32 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 5px 14px;
+  padding: 5px 13px;
   border-radius: 999px;
-  background: rgba(17, 24, 39, 0.88);
-  border: 1px solid var(--rp-border);
-  font-size: 14px;
+  background: rgba(16, 12, 9, 0.78);
+  border: 1px solid rgba(233, 175, 101, 0.28);
+  backdrop-filter: blur(6px);
+  font-size: 13px;
 }
 
 .rebel-world .rp-pot-pill strong {
   color: var(--rp-amber);
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .rebel-world .rp-board-strip {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   pointer-events: auto;
+}
+
+.rebel-world .rp-board-strip--corner {
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: rgba(16, 12, 9, 0.68);
+  border: 1px solid rgba(233, 175, 101, 0.2);
+  backdrop-filter: blur(6px);
 }
 
 .rebel-world .rp-card-slot {
@@ -223,6 +265,14 @@
   border-radius: 7px;
   border: 1px dashed rgba(245, 240, 227, 0.2);
   background: rgba(11, 16, 27, 0.16);
+}
+
+.rebel-world .rp-card-slot--sm {
+  width: 32px;
+  height: 44px;
+  border-radius: 5px;
+  border: 1px dashed rgba(233, 175, 101, 0.22);
+  background: rgba(16, 12, 9, 0.35);
 }
 
 /* Synchronized accessible playing card chips */
@@ -240,9 +290,10 @@
 }
 
 .rebel-world .rp-card--sm {
-  width: 38px;
-  height: 54px;
-  font-size: 13px;
+  width: 32px;
+  height: 44px;
+  font-size: 11px;
+  border-radius: 5px;
 }
 
 .rebel-world .rp-card--md {
@@ -276,7 +327,7 @@
 }
 
 .rebel-world .rp-card--back {
-  background: #4b141a;
+  background: #203d63;
   border: 2px solid var(--rp-ivory);
 }
 
@@ -297,11 +348,18 @@
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  border-radius: var(--rp-radius-panel);
-  background: rgba(17, 24, 39, 0.88);
-  border: 1px solid var(--rp-border);
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: rgba(16, 12, 9, 0.78);
+  border: 1px solid rgba(233, 175, 101, 0.22);
+  backdrop-filter: blur(6px);
+}
+
+.rebel-world .rp-seat--compact {
+  min-width: 238px;
+  padding: 6px 10px;
 }
 
 .rebel-world .rp-seat--active {
@@ -393,26 +451,73 @@
   gap: 6px;
 }
 
-/* Bottom HUD dock */
-.rebel-world .rp-hud__bottom {
+/* RDR2-clean bottom corners HUD (leaves >80% of 3D table unobstructed) */
+.rebel-world .rp-hud__bottom-corners {
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.rebel-world .rp-hud__corner-left {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.rebel-world .rp-corner-meta {
+  pointer-events: auto;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: rgba(16, 12, 9, 0.72);
+  border: 1px solid rgba(233, 175, 101, 0.18);
+  font-size: 11px;
+  color: var(--rp-muted);
 }
 
-.rebel-world .rp-hud__visitor-row {
+.rebel-world .rp-hud__corner-right {
+  position: relative;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: min(440px, 46vw);
 }
 
-.rebel-world .rp-hud__dock {
-  width: 100%;
-  display: grid;
-  grid-template-columns: 210px minmax(0, 880px) 210px;
-  align-items: end;
-  justify-content: center;
-  gap: 12px;
+.rebel-world .rp-hud__quick-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.rebel-world .rp-mini-btn {
+  padding: 4px 9px;
+  border-radius: 6px;
+  border: 1px solid rgba(233, 175, 101, 0.24);
+  background: rgba(16, 12, 9, 0.76);
+  color: var(--rp-ivory);
+  font-family: var(--rp-font-mono);
+  font-size: 11px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.rebel-world .rp-mini-btn:hover,
+.rebel-world .rp-mini-btn.is-active {
+  border-color: var(--rp-amber);
+  background: rgba(233, 175, 101, 0.18);
+}
+
+.rebel-world .rp-hud__log-popover {
+  pointer-events: auto;
+  width: 240px;
 }
 
 .rebel-world .rp-hud__controls-slot {
@@ -423,13 +528,14 @@
 /* Action panel & Bet sizer */
 .rebel-world .rp-action-panel,
 .rebel-world .rp-result-panel {
-  background: rgba(17, 24, 39, 0.94);
-  border: 1px solid var(--rp-border);
+  background: rgba(16, 12, 9, 0.84);
+  border: 1px solid rgba(233, 175, 101, 0.26);
   border-radius: var(--rp-radius-panel);
-  padding: 12px 16px;
+  backdrop-filter: blur(8px);
+  padding: 10px 14px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .rebel-world .rp-action-panel__meta {

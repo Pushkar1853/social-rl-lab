@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { usePokerGame } from './game/usePokerGame';
 import { ResearchNarrative } from './research/ResearchNarrative';
 import { PokerScene } from './scene/PokerScene';
+import type { TableMode } from './scene/table';
 import { useSolver } from './solver/useSolver';
 import { GameHUD } from './ui/GameHUD';
 import { ReturnBar } from './ui/ReturnBar';
@@ -17,6 +18,8 @@ export function RebelPokerWorld({
   onExitToDesktop,
 }: RebelPokerWorldProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [tableMode, setTableMode] = useState<TableMode>('saloon');
+  const [peekingCards, setPeekingCards] = useState(false);
 
   const {
     state,
@@ -92,6 +95,8 @@ export function RebelPokerWorld({
     <div className="rebel-world">
       <ReturnBar
         drawerOpen={drawerOpen}
+        tableMode={tableMode}
+        onTableModeChange={setTableMode}
         onExitToDesktop={onExitToDesktop}
         onToggleDrawer={() => setDrawerOpen((prev) => !prev)}
         onJumpToResearch={() => scrollToElement('rp-research')}
@@ -107,6 +112,8 @@ export function RebelPokerWorld({
             rangeEntropy={rangeEntropy}
             isAiThinking={isThinking}
             drawerOpen={drawerOpen}
+            tableMode={tableMode}
+            peekingCards={peekingCards}
             reducedMotion={reducedMotion}
           />
 
@@ -119,11 +126,13 @@ export function RebelPokerWorld({
             rangeEntropy={rangeEntropy}
             beliefShift={beliefShift}
             drawerOpen={drawerOpen}
+            peekingCards={peekingCards}
             canDealNextHand={canDealNextHand}
             needsStackReset={needsStackReset}
             onAction={submitVisitorAction}
             onNextHand={dealNextHand}
             onResetStacks={resetStacks}
+            onTogglePeek={() => setPeekingCards((prev) => !prev)}
             onCloseDrawer={() => setDrawerOpen(false)}
             onOpenDrawer={() => setDrawerOpen(true)}
             onJumpToResearch={() => scrollToElement('rp-research')}

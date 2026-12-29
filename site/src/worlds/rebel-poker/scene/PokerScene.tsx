@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GameState } from '../game/types';
 import { createPokerScene, type PokerSceneInstance } from './createScene';
+import type { TableMode } from './table';
 
 interface PokerSceneProps {
   readonly state: GameState;
   readonly rangeEntropy: number;
   readonly isAiThinking: boolean;
   readonly drawerOpen: boolean;
+  readonly tableMode: TableMode;
+  readonly peekingCards: boolean;
   readonly reducedMotion: boolean;
 }
 
@@ -27,12 +30,18 @@ export function PokerScene({
   rangeEntropy,
   isAiThinking,
   drawerOpen,
+  tableMode,
+  peekingCards,
   reducedMotion,
 }: PokerSceneProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const sceneRef = useRef<PokerSceneInstance | null>(null);
   const [webglFailed, setWebglFailed] = useState(false);
+
+  // Keep latest drawerOpen in a ref so resize listener never reads stale state
+  const drawerOpenRef = useRef(drawerOpen);
+  drawerOpenRef.current = drawerOpen;
 
   // Mount Three.js scene & handle resize + offscreen IntersectionObserver pause
   useEffect(() => {
@@ -51,7 +60,7 @@ export function PokerScene({
       return;
     }
 
-    const onResize = () => instance?.resize(drawerOpen);
+    const onResize = () => instance?.resize(drawerOpenRef.current);
     const onVisibility = () => instance?.setPaused(document.hidden);
 
     const observer =
@@ -81,13 +90,22 @@ export function PokerScene({
       instance?.dispose();
       sceneRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reducedMotion]);
 
   // Sync game state + belief arc + thinking animation
   useEffect(() => {
     sceneRef.current?.syncGame(state, rangeEntropy, isAiThinking, drawerOpen);
-  }, [state, rangeEntropy, isAiThinking, drawerOpen]);
+  }, [state, rangeEntropy, isAiThinking, drawerOpen, reducedMotion]);
+
+  // Sync Saloon / Camp Table visual mode without resetting gameplay
+  useEffect(() => {
+    sceneRef.current?.setTableMode(tableMode);
+  }, [tableMode, reducedMotion]);
+
+  // Sync keyboard-accessible card peek toggle
+  useEffect(() => {
+    sceneRef.current?.setPeeking(peekingCards);
+  }, [peekingCards, reducedMotion]);
 
   // Adjust camera framing when strategy drawer opens/closes
   useEffect(() => {

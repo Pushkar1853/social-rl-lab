@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   canRevealAiCards,
   formatChips,
@@ -16,7 +17,6 @@ import { ActionPanel } from './ActionPanel';
 import { HandHistory } from './HandHistory';
 import { HandResult } from './HandResult';
 import { PlayerSeat, PlayingCardChip } from './PlayerSeat';
-import { SessionStats } from './SessionStats';
 import { StrategyDrawer } from './StrategyDrawer';
 
 interface GameHUDProps {
@@ -28,11 +28,13 @@ interface GameHUDProps {
   readonly rangeEntropy: number;
   readonly beliefShift: BeliefShiftSnapshot | null;
   readonly drawerOpen: boolean;
+  readonly peekingCards: boolean;
   readonly canDealNextHand: boolean;
   readonly needsStackReset: boolean;
   readonly onAction: (action: PlayerAction) => boolean;
   readonly onNextHand: () => void;
   readonly onResetStacks: () => void;
+  readonly onTogglePeek: () => void;
   readonly onCloseDrawer: () => void;
   readonly onOpenDrawer: () => void;
   readonly onJumpToResearch: () => void;
@@ -48,83 +50,88 @@ export function GameHUD({
   rangeEntropy,
   beliefShift,
   drawerOpen,
+  peekingCards,
   canDealNextHand,
   needsStackReset,
   onAction,
   onNextHand,
   onResetStacks,
+  onTogglePeek,
   onCloseDrawer,
   onOpenDrawer,
   onJumpToResearch,
   onJumpToMethodology,
 }: GameHUDProps) {
+  const [logOpen, setLogOpen] = useState(false);
+
   const pot = selectPot(state);
   const handOver = isHandOver(state);
   const revealAi = canRevealAiCards(state);
   const winSet = new Set(state.result?.winningCards ?? []);
+  const netSign = session.netChips > 0 ? '+' : '';
 
   return (
     <div className={`rp-hud${drawerOpen ? ' rp-hud--drawer-open' : ''}`}>
       <div className="rp-hud__stage-column">
-        {/* Top seat: AI Opponent */}
-        <div className="rp-hud__top">
-          <PlayerSeat
-            name="AI Opponent"
-            stack={state.players[1].stack}
-            streetCommitted={state.players[1].streetCommitted}
-            isButton={state.button === 1}
-            isActive={state.actor === 1}
-            isThinking={isAiThinking}
-            folded={state.players[1].folded}
-            allIn={state.players[1].allIn}
-            hole={state.players[1].hole}
-            revealHole={revealAi}
-            winningCards={state.result?.winningCards}
-            variant="ai"
-            rangeEntropy={rangeEntropy}
-          />
-        </div>
+        {/* TOP-RIGHT CORNER: Pot + Community Card Rack (keeps center 100% open) */}
+        <div className="rp-hud__top-row">
+          <div className="rp-hud__top-right">
+            <div className="rp-pot-pill" aria-live="polite">
+              <span className="rp-kicker">
+                {formatStreetLabel(state.street)} · POT
+              </span>
+              <strong className="rp-mono">{formatChips(pot)}</strong>
+            </div>
 
-        {/* Center: Pot pill + accessible community board cards */}
-        <div className="rp-hud__center">
-          <div className="rp-pot-pill" aria-live="polite">
-            <span className="rp-kicker">
-              {formatStreetLabel(state.street)} · POT
-            </span>
-            <strong className="rp-mono">{formatChips(pot)}</strong>
-          </div>
-
-          <div
-            className="rp-board-strip"
-            aria-label={
-              state.board.length > 0
-                ? 'Community cards'
-                : 'No community cards dealt yet'
-            }
-          >
-            {[0, 1, 2, 3, 4].map((idx) => {
-              const card = state.board[idx] ?? null;
-              return card !== null ? (
-                <PlayingCardChip
-                  key={idx}
-                  card={card}
-                  highlighted={winSet.has(card)}
-                  size="md"
-                />
-              ) : (
-                <div
-                  key={idx}
-                  className="rp-card-slot"
-                  aria-hidden="true"
-                />
-              );
-            })}
+            <div
+              className="rp-board-strip rp-board-strip--corner"
+              aria-label={
+                state.board.length > 0
+                  ? 'Community cards'
+                  : 'No community cards dealt yet'
+              }
+            >
+              {[0, 1, 2, 3, 4].map((idx) => {
+                const card = state.board[idx] ?? null;
+                return card !== null ? (
+                  <PlayingCardChip
+                    key={idx}
+                    card={card}
+                    highlighted={winSet.has(card)}
+                    size="sm"
+                  />
+                ) : (
+                  <div
+                    key={idx}
+                    className="rp-card-slot rp-card-slot--sm"
+                    aria-hidden="true"
+                  />
+                );
+              })}
+            </div>
           </div>
         </div>
 
-        {/* Bottom area: Visitor seat + Session stats + Action/Result + History + Research cue */}
-        <div className="rp-hud__bottom">
-          <div className="rp-hud__visitor-row">
+        {/* BOTTOM CORNERS: Left = compact seats/blinds/session, Right = crisp action prompts */}
+        <div className="rp-hud__bottom-corners">
+          <div className="rp-hud__corner-left">
+            <PlayerSeat
+              name="AI Opponent"
+              stack={state.players[1].stack}
+              streetCommitted={state.players[1].streetCommitted}
+              isButton={state.button === 1}
+              isActive={state.actor === 1}
+              isThinking={isAiThinking}
+              folded={state.players[1].folded}
+              allIn={state.players[1].allIn}
+              hole={state.players[1].hole}
+              revealHole={revealAi}
+              winningCards={state.result?.winningCards}
+              variant="ai"
+              rangeEntropy={rangeEntropy}
+              compact
+            />
+
             <PlayerSeat
               name="You"
               stack={state.players[0].stack}
@@ -137,16 +144,68 @@ export function GameHUD({
               revealHole={true}
               winningCards={state.result?.winningCards}
               variant="visitor"
+              compact
             />
+
+            <div className="rp-corner-meta">
+              <span className="rp-mono">
+                H#{String(state.handId).padStart(2, '0')} · {session.handsWonByVisitor}W/
+                {session.handsCompleted}H ·{' '}
+                <strong
+                  className={
+                    session.netChips > 0
+                      ? 'rp-positive'
+                      : session.netChips < 0
+                        ? 'rp-negative'
+                        : ''
+                  }
+                >
+                  {netSign}
+                  {formatChips(session.netChips)}
+                </strong>
+              </span>
+              <button
+                type="button"
+                className="rp-link-btn"
+                onClick={onResetStacks}
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                className="rp-link-btn"
+                onClick={onJumpToResearch}
+              >
+                Research ↓
+              </button>
+            </div>
           </div>
 
-          <div className="rp-hud__dock">
-            <SessionStats
-              session={session}
-              availableStack={state.players[0].stack}
-              handId={state.handId}
-              onResetStacks={onResetStacks}
-            />
+          <div className="rp-hud__corner-right">
+            {logOpen && (
+              <div className="rp-hud__log-popover">
+                <HandHistory state={state} />
+              </div>
+            )}
+
+            <div className="rp-hud__quick-tools">
+              <button
+                type="button"
+                className={`rp-mini-btn${peekingCards ? ' is-active' : ''}`}
+                aria-pressed={peekingCards}
+                onClick={onTogglePeek}
+              >
+                {peekingCards ? 'Lower Cards' : 'Look at Cards'}
+              </button>
+              <button
+                type="button"
+                className={`rp-mini-btn${logOpen ? ' is-active' : ''}`}
+                aria-expanded={logOpen}
+                onClick={() => setLogOpen((prev) => !prev)}
+              >
+                Hand Log
+              </button>
+            </div>
 
             <div className="rp-hud__controls-slot">
               {handOver && state.result ? (
@@ -166,18 +225,7 @@ export function GameHUD({
                 />
               )}
             </div>
-
-            <HandHistory state={state} />
           </div>
-
-          <button
-            type="button"
-            className="rp-research-cue"
-            onClick={onJumpToResearch}
-          >
-            <span aria-hidden="true">↓</span>
-            <span>Explore the research</span>
-          </button>
         </div>
       </div>
 

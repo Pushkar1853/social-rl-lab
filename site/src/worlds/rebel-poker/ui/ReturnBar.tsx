@@ -1,5 +1,9 @@
+import type { TableMode } from '../scene/table';
+
 interface ReturnBarProps {
   readonly drawerOpen: boolean;
+  readonly tableMode: TableMode;
+  readonly onTableModeChange: (mode: TableMode) => void;
   readonly onExitToDesktop: () => void;
   readonly onToggleDrawer: () => void;
   readonly onJumpToResearch: () => void;
@@ -7,6 +11,8 @@ interface ReturnBarProps {
 
 export function ReturnBar({
   drawerOpen,
+  tableMode,
+  onTableModeChange,
   onExitToDesktop,
   onToggleDrawer,
   onJumpToResearch,
@@ -26,6 +32,33 @@ export function ReturnBar({
       </div>
 
       <div className="rp-return-bar__right">
+        <div
+          className="rp-mode-toggle"
+          role="group"
+          aria-label="Table environment"
+        >
+          <button
+            type="button"
+            className={`rp-mode-toggle__btn${
+              tableMode === 'saloon' ? ' is-active' : ''
+            }`}
+            aria-pressed={tableMode === 'saloon'}
+            onClick={() => onTableModeChange('saloon')}
+          >
+            Saloon
+          </button>
+          <button
+            type="button"
+            className={`rp-mode-toggle__btn${
+              tableMode === 'camp' ? ' is-active' : ''
+            }`}
+            aria-pressed={tableMode === 'camp'}
+            onClick={() => onTableModeChange('camp')}
+          >
+            Camp Table
+          </button>
+        </div>
+
         <button
           type="button"
           className="rp-nav-btn"
