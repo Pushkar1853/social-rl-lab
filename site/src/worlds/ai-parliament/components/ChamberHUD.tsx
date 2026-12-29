@@ -1,4 +1,4 @@
-import type { CameraPreset } from '../scene/ParliamentScene';
+import type { CameraPreset, HoverAnchor } from '../scene/ParliamentScene';
 import type {
   CoalitionMode,
   ExploiterShare,
@@ -9,6 +9,7 @@ import type {
 interface ChamberHUDProps {
   state: SimulationState;
   hoveredAgentId: string | null;
+  hoverAnchor: HoverAnchor | null;
   activePreset: CameraPreset;
   onExitToDesktop: () => void;
   onSelectPreset: (preset: CameraPreset) => void;
@@ -33,8 +34,11 @@ const SHARE_OPTIONS: readonly ExploiterShare[] = [5, 25, 50, 75];
 
 const CAMERA_PRESETS: ReadonlyArray<{ id: CameraPreset; label: string }> = [
   { id: 'overview', label: 'Overview' },
+  { id: 'benches', label: 'Benches' },
   { id: 'speaker', label: 'Speaker' },
   { id: 'table', label: 'Table' },
+  { id: 'mace', label: 'Mace' },
+  { id: 'gallery', label: 'Gallery' },
   { id: 'reset', label: 'Reset' },
 ];
 
@@ -77,6 +81,7 @@ function IntegritySparkline({ state }: { state: SimulationState }) {
 export function ChamberHUD({
   state,
   hoveredAgentId,
+  hoverAnchor,
   activePreset,
   onExitToDesktop,
   onSelectPreset,
@@ -90,6 +95,10 @@ export function ChamberHUD({
   onStep,
   onReset,
 }: ChamberHUDProps) {
+  const hoveredAgent = hoveredAgentId
+    ? state.agents.find((a) => a.id === hoveredAgentId) ?? null
+    : null;
+
   return (
     <>
       {/* Top minimalist parliamentary chrome bar */}
@@ -144,6 +153,34 @@ export function ChamberHUD({
           </button>
         </div>
       </header>
+
+        {hoveredAgent && hoverAnchor && (
+          <div
+            className="ap-floating-tooltip"
+            style={{
+              left: `${Math.round(hoverAnchor.x)}px`,
+              top: `${Math.round(hoverAnchor.y)}px`,
+            }}
+            role="status"
+          >
+            <div className="ap-floating-tooltip__top">
+              <i
+                className={`ap-dot ap-dot--${
+                  hoveredAgent.visualStatus === 'expelled'
+                    ? 'sanction'
+                    : hoveredAgent.visualStatus
+                }`}
+              />
+              <span className="ap-mono">{hoveredAgent.id}</span>
+            </div>
+            <div className="ap-floating-tooltip__meta">
+              <span>{hoveredAgent.publicRole}</span>
+              <span>·</span>
+              <span className="ap-mono">Rep {hoveredAgent.reputation}</span>
+            </div>
+            <span className="ap-floating-tooltip__hint">Click to inspect</span>
+          </div>
+        )}
 
       {/* Subtle architectural title plaque top-left under chrome */}
       <div className="ap-hero-plaque" aria-hidden="false">

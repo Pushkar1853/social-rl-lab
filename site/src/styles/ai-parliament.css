@@ -6,23 +6,23 @@
    ============================================================ */
 
 .ai-parliament-world {
-  --ap-ink: #0b1212;
-  --ap-panel: #101b1b;
-  --ap-panel-raised: #192727;
-  --ap-leather: #124633;
-  --ap-leather-light: #24674b;
+  --ap-ink: #140e0a;
+  --ap-panel: #1d140f;
+  --ap-panel-raised: #291d16;
+  --ap-leather: #0e5c36;
+  --ap-leather-light: #1a7a4a;
   --ap-oak: #493022;
-  --ap-oak-light: #805339;
-  --ap-brass: #c7a66a;
-  --ap-paper: #f0eee6;
-  --ap-paper-ink: #182522;
-  --ap-text: #edf2ec;
-  --ap-muted: #a7b9b3;
-  --ap-rule: #cbd1c7;
-  --ap-active: #65d6a4;
-  --ap-audit: #f1bb65;
-  --ap-sanction: #ea7777;
-  --ap-juror: #83d8e8;
+  --ap-oak-light: #8a5e3c;
+  --ap-brass: #d4b062;
+  --ap-paper: #f3ede0;
+  --ap-paper-ink: #1f1712;
+  --ap-text: #f3ece0;
+  --ap-muted: #c2b4a0;
+  --ap-rule: #d0c6b4;
+  --ap-active: #5be3ff;
+  --ap-audit: #ffb84d;
+  --ap-sanction: #ff6b75;
+  --ap-juror: #9ceeff;
 
   position: relative;
   min-height: 100vh;
@@ -72,8 +72,8 @@
   height: 100vh;
   min-height: 640px;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 25%, #172726 0%, var(--ap-ink) 72%);
-  border-bottom: 1px solid rgba(199, 166, 106, 0.28);
+  background: radial-gradient(circle at 50% 28%, #2a1d14 0%, var(--ap-ink) 72%);
+  border-bottom: 1px solid rgba(212, 176, 98, 0.32);
 }
 
 .ap-chamber-canvas {
@@ -113,11 +113,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 18px;
-  background: linear-gradient(180deg, rgba(11, 18, 18, 0.88) 0%, rgba(11, 18, 18, 0.35) 100%);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid rgba(199, 166, 106, 0.18);
+  padding: 10px 18px;
+  background: linear-gradient(180deg, rgba(20, 14, 10, 0.90) 0%, rgba(20, 14, 10, 0.42) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(212, 176, 98, 0.24);
 }
 
 .ap-topbar__left,
@@ -302,10 +302,54 @@
   gap: 8px;
   padding: 5px 10px;
   border-radius: 6px;
-  background: rgba(16, 27, 27, 0.9);
-  border: 1px solid rgba(131, 216, 232, 0.45);
+  background: rgba(29, 20, 15, 0.92);
+  border: 1px solid rgba(212, 176, 98, 0.5);
   font-size: 12.5px;
   color: var(--ap-text);
+}
+
+.ap-floating-tooltip {
+  position: absolute;
+  z-index: 28;
+  transform: translate(-50%, -125%);
+  pointer-events: none;
+  padding: 7px 11px;
+  border-radius: 7px;
+  background: rgba(24, 16, 11, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(212, 176, 98, 0.52);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.ap-floating-tooltip__top {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ap-text);
+}
+
+.ap-floating-tooltip__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--ap-muted);
+}
+
+.ap-floating-tooltip__hint {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ap-brass);
+  margin-top: 2px;
 }
 
 /* Status Dots & Badges */
@@ -400,11 +444,11 @@
   gap: 12px;
   padding: 10px 14px;
   border-radius: 10px;
-  background: rgba(16, 27, 27, 0.84);
+  background: rgba(24, 16, 11, 0.86);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(199, 166, 106, 0.26);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(212, 176, 98, 0.30);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
 }
 
 .ap-controls-group {
@@ -495,12 +539,12 @@
   width: min(440px, calc(100vw - 24px));
   display: flex;
   flex-direction: column;
-  background: rgba(16, 27, 27, 0.94);
+  background: rgba(24, 16, 11, 0.94);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(199, 166, 106, 0.32);
+  border: 1px solid rgba(212, 176, 98, 0.36);
   border-radius: 10px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.62);
   overflow: hidden;
 }
 
@@ -866,10 +910,10 @@
   overflow-y: auto;
   padding: 14px 16px;
   border-radius: 10px;
-  background: rgba(16, 27, 27, 0.95);
+  background: rgba(24, 16, 11, 0.95);
   backdrop-filter: blur(16px);
-  border: 1px solid rgba(131, 216, 232, 0.5);
-  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(212, 176, 98, 0.52);
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65);
   display: flex;
   flex-direction: column;
   gap: 10px;

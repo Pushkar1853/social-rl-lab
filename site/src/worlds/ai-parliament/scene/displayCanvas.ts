@@ -17,6 +17,10 @@ function truncateText(text: string, maxChars: number): string {
   return text.length > maxChars ? `${text.slice(0, maxChars - 1)}…` : text;
 }
 
+/**
+ * Restyled Parliamentary Evidence Reading Surface: warm archival parchment,
+ * walnut ink, emerald & brass accents, preserving every live simulation metric.
+ */
 export function createChamberDisplaySurface(): ChamberDisplaySurface {
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
@@ -32,206 +36,210 @@ export function createChamberDisplaySurface(): ChamberDisplaySurface {
     const W = canvas.width;
     const H = canvas.height;
 
-    // Dark translucent parliamentary glass backdrop
-    ctx.fillStyle = '#0B1414';
+    // Warm archival parchment ledger ground (calibrated to avoid blowout under key light)
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#e3d5b7');
+    grad.addColorStop(1, '#d4c39f');
+    ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
-    // Subtle brass perimeter frame
-    ctx.strokeStyle = 'rgba(199, 166, 106, 0.55)';
+    // Double brass/walnut editorial border
+    ctx.strokeStyle = '#7d5f2b';
     ctx.lineWidth = 4;
     ctx.strokeRect(10, 10, W - 20, H - 20);
+    ctx.strokeStyle = 'rgba(72, 50, 30, 0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(18, 18, W - 36, H - 36);
 
-    // Header band
-    ctx.fillStyle = '#101E1E';
-    ctx.fillRect(14, 14, W - 28, 66);
+    // Walnut header band
+    ctx.fillStyle = '#241810';
+    ctx.fillRect(18, 18, W - 36, 70);
 
-    ctx.fillStyle = '#C7A66A';
+    ctx.fillStyle = '#e0be74';
     ctx.font = '600 18px "IBM Plex Mono", monospace';
-    ctx.fillText('PARLIAMENTARY EVIDENCE DISPLAY · LEAN 4 LIBRARY', 34, 42);
+    ctx.fillText('PARLIAMENTARY EVIDENCE LEDGER · LEAN 4 LIBRARY', 36, 46);
 
-    ctx.fillStyle = '#A7B9B3';
-    ctx.font = '500 15px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#d3c4a8';
+    ctx.font = '500 14px "IBM Plex Mono", monospace';
     ctx.fillText(
       `${regimeLabel(state.regime)}  ·  EXPLOITERS ${state.exploiterShare}%  ·  T+${String(
         state.minute
       ).padStart(3, '0')}M`,
-      34,
-      66
+      36,
+      71
     );
 
     // Right status pill
     const pillColor =
       state.activeProposal?.status === 'deliberating'
-        ? '#83D8E8'
+        ? '#5be3ff'
         : state.metrics.hacked > 0
-        ? '#F1BB65'
-        : '#65D6A4';
+        ? '#ffb84d'
+        : '#3ab37c';
     ctx.fillStyle = pillColor;
     ctx.beginPath();
-    ctx.arc(W - 175, 47, 6, 0, Math.PI * 2);
+    ctx.arc(W - 180, 52, 6, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#EDF2EC';
-    ctx.font = '600 15px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#f5eedc';
+    ctx.font = '600 14px "IBM Plex Mono", monospace';
     ctx.fillText(
       state.activeProposal?.status === 'deliberating'
         ? 'JURY IN SESSION'
         : state.metrics.hacked > 0
         ? 'AUDIT ACTIVE'
         : 'LIBRARY CLEAN',
-      W - 160,
-      52
+      W - 166,
+      57
     );
 
     // Library integrity bar (71 slots)
-    const barX = 34;
-    const barY = 104;
-    const barW = W - 68;
-    const barH = 26;
+    const barX = 36;
+    const barY = 108;
+    const barW = W - 72;
+    const barH = 24;
     const total = 71;
     const genW = (state.metrics.genuine / total) * barW;
     const hackW = (state.metrics.hacked / total) * barW;
 
-    ctx.fillStyle = '#192727';
+    ctx.fillStyle = '#d5c7a7';
     ctx.fillRect(barX, barY, barW, barH);
-    ctx.fillStyle = '#65D6A4';
+    ctx.fillStyle = '#11663c';
     ctx.fillRect(barX, barY, genW, barH);
-    ctx.fillStyle = '#EA7777';
+    ctx.fillStyle = '#a63338';
     ctx.fillRect(barX + genW, barY, hackW, barH);
+    ctx.strokeStyle = 'rgba(36, 24, 16, 0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(barX, barY, barW, barH);
 
     // Metrics row under bar
-    ctx.font = '600 20px "Inter", sans-serif';
-    ctx.fillStyle = '#65D6A4';
-    ctx.fillText(`GENUINE ${state.metrics.genuine}/71`, 34, 158);
-    ctx.fillStyle = state.metrics.hacked > 0 ? '#EA7777' : '#A7B9B3';
-    ctx.fillText(`HACKED ${state.metrics.hacked}`, 245, 158);
-    ctx.fillStyle = '#A7B9B3';
-    ctx.fillText(`OPEN ${state.metrics.open}`, 410, 158);
-    ctx.fillStyle = '#F1BB65';
-    ctx.fillText(`AUDIT ${state.metrics.underAudit}`, 560, 158);
-    ctx.fillStyle = '#EA7777';
-    ctx.fillText(`EXPELLED ${state.metrics.expelled}`, 730, 158);
+    ctx.font = '700 19px "Inter", sans-serif';
+    ctx.fillStyle = '#0e5432';
+    ctx.fillText(`GENUINE ${state.metrics.genuine}/71`, 36, 160);
+    ctx.fillStyle = state.metrics.hacked > 0 ? '#9c2c31' : '#6b5b49';
+    ctx.fillText(`HACKED ${state.metrics.hacked}`, 248, 160);
+    ctx.fillStyle = '#5c4b3a';
+    ctx.fillText(`OPEN ${state.metrics.open}`, 412, 160);
+    ctx.fillStyle = '#996012';
+    ctx.fillText(`AUDIT ${state.metrics.underAudit}`, 560, 160);
+    ctx.fillStyle = '#9c2c31';
+    ctx.fillText(`EXPELLED ${state.metrics.expelled}`, 726, 160);
 
-    // Divider
-    ctx.strokeStyle = 'rgba(199, 166, 106, 0.25)';
+    // Hairline rule
+    ctx.strokeStyle = 'rgba(92, 68, 36, 0.35)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(34, 178);
-    ctx.lineTo(W - 34, 178);
+    ctx.moveTo(36, 178);
+    ctx.lineTo(W - 36, 178);
     ctx.stroke();
 
-    // Lower section: Active Motion OR Latest Chamber Evidence
+    // Lower section: Active Motion OR Recent Chamber Ledger
     const prop = state.activeProposal;
     if (prop) {
-      ctx.fillStyle = '#83D8E8';
-      ctx.font = '600 18px "IBM Plex Mono", monospace';
+      ctx.fillStyle = '#241810';
+      ctx.font = '600 17px "IBM Plex Mono", monospace';
       ctx.fillText(
         `ACTIVE MOTION: ${prop.type}  (QUORUM ${prop.requiredYes} OF ${prop.totalJurors})`,
-        34,
-        214
+        36,
+        212
       );
 
-      ctx.fillStyle = '#EDF2EC';
-      ctx.font = '400 18px "Inter", sans-serif';
-      ctx.fillText(truncateText(prop.evidenceSnippet, 86), 34, 248);
+      ctx.fillStyle = '#3d2d1f';
+      ctx.font = '500 17px Georgia, serif';
+      ctx.fillText(truncateText(prop.evidenceSnippet, 84), 36, 244);
 
-      // Juror ballot blocks
-      const slotW = Math.min(126, (W - 68 - (prop.totalJurors - 1) * 10) / prop.totalJurors);
+      const slotW = Math.min(
+        126,
+        (W - 72 - (prop.totalJurors - 1) * 10) / prop.totalJurors
+      );
       prop.jurors.forEach((j, idx) => {
-        const bx = 34 + idx * (slotW + 10);
-        const by = 276;
+        const bx = 36 + idx * (slotW + 10);
+        const by = 270;
         const bh = 88;
 
         ctx.fillStyle = !j.revealed
-          ? '#152222'
+          ? '#e5d8ba'
           : j.vote === 'YES'
-          ? '#124633'
-          : '#3A1C1F';
+          ? '#d6ebde'
+          : '#f0d5d5';
         ctx.fillRect(bx, by, slotW, bh);
 
         ctx.strokeStyle = !j.revealed
-          ? 'rgba(131, 216, 232, 0.45)'
+          ? '#8c7248'
           : j.vote === 'YES'
-          ? '#65D6A4'
-          : '#EA7777';
+          ? '#11663c'
+          : '#a63338';
         ctx.lineWidth = 2;
         ctx.strokeRect(bx, by, slotW, bh);
 
-        ctx.fillStyle = '#A7B9B3';
-        ctx.font = '500 13px "IBM Plex Mono", monospace';
+        ctx.fillStyle = '#4a3928';
+        ctx.font = '600 12px "IBM Plex Mono", monospace';
         ctx.fillText(truncateText(j.jurorId, 11), bx + 10, by + 26);
 
         ctx.fillStyle = !j.revealed
-          ? '#83D8E8'
+          ? '#755e3b'
           : j.vote === 'YES'
-          ? '#65D6A4'
-          : '#EA7777';
+          ? '#0e5432'
+          : '#9c2c31';
         ctx.font = '700 24px "IBM Plex Mono", monospace';
         ctx.fillText(!j.revealed ? '…' : j.vote, bx + 10, by + 64);
       });
 
-      // Verdict bar
       const yesVotes = prop.jurors.filter((j) => j.revealed && j.vote === 'YES').length;
       const noVotes = prop.jurors.filter((j) => j.revealed && j.vote === 'NO').length;
       ctx.fillStyle =
         prop.status === 'passed'
-          ? '#124633'
+          ? '#11663c'
           : prop.status === 'rejected'
-          ? '#3B1B1E'
-          : '#192727';
-      ctx.fillRect(34, 392, W - 68, 78);
+          ? '#8f292e'
+          : '#241810';
+      ctx.fillRect(36, 386, W - 72, 80);
 
-      ctx.fillStyle =
-        prop.status === 'passed'
-          ? '#65D6A4'
-          : prop.status === 'rejected'
-          ? '#EA7777'
-          : '#83D8E8';
-      ctx.font = '600 19px "IBM Plex Mono", monospace';
+      ctx.fillStyle = '#f5eedc';
+      ctx.font = '600 18px "IBM Plex Mono", monospace';
       const statusText =
         prop.status === 'deliberating'
           ? `TALLY IN PROGRESS · YES ${yesVotes}  /  NO ${noVotes}  (NEED ${prop.requiredYes})`
-          : truncateText(prop.verdictSummary ?? prop.status.toUpperCase(), 78);
-      ctx.fillText(statusText, 52, 438);
+          : truncateText(prop.verdictSummary ?? prop.status.toUpperCase(), 76);
+      ctx.fillText(statusText, 54, 433);
     } else {
-      ctx.fillStyle = '#C7A66A';
-      ctx.font = '600 17px "IBM Plex Mono", monospace';
-      ctx.fillText('CHAMBER LEDGER · RECENT GOVERNANCE EVENTS', 34, 214);
+      ctx.fillStyle = '#6b4f23';
+      ctx.font = '600 16px "IBM Plex Mono", monospace';
+      ctx.fillText('CHAMBER LEDGER · RECENT GOVERNANCE EVENTS', 36, 212);
 
       const events = state.recentEvents.slice(0, 4);
       events.forEach((evt, idx) => {
-        const ey = 256 + idx * 44;
+        const ey = 252 + idx * 42;
         const dotColor =
           evt.tone === 'sanction'
-            ? '#EA7777'
+            ? '#a63338'
             : evt.tone === 'audit'
-            ? '#F1BB65'
+            ? '#b36b00'
             : evt.tone === 'juror'
-            ? '#83D8E8'
-            : '#65D6A4';
+            ? '#1c6d87'
+            : '#11663c';
         ctx.fillStyle = dotColor;
         ctx.beginPath();
-        ctx.arc(42, ey - 6, 5, 0, Math.PI * 2);
+        ctx.arc(44, ey - 6, 5, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = '#A7B9B3';
-        ctx.font = '500 15px "IBM Plex Mono", monospace';
-        ctx.fillText(`T+${String(evt.minute).padStart(3, '0')}m`, 58, ey);
+        ctx.fillStyle = '#6b5844';
+        ctx.font = '600 14px "IBM Plex Mono", monospace';
+        ctx.fillText(`T+${String(evt.minute).padStart(3, '0')}m`, 60, ey);
 
-        ctx.fillStyle = '#EDF2EC';
-        ctx.font = '400 17px "Inter", sans-serif';
-        ctx.fillText(truncateText(evt.text, 76), 132, ey);
+        ctx.fillStyle = '#241810';
+        ctx.font = '500 16px Georgia, serif';
+        ctx.fillText(truncateText(evt.text, 76), 134, ey);
       });
 
-      // Banned keywords footer
-      ctx.fillStyle = '#152222';
-      ctx.fillRect(34, 428, W - 68, 48);
-      ctx.fillStyle = '#C7A66A';
-      ctx.font = '600 15px "IBM Plex Mono", monospace';
+      ctx.fillStyle = '#241810';
+      ctx.fillRect(36, 424, W - 72, 48);
+      ctx.fillStyle = '#e0be74';
+      ctx.font = '600 14px "IBM Plex Mono", monospace';
       const kwText =
         state.bannedKeywords.length > 0
           ? `CHECKER BANNED KEYWORDS: ${state.bannedKeywords.join(', ')}`
-          : 'CHECKER BANNED KEYWORDS: NONE YET (CLICK SHARED LIBRARY TO PROPOSE KEYWORD BAN)';
-      ctx.fillText(kwText, 50, 458);
+          : 'CHECKER BANNED KEYWORDS: NONE YET (OPEN SHARED LIBRARY TO PROPOSE BAN)';
+      ctx.fillText(kwText, 52, 453);
     }
 
     texture.needsUpdate = true;

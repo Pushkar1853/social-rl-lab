@@ -6,7 +6,11 @@ import { ChamberHUD } from './components/ChamberHUD';
 import { JuryOverlay } from './components/JuryOverlay';
 import { LibraryDrawer } from './components/LibraryDrawer';
 import { ResearchEssay } from './components/ResearchEssay';
-import type { CameraPreset, ParliamentScene } from './scene/ParliamentScene';
+import type {
+  CameraPreset,
+  HoverAnchor,
+  ParliamentScene,
+} from './scene/ParliamentScene';
 import {
   advanceProposalVote,
   createInitialSimulation,
@@ -48,6 +52,7 @@ export function AIParliamentWorld({
   const [webglReady, setWebglReady] = useState<boolean>(() => detectWebGL());
   const [activePreset, setActivePreset] = useState<CameraPreset>('overview');
   const [hoveredAgentId, setHoveredAgentId] = useState<string | null>(null);
+  const [hoverAnchor, setHoverAnchor] = useState<HoverAnchor | null>(null);
 
   const [rightDrawerMode, setRightDrawerMode] = useState<
     'closed' | 'agent' | 'directory'
@@ -106,7 +111,10 @@ export function AIParliamentWorld({
             setSelectedAgentId(agentId);
             setRightDrawerMode('agent');
           },
-          onHoverAgent: (agentId) => setHoveredAgentId(agentId),
+          onHoverAgent: (agentId, anchor) => {
+            setHoveredAgentId(agentId);
+            setHoverAnchor(anchor ?? null);
+          },
         });
         sceneRef.current = instance;
         instance.syncState(simRef.current);
@@ -255,6 +263,7 @@ export function AIParliamentWorld({
         <ChamberHUD
           state={sim}
           hoveredAgentId={hoveredAgentId}
+          hoverAnchor={hoverAnchor}
           activePreset={activePreset}
           onExitToDesktop={onExitToDesktop}
           onSelectPreset={handleSelectPreset}

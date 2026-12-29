@@ -1,178 +1,272 @@
 import * as THREE from 'three';
 
-export interface ProceduralTextureSet {
-  readonly oak: THREE.CanvasTexture;
-  readonly leather: THREE.CanvasTexture;
-  readonly carpet: THREE.CanvasTexture;
-  readonly brass: THREE.CanvasTexture;
-  dispose: () => void;
-}
+/**
+ * Generates planar/box-projected UVs in physical meters on any BufferGeometry
+ * so shared PBR textures tile at consistent real-world texel density without
+ * mutating shared Texture.repeat values per mesh.
+ */
+export function applyMeterBoxUVs(
+  geometry: THREE.BufferGeometry,
+  metersPerTileU = 1.6,
+  metersPerTileV = 1.6
+): THREE.BufferGeometry {
+  const pos = geometry.getAttribute('position');
+  if (!pos) return geometry;
 
-function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d')!;
-  return [canvas, ctx];
-}
-
-function createOakTexture(): THREE.CanvasTexture {
-  const [canvas, ctx] = makeCanvas(512, 512);
-  ctx.fillStyle = '#493022';
-  ctx.fillRect(0, 0, 512, 512);
-
-  // Subtle vertical wood grain streaks
-  for (let x = 0; x < 512; x += 2) {
-    const wave = Math.sin(x * 0.09) * 0.5 + Math.cos(x * 0.23) * 0.5;
-    const alpha = 0.05 + Math.abs(wave) * 0.09;
-    ctx.fillStyle = wave > 0 ? `rgba(128, 83, 57, ${alpha})` : `rgba(26, 15, 9, ${alpha})`;
-    ctx.fillRect(x, 0, 2, 512);
+  if (!geometry.getAttribute('normal')) {
+    geometry.computeVertexNormals();
   }
+  const nor = geometry.getAttribute('normal');
+  const uvs = new Float32Array(pos.count * 2);
 
-  // Fine horizontal pores
-  for (let i = 0; i < 650; i++) {
-    const px = (i * 97) % 512;
-    const py = (i * 53) % 512;
-    const len = 14 + (i % 38);
-    ctx.fillStyle = i % 3 === 0 ? 'rgba(145, 96, 66, 0.09)' : 'rgba(20, 11, 6, 0.12)';
-    ctx.fillRect(px, py, 1.5, len);
-  }
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
 
-  // Architectural wainscoting panel seams
-  ctx.strokeStyle = 'rgba(18, 10, 5, 0.45)';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(18, 18, 226, 476);
-  ctx.strokeRect(268, 18, 226, 476);
-  ctx.strokeStyle = 'rgba(165, 116, 80, 0.16)';
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(22, 22, 218, 468);
-  ctx.strokeRect(272, 22, 218, 468);
+    const nx = Math.abs(nor.getX(i));
+    const ny = Math.abs(nor.getY(i));
+    const nz = Math.abs(nor.getZ(i));
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function createLeatherTexture(): THREE.CanvasTexture {
-  const [canvas, ctx] = makeCanvas(256, 256);
-  ctx.fillStyle = '#124633';
-  ctx.fillRect(0, 0, 256, 256);
-
-  // Subtle leather grain noise
-  for (let i = 0; i < 2400; i++) {
-    const x = (i * 67) % 256;
-    const y = (i * 113) % 256;
-    ctx.fillStyle =
-      i % 2 === 0 ? 'rgba(36, 103, 75, 0.16)' : 'rgba(7, 29, 21, 0.18)';
-    ctx.fillRect(x, y, 2, 2);
-  }
-
-  // Diamond parliamentary tufting lines & buttons
-  const step = 64;
-  ctx.strokeStyle = 'rgba(6, 24, 17, 0.45)';
-  ctx.lineWidth = 2;
-  for (let x = -256; x < 512; x += step) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x + 256, 256);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(x + 256, 0);
-    ctx.lineTo(x, 256);
-    ctx.stroke();
-  }
-
-  for (let y = 0; y <= 256; y += step / 2) {
-    for (let x = (y / (step / 2)) % 2 === 0 ? 0 : step / 2; x <= 256; x += step) {
-      ctx.fillStyle = 'rgba(5, 22, 16, 0.72)';
-      ctx.beginPath();
-      ctx.arc(x, y, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(46, 128, 94, 0.35)';
-      ctx.beginPath();
-      ctx.arc(x - 1, y - 1, 1.5, 0, Math.PI * 2);
-      ctx.fill();
+    let u: number;
+    let v: number;
+    if (ny >= nx && ny >= nz) {
+      // Top / bottom face
+      u = x / metersPerTileU;
+      v = z / metersPerTileV;
+    } else if (nx >= nz) {
+      // Left / right face (grain along Z or Y)
+      u = z / metersPerTileU;
+      v = y / metersPerTileV;
+    } else {
+      // Front / back face
+      u = x / metersPerTileU;
+      v = y / metersPerTileV;
     }
+
+    uvs[i * 2] = u;
+    uvs[i * 2 + 1] = v;
   }
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  return geometry;
 }
 
-function createCarpetTexture(): THREE.CanvasTexture {
-  const [canvas, ctx] = makeCanvas(512, 512);
-  ctx.fillStyle = '#0F2621';
-  ctx.fillRect(0, 0, 512, 512);
+/**
+ * Creates a 1024x1024 warm ivory traditional House of Commons clock dial texture.
+ * Hands are separate 3D meshes updated once per second from Europe/London time.
+ */
+export function createClockDialTexture(): THREE.CanvasTexture {
+  const size = 1024;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
 
-  // Fine woven weft
-  for (let y = 0; y < 512; y += 4) {
-    ctx.fillStyle = y % 8 === 0 ? 'rgba(26, 62, 52, 0.35)' : 'rgba(9, 20, 18, 0.35)';
-    ctx.fillRect(0, y, 512, 2);
+  const cx = size / 2;
+  const cy = size / 2;
+  const radius = size * 0.47;
+
+  // Warm aged ivory parchment dial with subtle radial shading
+  const bg = ctx.createRadialGradient(cx, cy, radius * 0.08, cx, cy, radius);
+  bg.addColorStop(0, '#f5ebd3');
+  bg.addColorStop(0.72, '#eadbb8');
+  bg.addColorStop(1, '#cbb68a');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, size, size);
+
+  // Outer railway minute track rings
+  ctx.strokeStyle = '#241b12';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius * 0.92, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius * 0.85, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Inner gilded decorative ring
+  ctx.strokeStyle = '#9c7834';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius * 0.56, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(36, 27, 18, 0.45)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius * 0.52, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // 60 minute ticks
+  for (let i = 0; i < 60; i++) {
+    const angle = (i / 60) * Math.PI * 2 - Math.PI / 2;
+    const isHour = i % 5 === 0;
+    const r0 = radius * (isHour ? 0.83 : 0.86);
+    const r1 = radius * 0.92;
+    ctx.strokeStyle = '#1b140d';
+    ctx.lineWidth = isHour ? 7 : 3;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(angle) * r0, cy + Math.sin(angle) * r0);
+    ctx.lineTo(cx + Math.cos(angle) * r1, cy + Math.sin(angle) * r1);
+    ctx.stroke();
   }
-  for (let x = 0; x < 512; x += 6) {
-    ctx.fillStyle = 'rgba(199, 166, 106, 0.04)';
-    ctx.fillRect(x, 0, 1, 512);
-  }
 
-  // Subtle brass-gold Westminster runner borders
-  ctx.fillStyle = 'rgba(199, 166, 106, 0.45)';
-  ctx.fillRect(28, 0, 6, 512);
-  ctx.fillRect(478, 0, 6, 512);
-  ctx.fillStyle = 'rgba(199, 166, 106, 0.18)';
-  ctx.fillRect(42, 0, 2, 512);
-  ctx.fillRect(468, 0, 2, 512);
+  // Traditional Roman numerals (IIII for 4 per Westminster convention)
+  const numerals = [
+    'XII', 'I', 'II', 'III', 'IIII', 'V',
+    'VI', 'VII', 'VIII', 'IX', 'X', 'XI',
+  ];
+  ctx.fillStyle = '#1a130c';
+  ctx.font = '700 66px Georgia, "Times New Roman", serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  numerals.forEach((label, idx) => {
+    const angle = (idx / 12) * Math.PI * 2 - Math.PI / 2;
+    const nr = radius * 0.71;
+    const x = cx + Math.cos(angle) * nr;
+    const y = cy + Math.sin(angle) * nr;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle + Math.PI / 2);
+    ctx.fillText(label, 0, 0);
+    ctx.restore();
+  });
+
+  // Subtle Westminster inscription
+  ctx.fillStyle = '#523e24';
+  ctx.font = '600 22px Georgia, "Times New Roman", serif';
+  ctx.fillText('WESTMINSTER', cx, cy - radius * 0.24);
+  ctx.font = '500 17px "IBM Plex Mono", monospace';
+  ctx.fillText('LONDON', cx, cy + radius * 0.26);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  return texture;
 }
 
-function createBrassTexture(): THREE.CanvasTexture {
-  const [canvas, ctx] = makeCanvas(256, 256);
-  const grad = ctx.createLinearGradient(0, 0, 256, 256);
-  grad.addColorStop(0, '#B59254');
-  grad.addColorStop(0.45, '#D7BA80');
-  grad.addColorStop(1, '#9E7C43');
+/**
+ * Creates a bespoke 512x512 heraldic brass portcullis medallion texture
+ * for the Speaker's Canopy.
+ */
+export function createCrestTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  const cx = size / 2;
+  const cy = size / 2;
+
+  const bg = ctx.createRadialGradient(cx, cy, 20, cx, cy, 240);
+  bg.addColorStop(0, '#5a3a1d');
+  bg.addColorStop(0.7, '#2f1c0e');
+  bg.addColorStop(1, '#1a0e07');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, size, size);
+
+  // Outer brass wreath rings
+  ctx.strokeStyle = '#e5be5c';
+  ctx.lineWidth = 14;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 224, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#b48a34';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 198, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Simplified parliamentary portcullis grille
+  ctx.strokeStyle = '#f0cc71';
+  ctx.lineWidth = 10;
+  for (let i = -2; i <= 2; i++) {
+    const x = cx + i * 32;
+    ctx.beginPath();
+    ctx.moveTo(x, cy - 55);
+    ctx.lineTo(x, cy + 88);
+    ctx.stroke();
+
+    // Spike at bottom
+    ctx.fillStyle = '#f0cc71';
+    ctx.beginPath();
+    ctx.moveTo(x - 7, cy + 86);
+    ctx.lineTo(x + 7, cy + 86);
+    ctx.lineTo(x, cy + 108);
+    ctx.closePath();
+    ctx.fill();
+  }
+  for (let j = -1; j <= 2; j++) {
+    const y = cy - 18 + j * 34;
+    ctx.beginPath();
+    ctx.moveTo(cx - 72, y);
+    ctx.lineTo(cx + 72, y);
+    ctx.stroke();
+  }
+
+  // Top crown silhouette
+  ctx.fillStyle = '#f0cc71';
+  ctx.beginPath();
+  ctx.moveTo(cx - 64, cy - 72);
+  ctx.lineTo(cx - 48, cy - 122);
+  ctx.lineTo(cx - 18, cy - 92);
+  ctx.lineTo(cx, cy - 134);
+  ctx.lineTo(cx + 18, cy - 92);
+  ctx.lineTo(cx + 48, cy - 122);
+  ctx.lineTo(cx + 64, cy - 72);
+  ctx.closePath();
+  ctx.fill();
+
+  // Chains draping sides
+  ctx.strokeStyle = '#d4aa4b';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(cx - 74, cy - 42);
+  ctx.quadraticCurveTo(cx - 120, cy + 20, cx - 96, cy + 92);
+  ctx.moveTo(cx + 74, cy - 42);
+  ctx.quadraticCurveTo(cx + 120, cy + 20, cx + 96, cy + 92);
+  ctx.stroke();
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/**
+ * Soft radial ambient-occlusion contact shadow decal for beneath furniture & feet.
+ */
+export function createContactShadowTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  const grad = ctx.createRadialGradient(
+    size / 2,
+    size / 2,
+    size * 0.08,
+    size / 2,
+    size / 2,
+    size * 0.5
+  );
+  grad.addColorStop(0, 'rgba(6, 4, 3, 0.72)');
+  grad.addColorStop(0.55, 'rgba(6, 4, 3, 0.34)');
+  grad.addColorStop(1, 'rgba(6, 4, 3, 0.0)');
+
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillRect(0, 0, size, size);
 
-  for (let y = 0; y < 256; y += 2) {
-    ctx.fillStyle =
-      y % 4 === 0 ? 'rgba(255, 244, 214, 0.08)' : 'rgba(68, 48, 18, 0.09)';
-    ctx.fillRect(0, y, 256, 1);
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-export function createProceduralTextures(): ProceduralTextureSet {
-  const oak = createOakTexture();
-  const leather = createLeatherTexture();
-  const carpet = createCarpetTexture();
-  const brass = createBrassTexture();
-
-  return {
-    oak,
-    leather,
-    carpet,
-    brass,
-    dispose() {
-      oak.dispose();
-      leather.dispose();
-      carpet.dispose();
-      brass.dispose();
-    },
-  };
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
 }
