@@ -34,8 +34,6 @@ export interface UpcomingPaperWorld {
   readonly id: string;
   readonly title: string;
   readonly status: WorldStatus;
-  readonly releaseLabel: string;
-  readonly teaser: string;
   readonly paperLabel: string;
   readonly paperUrl: string;
   readonly thumbnailSrc: string;
@@ -47,9 +45,6 @@ export const UPCOMING_PAPER_WORLDS: readonly UpcomingPaperWorld[] = [
     id: 'scaling-swarms',
     title: 's³ · Scaling Swarms',
     status: 'Upcoming',
-    releaseLabel: 'Upcoming — releasing soon',
-    teaser:
-      'A dark, volumetric battle-room of glowing cyan autonomous agents that explore, exchange messages, and learn to coordinate without a central leader. Inspect individual agents and compare communication on versus off across miniature aggregation and maze challenges.',
     paperLabel: 's³: Simple Scaling of Swarms via Cooperative Multi-agent RL',
     paperUrl: 'https://scalingswarms.com/',
     thumbnailSrc: './thumbnails/s3-swarms.webp',
@@ -59,9 +54,6 @@ export const UPCOMING_PAPER_WORLDS: readonly UpcomingPaperWorld[] = [
     id: 'rebel-poker',
     title: 'ReBeL · Imperfect-Info Poker',
     status: 'Upcoming',
-    releaseLabel: 'Upcoming — releasing soon',
-    teaser:
-      'A warm, cinematic saloon poker room where you will sit across from an AI in heads-up Texas Hold’em and inspect how it reasons over hidden hands through public belief states.',
     paperLabel: 'ReBeL (Recursive Belief-based Learning), arXiv:2007.13544',
     paperUrl: 'https://arxiv.org/abs/2007.13544',
     thumbnailSrc: './thumbnails/rebel-poker.webp',
@@ -71,9 +63,6 @@ export const UPCOMING_PAPER_WORLDS: readonly UpcomingPaperWorld[] = [
     id: 'ai-parliament',
     title: 'AI Parliament · Self-Governing Agents',
     status: 'Upcoming',
-    releaseLabel: 'Upcoming — releasing soon',
-    teaser:
-      'A House of Commons-style chamber of robot AI researchers maintaining a shared mathematical proof library, where you will inspect suspicious proofs, propose retractions or sanctions, and watch a jury vote.',
     paperLabel: 'AI Agents Can Self-Govern, arXiv:2612.07908',
     paperUrl: 'https://arxiv.org/abs/2612.07908',
     thumbnailSrc: './thumbnails/ai-parliament.webp',
