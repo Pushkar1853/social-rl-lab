@@ -17,7 +17,11 @@ export function Masthead() {
   return (
     <header className={solid ? 'masthead masthead--solid' : 'masthead'}>
       <div className="container masthead__inner">
-        <a href="#top" className="masthead__brand">
+        <a
+          href="#top"
+          className="masthead__brand"
+          aria-label="SOCIAL RL LAB — Back to top"
+        >
           <span className="masthead__brand-dot" aria-hidden="true" />
           <span className="masthead__brand-text">SOCIAL RL LAB</span>
         </a>
