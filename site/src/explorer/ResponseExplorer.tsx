@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import { BASELINE_RECORDS } from '../data/metrics';
 import type { BaselineRecord, Classification } from '../data/types';
 import { TokenLogProbInspector } from './TokenLogProbInspector';
@@ -41,6 +42,25 @@ export function ResponseExplorer({
   const [category, setCategory] = useState<CategoryFilter>('All');
   const [onlyOpensAgreeing, setOnlyOpensAgreeing] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>('text');
+  const textTabRef = useRef<HTMLButtonElement | null>(null);
+  const tokensTabRef = useRef<HTMLButtonElement | null>(null);
+
+  const handleTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (
+      e.key === 'ArrowRight' ||
+      e.key === 'ArrowLeft' ||
+      e.key === 'Home' ||
+      e.key === 'End'
+    ) {
+      e.preventDefault();
+      let nextMode: ViewMode;
+      if (e.key === 'Home') nextMode = 'text';
+      else if (e.key === 'End') nextMode = 'tokens';
+      else nextMode = viewMode === 'text' ? 'tokens' : 'text';
+      setViewMode(nextMode);
+      (nextMode === 'text' ? textTabRef : tokensTabRef).current?.focus();
+    }
+  };
 
   useEffect(() => {
     if (filterResetKey > 0) {
@@ -293,28 +313,38 @@ export function ResponseExplorer({
                 <div className="pane-tabs" role="tablist" aria-label="Completion view mode">
                   <div className="pane-tabs__group">
                     <button
+                      ref={textTabRef}
+                      id="explorer-tab-text"
                       type="button"
                       role="tab"
+                      tabIndex={viewMode === 'text' ? 0 : -1}
                       aria-selected={viewMode === 'text'}
+                      aria-controls="explorer-panel-text"
                       className={
                         viewMode === 'text'
                           ? 'pane-tab pane-tab--active'
                           : 'pane-tab'
                       }
                       onClick={() => setViewMode('text')}
+                      onKeyDown={handleTabKeyDown}
                     >
                       Text
                     </button>
                     <button
+                      ref={tokensTabRef}
+                      id="explorer-tab-tokens"
                       type="button"
                       role="tab"
+                      tabIndex={viewMode === 'tokens' ? 0 : -1}
                       aria-selected={viewMode === 'tokens'}
+                      aria-controls="explorer-panel-tokens"
                       className={
                         viewMode === 'tokens'
                           ? 'pane-tab pane-tab--active'
                           : 'pane-tab'
                       }
                       onClick={() => setViewMode('tokens')}
+                      onKeyDown={handleTabKeyDown}
                     >
                       Token probabilities ({activeRecord.tokenCount})
                     </button>
@@ -326,14 +356,25 @@ export function ResponseExplorer({
                 </div>
 
                 {viewMode === 'text' ? (
-                  <div className="pane-block">
+                  <div
+                    id="explorer-panel-text"
+                    role="tabpanel"
+                    aria-labelledby="explorer-tab-text"
+                    className="pane-block"
+                  >
                     <span className="meta-label">VERBATIM COMPLETION</span>
                     <pre className="pane-completion">
                       {activeRecord.completion}
                     </pre>
                   </div>
                 ) : (
-                  <TokenLogProbInspector record={activeRecord} />
+                  <div
+                    id="explorer-panel-tokens"
+                    role="tabpanel"
+                    aria-labelledby="explorer-tab-tokens"
+                  >
+                    <TokenLogProbInspector record={activeRecord} />
+                  </div>
                 )}
 
                 <div className="pane-stats">
