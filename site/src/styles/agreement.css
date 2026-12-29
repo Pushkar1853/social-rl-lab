@@ -4,6 +4,12 @@
    so Ocean OS Desktop Hub remains 100% isolated and unchanged.
    ============================================================ */
 
+html.agreement-world-mode,
+html.agreement-world-mode body,
+body.agreement-world-mode {
+  background-color: #FBF4E2;
+}
+
 .agreement-world {
   /* Archival surfaces */
   --am-paper: #FBF4E2;
@@ -1860,8 +1866,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f5ff32;
-  color: #101010;
+  background: #FBF4E2;
+  color: #2A1C12;
   font-family: var(--font-mono);
   font-size: 13px;
   text-transform: uppercase;
