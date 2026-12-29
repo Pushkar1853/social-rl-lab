@@ -66,7 +66,7 @@ export function AggregationSandbox() {
             01 / INFORMATION AGGREGATION
           </div>
           <div className="s3-badge s3-badge--sim">
-            Illustrative Interactive Simulation
+            Illustrative simulation
           </div>
         </div>
 
@@ -143,7 +143,7 @@ export function AggregationSandbox() {
                         y1={p1.y}
                         x2={p2.x}
                         y2={p2.y}
-                        stroke="#142938"
+                        stroke="var(--line)"
                         strokeWidth="1"
                         opacity="0.5"
                       />
@@ -163,7 +163,7 @@ export function AggregationSandbox() {
                     key={arc.id}
                     d={`M ${a.x} ${a.y} Q ${mx} ${my} ${b.x} ${b.y}`}
                     fill="none"
-                    stroke="#39DEFF"
+                    stroke="var(--ochre)"
                     strokeWidth="2"
                     opacity="0.88"
                   />
@@ -176,24 +176,25 @@ export function AggregationSandbox() {
                 const complete = agent.knowledge.size === state.n;
                 const radius = n <= 8 ? 22 : 16;
                 const stroke = agent.withheld && agent.sent
-                  ? '#FFAC65'
+                  ? 'var(--cool)'
                   : complete
-                  ? '#75E7BC'
+                  ? 'var(--settled)'
                   : agent.lastTool === 'message'
-                  ? '#39DEFF'
-                  : '#218BFF';
+                  ? 'var(--ochre)'
+                  : 'var(--silver)';
                 return (
                   <g key={agent.id} transform={`translate(${pos.x}, ${pos.y})`}>
                     <circle
                       r={radius}
-                      fill="#06111C"
+                      fill="var(--twilight)"
                       stroke={stroke}
-                      strokeWidth={complete || agent.lastTool === 'message' ? 2.4 : 1.5}
+                      strokeWidth={complete || agent.lastTool === 'message' ? 2.2 : 1.35}
+                      strokeDasharray={agent.withheld && agent.sent ? '3 3' : undefined}
                     />
                     <text
                       y="-2"
                       textAnchor="middle"
-                      fill="#EDF5FA"
+                      fill="var(--ink)"
                       fontSize={n <= 8 ? '12' : '10'}
                       fontFamily="var(--font-mono)"
                       fontWeight="600"
@@ -203,8 +204,8 @@ export function AggregationSandbox() {
                     <text
                       y={n <= 8 ? '12' : '10'}
                       textAnchor="middle"
-                      fill={agent.withheld && agent.sent ? '#FFAC65' : '#A0B5C5'}
-                      fontSize="9"
+                      fill={agent.withheld && agent.sent ? 'var(--ochre-lit)' : 'var(--cool)'}
+                      fontSize="9.5"
                       fontFamily="var(--font-mono)"
                     >
                       {agent.label}

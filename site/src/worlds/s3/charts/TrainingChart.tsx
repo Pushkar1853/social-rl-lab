@@ -12,19 +12,22 @@ const SERIES_META = [
   {
     id: 's3' as const,
     name: 's³ (Ours)',
-    color: '#39DEFF',
+    color: 'var(--ochre)',
+    dashArray: undefined,
     points: TRAINING_DYNAMICS_200.s3,
   },
   {
     id: 'onlineSft' as const,
     name: 's³: Online SFT',
-    color: '#A0B5C5',
+    color: 'var(--silver)',
+    dashArray: '6 4',
     points: TRAINING_DYNAMICS_200.onlineSft,
   },
   {
     id: 'individualReward' as const,
     name: 's³: Individual Reward',
-    color: '#FFAC65',
+    color: 'var(--cool)',
+    dashArray: '2 3',
     points: TRAINING_DYNAMICS_200.individualReward,
   },
 ] as const;
@@ -117,16 +120,16 @@ export function TrainingChart({ reducedMotion }: TrainingChartProps) {
                   y1={y}
                   x2={width - padRight}
                   y2={y}
-                  stroke="#233948"
+                  stroke="var(--line)"
                   strokeWidth="1"
                   strokeDasharray={v === 0 ? undefined : '2 3'}
                 />
                 <text
                   x={padLeft - 8}
-                  y={y + 3.5}
+                  y={y + 4}
                   textAnchor="end"
-                  fill="#A0B5C5"
-                  fontSize="10"
+                  fill="var(--cool)"
+                  fontSize="11.5"
                   fontFamily="var(--font-mono)"
                 >
                   {v}%
@@ -142,8 +145,8 @@ export function TrainingChart({ reducedMotion }: TrainingChartProps) {
               x={xScale(step)}
               y={height - 16}
               textAnchor="middle"
-              fill="#A0B5C5"
-              fontSize="10.5"
+              fill="var(--cool)"
+              fontSize="11.5"
               fontFamily="var(--font-mono)"
             >
               {step}
@@ -153,8 +156,8 @@ export function TrainingChart({ reducedMotion }: TrainingChartProps) {
             x={padLeft + plotW / 2}
             y={height - 2}
             textAnchor="middle"
-            fill="#A0B5C5"
-            fontSize="9.5"
+            fill="var(--cool)"
+            fontSize="10.5"
             fontFamily="var(--font-mono)"
           >
             TRAINING STEP (1 – 200)
@@ -167,7 +170,7 @@ export function TrainingChart({ reducedMotion }: TrainingChartProps) {
               y1={padTop}
               x2={xScale(steps[activeIdx])}
               y2={height - padBottom}
-              stroke="#EDF5FA"
+              stroke="var(--ink)"
               strokeWidth="1"
               opacity="0.28"
             />
@@ -185,7 +188,8 @@ export function TrainingChart({ reducedMotion }: TrainingChartProps) {
                   points={polyline}
                   fill="none"
                   stroke={s.color}
-                  strokeWidth={s.id === 's3' ? 2.5 : 1.8}
+                  strokeWidth={2}
+                  strokeDasharray={s.dashArray}
                 />
                 {activeIdx !== null && (
                   <circle
@@ -193,7 +197,7 @@ export function TrainingChart({ reducedMotion }: TrainingChartProps) {
                     cy={yScale(s.points[activeIdx][1])}
                     r="4.5"
                     fill={s.color}
-                    stroke="#02060B"
+                    stroke="var(--night)"
                     strokeWidth="1.2"
                   />
                 )}
@@ -209,13 +213,13 @@ export function TrainingChart({ reducedMotion }: TrainingChartProps) {
             const alignEnd = ann.step > 150;
             return (
               <g key={ann.label}>
-                <circle cx={x} cy={y} r="4" fill="#EDF5FA" />
+                <circle cx={x} cy={y} r="4" fill="var(--ink)" />
                 <text
                   x={alignEnd ? x - 10 : x + 10}
                   y={ann.series === 's3' ? y - 10 : y - 8}
                   textAnchor={alignEnd ? 'end' : 'start'}
-                  fill="#EDF5FA"
-                  fontSize="10.5"
+                  fill="var(--ink)"
+                  fontSize="11.5"
                   fontFamily="var(--font-mono)"
                 >
                   {ann.label}

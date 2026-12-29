@@ -1,94 +1,81 @@
-import { NARRATIVE_BEATS } from './data/narrative';
+import { BRIDGE_DIVERGENCE_ROWS, BRIDGE_POINTS } from './data/narrative';
+import { PAPER_LINKS } from './data/paperResults';
 
-interface SwarmNarrativeProps {
-  activeBeat: number;
-  reducedMotion: boolean;
-  onSelectBeat: (index: number) => void;
-}
-
-export function SwarmNarrative({
-  activeBeat,
-  reducedMotion,
-  onSelectBeat,
-}: SwarmNarrativeProps) {
+export function SwarmNarrative() {
   return (
-    <div className="s3-narrative__chapters">
-      {reducedMotion && (
-        <div
-          className="s3-narrative__step-nav"
-          role="tablist"
-          aria-label="Narrative chapters"
-        >
-          {NARRATIVE_BEATS.map((beat) => (
-            <button
-              key={beat.code}
-              type="button"
-              role="tab"
-              aria-selected={activeBeat === beat.index}
-              className={`s3-chip${activeBeat === beat.index ? ' s3-chip--active' : ''}`}
-              onClick={() => onSelectBeat(beat.index)}
-            >
-              {beat.code} · {beat.title}
-            </button>
+    <section
+      id="s3-bridge"
+      className="s3-section s3-bridge"
+      aria-labelledby="s3-bridge-heading"
+    >
+      <div className="s3-container">
+        <div className="s3-section__header">
+          <div className="s3-section__eyebrow">FROM FLOCK TO LANGUAGE SWARMS</div>
+          <div className="s3-badge s3-badge--paper">
+            Mechanism Distinction · arXiv:2611.08615
+          </div>
+        </div>
+
+        <h2 id="s3-bridge-heading" className="s3-section__title">
+          A heading fits in one call. What if each agent holds a different piece
+          of the answer?
+        </h2>
+
+        <p className="s3-prose">
+          The sky above demonstrates how a single local heading can travel
+          farther than any one participant can see, and how a turn can spread
+          without everyone receiving the message. The{' '}
+          <a
+            href={PAPER_LINKS.arxiv}
+            target="_blank"
+            rel="noreferrer"
+            className="s3-link"
+          >
+            s³ paper (arXiv:2611.08615)
+          </a>{' '}
+          studies a harder regime: language agents trained with cooperative
+          rewards and asynchronous message tools, where each teammate begins
+          with private information and must coordinate without a prescribed
+          protocol.
+        </p>
+
+        <hr className="s3-rule" />
+
+        <div className="s3-bridge-grid">
+          {BRIDGE_POINTS.map((item) => (
+            <article key={item.code} className="s3-bridge-card">
+              <div className="s3-bridge-card__meta">
+                <span className="s3-mono">{item.code}</span>
+                <span>{item.label}</span>
+              </div>
+              <h3 className="s3-bridge-card__title">{item.title}</h3>
+              <p className="s3-prose s3-prose--compact">{item.body}</p>
+            </article>
           ))}
         </div>
-      )}
 
-      {NARRATIVE_BEATS.map((beat) => {
-        const isActive = activeBeat === beat.index;
-        return (
-          <article
-            key={beat.code}
-            id={`s3-beat-${beat.code}`}
-            className={`s3-beat${isActive ? ' s3-beat--active' : ''}`}
-            data-beat={beat.index}
-          >
-            <div className="s3-beat__card">
-              <div className="s3-beat__meta">
-                <span className="s3-beat__code">{beat.code}</span>
-                <span className="s3-beat__divider" aria-hidden="true">
-                  —
-                </span>
-                <span className="s3-beat__label">{beat.title}</span>
-                <span className="s3-beat__cohort">
-                  COHORT N = {beat.cohortSize}
-                </span>
-              </div>
-
-              <h2 className="s3-beat__lead">{beat.lead}</h2>
-              <p className="s3-beat__body">{beat.body}</p>
-
-              {beat.callout && (
-                <p className="s3-beat__callout">{beat.callout}</p>
-              )}
-
-              {beat.divergenceTable && (
-                <div className="s3-beat__divergence">
-                  <div className="s3-badge s3-badge--paper">
-                    Actual Experimental Results (arXiv:2611.08615)
-                  </div>
-                  <table className="s3-mini-table">
-                    <thead>
-                      <tr>
-                        <th>Task</th>
-                        <th className="s3-num">Actual s³ result</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {beat.divergenceTable.map((row) => (
-                        <tr key={row.task}>
-                          <td>{row.task}</td>
-                          <td className="s3-num">{row.result}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          </article>
-        );
-      })}
-    </div>
+        <div className="s3-bridge-divergence">
+          <span className="s3-badge s3-badge--paper">
+            Reported Zero-Shot Divergence (Trained at N = 4)
+          </span>
+          <table className="s3-mini-table">
+            <thead>
+              <tr>
+                <th>Task</th>
+                <th className="s3-num">Reported s³ solve rate</th>
+              </tr>
+            </thead>
+            <tbody>
+              {BRIDGE_DIVERGENCE_ROWS.map((row) => (
+                <tr key={row.task}>
+                  <td>{row.task}</td>
+                  <td className="s3-num">{row.result}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   );
 }

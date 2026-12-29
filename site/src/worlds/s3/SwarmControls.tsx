@@ -1,212 +1,139 @@
-import type {
-  FormationMode,
-  PointerMode,
-  SwarmTriggerEvent,
-} from './simulation/swarmTypes';
+import { useState } from 'react';
+import { FlightIcon } from './FlightIcon';
+import type { Size } from './flight/types';
+
+const FLOCK_SIZES: readonly Size[] = [4, 8, 16, 128];
 
 interface SwarmControlsProps {
-  agentCount: number;
-  cohortSize: number;
-  selectedCount: number;
-  webglReady: boolean;
-  formation: FormationMode;
-  pointerMode: PointerMode;
-  communicationEnabled: boolean;
-  onFormationChange: (mode: FormationMode) => void;
-  onPointerModeChange: (mode: PointerMode) => void;
-  onCommunicationChange: (enabled: boolean) => void;
-  onTrigger: (event: SwarmTriggerEvent) => void;
-  onSelectCohort: () => void;
-  onInspectNext: () => void;
+  size: Size;
+  comms: boolean;
+  follow: boolean;
+  disabled: boolean;
+  onToggleComms: () => void;
+  onEmitSignal: () => void;
+  onToggleFollow: () => void;
+  onSizeChange: (size: Size) => void;
+  onExploreResearch: () => void;
 }
 
-const FORMATIONS: ReadonlyArray<{ id: FormationMode; label: string }> = [
-  { id: 'free', label: 'Free' },
-  { id: 'ring', label: 'Ring' },
-  { id: 'sphere', label: 'Sphere' },
-  { id: 'grid', label: 'Grid' },
-];
-
-const POINTER_MODES: ReadonlyArray<{
-  id: PointerMode;
-  label: string;
-  hint: string;
-}> = [
-  { id: 'inspect', label: 'Inspect', hint: 'Click agent · Shift+drag marquee' },
-  { id: 'attract', label: 'Attract', hint: 'Cursor gravity well' },
-  { id: 'repel', label: 'Repel', hint: 'Cursor repulsion field' },
-  { id: 'select', label: 'Select', hint: 'Drag box to multi-select' },
-];
-
 export function SwarmControls({
-  agentCount,
-  cohortSize,
-  selectedCount,
-  webglReady,
-  formation,
-  pointerMode,
-  communicationEnabled,
-  onFormationChange,
-  onPointerModeChange,
-  onCommunicationChange,
-  onTrigger,
-  onSelectCohort,
-  onInspectNext,
+  size,
+  comms,
+  follow,
+  disabled,
+  onToggleComms,
+  onEmitSignal,
+  onToggleFollow,
+  onSizeChange,
+  onExploreResearch,
 }: SwarmControlsProps) {
-  const formationScope =
-    selectedCount > 0 ? `${selectedCount} selected` : `N=${cohortSize} cohort`;
+  const [signalFlash, setSignalFlash] = useState(false);
+
+  const handleEmit = () => {
+    if (disabled) return;
+    setSignalFlash(true);
+    window.setTimeout(() => setSignalFlash(false), 160);
+    onEmitSignal();
+  };
 
   return (
-    <div
-      className="s3-control-deck"
-      role="region"
-      aria-label="Battle Room swarm controls"
-    >
-      <div className="s3-control-deck__head">
-        <span className="s3-control-deck__title">SWARM CONTROL</span>
-        <span className="s3-control-deck__scope s3-mono">
-          {formation !== 'free' ? `TARGET: ${formationScope}` : 'SIMULATION'}
-        </span>
+    <div className="s3-rail" role="group" aria-label="Flock controls">
+      <div className="s3-rail__row s3-rail__row--primary">
+        <button
+          type="button"
+          className={`s3-rail-btn s3-rail-btn--comms${comms ? ' is-on' : ''}`}
+          aria-label="Comms"
+          aria-pressed={comms}
+          disabled={disabled}
+          onClick={onToggleComms}
+        >
+          <span className="s3-comms-dot" aria-hidden="true" />
+          <FlightIcon name="comms" className="s3-rail-btn__icon" />
+          <span className="s3-rail-btn__label">
+            Comms {comms ? 'On' : 'Off'}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className={`s3-rail-btn s3-rail-btn--signal${signalFlash ? ' is-flashing' : ''}`}
+          aria-label="Send signal"
+          disabled={disabled}
+          onClick={handleEmit}
+        >
+          <FlightIcon name="signal" className="s3-rail-btn__icon" />
+          <span className="s3-rail-btn__label s3-label-full">Send signal</span>
+          <span className="s3-rail-btn__label s3-label-short" aria-hidden="true">
+            Signal
+          </span>
+          <kbd className="s3-keycap" aria-hidden="true">
+            Space
+          </kbd>
+        </button>
+
+        <button
+          type="button"
+          className={`s3-rail-btn s3-rail-btn--follow${follow ? ' is-on' : ''}`}
+          aria-label="Follow focal bird"
+          aria-pressed={follow}
+          disabled={disabled}
+          onClick={onToggleFollow}
+        >
+          <FlightIcon name="follow" className="s3-rail-btn__icon" />
+          <span className="s3-rail-btn__label">
+            Follow {follow ? 'On' : 'Off'}
+          </span>
+        </button>
       </div>
 
-      <div className="s3-control-deck__rows">
-        <div className="s3-control-row">
-          <span className="s3-control-row__label">FORMATION</span>
-          <div
-            className="s3-control-group"
-            role="group"
-            aria-label="Swarm formation"
-          >
-            {FORMATIONS.map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                className="s3-control"
-                aria-pressed={formation === f.id}
-                disabled={!webglReady}
-                onClick={() => onFormationChange(f.id)}
-              >
-                {f.label}
-              </button>
-            ))}
+      <div className="s3-rail__row s3-rail__row--secondary">
+        <fieldset className="s3-size-group" disabled={disabled}>
+          <legend className="s3-size-group__legend">
+            Flock size
+            <span className="s3-sr-only">
+              {' '}
+              (4, 8, 16, or 128 illustrative)
+            </span>
+          </legend>
+          <div className="s3-size-segments">
+            {FLOCK_SIZES.map((opt) => {
+              const checked = size === opt;
+              return (
+                <label
+                  key={opt}
+                  className={`s3-size-seg${checked ? ' is-selected' : ''}`}
+                >
+                  <input
+                    type="radio"
+                    name="s3-flock-size"
+                    value={opt}
+                    checked={checked}
+                    aria-label={
+                      opt === 128 ? '128 birds, illustrative' : `${opt} birds`
+                    }
+                    onChange={() => onSizeChange(opt)}
+                  />
+                  <span>{opt}</span>
+                </label>
+              );
+            })}
           </div>
-        </div>
+        </fieldset>
 
-        <div className="s3-control-row">
-          <span className="s3-control-row__label">TRIGGER</span>
-          <div
-            className="s3-control-group"
-            role="group"
-            aria-label="Swarm trigger events"
-          >
-            <button
-              type="button"
-              className="s3-control s3-control--primary"
-              disabled={!webglReady || !communicationEnabled}
-              title={
-                communicationEnabled
-                  ? 'Emit a coordinated optical broadcast wave'
-                  : 'Enable Battle Room communication to broadcast'
-              }
-              onClick={() => onTrigger('broadcast')}
-            >
-              Broadcast
-            </button>
-            <button
-              type="button"
-              className="s3-control"
-              disabled={!webglReady}
-              title={
-                communicationEnabled
-                  ? 'Synchronize cohort alignment and peer messages'
-                  : 'Synchronize local movement only (communication off)'
-              }
-              onClick={() => onTrigger('coordinate')}
-            >
-              {communicationEnabled ? 'Coordinate' : 'Align (Local)'}
-            </button>
-            <button
-              type="button"
-              className="s3-control"
-              disabled={!webglReady}
-              onClick={() => onTrigger('scatter')}
-            >
-              Scatter
-            </button>
-          </div>
-        </div>
-
-        <div className="s3-control-row">
-          <span className="s3-control-row__label">POINTER</span>
-          <div
-            className="s3-control-group"
-            role="group"
-            aria-label="Canvas pointer mode"
-          >
-            {POINTER_MODES.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                className="s3-control"
-                aria-pressed={pointerMode === m.id}
-                disabled={!webglReady}
-                title={m.hint}
-                onClick={() => onPointerModeChange(m.id)}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="s3-control-row s3-control-row--split">
-          <span className="s3-control-row__label">COMMS</span>
-          <div className="s3-control-group">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={communicationEnabled}
-              aria-label="Battle Room communication"
-              className="s3-control s3-control--switch"
-              disabled={!webglReady}
-              onClick={() => onCommunicationChange(!communicationEnabled)}
-            >
-              <span
-                className={`s3-status-dot${
-                  communicationEnabled ? ' s3-status-dot--on' : ''
-                }`}
-                aria-hidden="true"
-              />
-              <span>{communicationEnabled ? 'ON' : 'OFF'}</span>
-            </button>
-            <button
-              type="button"
-              className="s3-control"
-              disabled={!webglReady}
-              onClick={onSelectCohort}
-              title="Select all agents in the active cohort"
-            >
-              Select Cohort
-            </button>
-            <button
-              type="button"
-              className="s3-control"
-              onClick={onInspectNext}
-            >
-              {selectedCount === 0 ? 'Inspect' : 'Next'}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div className="s3-control-deck__foot s3-mono">
-        <span>{agentCount} AGENTS</span>
-        <span aria-hidden="true">·</span>
-        <span>N = {cohortSize} COHORT</span>
-        <span aria-hidden="true">·</span>
-        <span className={selectedCount > 0 ? 's3-cyan' : ''}>
-          {selectedCount} SELECTED
-        </span>
+        <button
+          type="button"
+          className="s3-rail-btn s3-rail-btn--research"
+          aria-label="Explore research"
+          onClick={onExploreResearch}
+        >
+          <FlightIcon name="research" className="s3-rail-btn__icon" />
+          <span className="s3-rail-btn__label s3-label-full">
+            Explore research
+          </span>
+          <span className="s3-rail-btn__label s3-label-short" aria-hidden="true">
+            Research
+          </span>
+        </button>
       </div>
     </div>
   );

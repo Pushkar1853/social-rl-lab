@@ -94,21 +94,21 @@ export const AGGREGATION_BARS_N4: readonly BarDatum[] = [
     name: 's³ (Ours)',
     value: AGGREGATION.s3[N4_INDEX][0],
     se: AGGREGATION.s3[N4_INDEX][1],
-    color: '#39DEFF',
+    color: 'var(--ochre)',
   },
   {
     id: 'onlineSft',
     name: 's³: Online SFT',
     value: AGGREGATION.onlineSft[N4_INDEX][0],
     se: AGGREGATION.onlineSft[N4_INDEX][1],
-    color: '#A0B5C5',
+    color: 'var(--silver)',
   },
   {
     id: 'individual',
     name: 's³: Individual Reward',
     value: AGGREGATION.individual[N4_INDEX][0],
     se: AGGREGATION.individual[N4_INDEX][1],
-    color: '#FFAC65',
+    color: 'var(--cool)',
   },
 ] as const;
 
@@ -118,28 +118,28 @@ export const EXPLORATION_BARS_N4: readonly BarDatum[] = [
     name: 's³ (Ours)',
     value: EXPLORATION.s3[N4_INDEX][0],
     se: EXPLORATION.s3[N4_INDEX][1],
-    color: '#39DEFF',
+    color: 'var(--ochre)',
   },
   {
     id: 'individual',
     name: 's³: Individual Reward',
     value: EXPLORATION_INDIVIDUAL_N4[0],
     se: EXPLORATION_INDIVIDUAL_N4[1],
-    color: '#75E7BC',
+    color: 'var(--cool)',
   },
   {
     id: 'solo',
     name: 'Solo Best-of-4',
     value: EXPLORATION.solo[N4_INDEX][0],
     se: EXPLORATION.solo[N4_INDEX][1],
-    color: '#A0B5C5',
+    color: 'var(--silver)',
   },
   {
     id: 'noCommunication',
     name: 's³: No Communication',
     value: EXPLORATION.noCommunication[N4_INDEX][0],
     se: EXPLORATION.noCommunication[N4_INDEX][1],
-    color: '#FFAC65',
+    color: 'var(--settled)',
   },
 ] as const;
 

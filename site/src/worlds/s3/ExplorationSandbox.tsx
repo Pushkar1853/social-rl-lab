@@ -13,14 +13,14 @@ import {
 
 const N_OPTIONS: readonly ExplorationN[] = [2, 4, 6, 8];
 const AGENT_COLORS = [
-  '#39DEFF',
-  '#75E7BC',
-  '#218BFF',
-  '#FFAC65',
-  '#93C5FD',
-  '#5EEAD4',
-  '#60A5FA',
-  '#FCD34D',
+  'var(--ochre)',
+  'var(--settled)',
+  'var(--silver)',
+  'var(--ochre-lit)',
+  'var(--ink)',
+  'var(--cool)',
+  'var(--mist)',
+  'var(--light)',
 ];
 
 export function ExplorationSandbox() {
@@ -71,7 +71,7 @@ export function ExplorationSandbox() {
             02 / DECENTRALIZED EXPLORATION
           </div>
           <div className="s3-badge s3-badge--sim">
-            Illustrative Interactive Simulation
+            Illustrative simulation
           </div>
         </div>
 
@@ -129,16 +129,16 @@ export function ExplorationSandbox() {
             <div className="s3-tree-toolbar">
               <div className="s3-legend-inline">
                 <span>
-                  <i style={{ background: '#233948' }} /> Unexplored
+                  <i style={{ background: 'var(--slate)' }} /> Unexplored
                 </span>
                 <span>
-                  <i style={{ background: '#39DEFF' }} /> Explored
+                  <i style={{ background: 'var(--settled)' }} /> Explored
                 </span>
                 <span>
-                  <i style={{ background: '#FFAC65' }} /> Duplicate search
+                  <i style={{ background: 'var(--ochre)' }} /> Duplicate search
                 </span>
                 <span>
-                  <i style={{ background: '#75E7BC' }} /> Exit
+                  <i style={{ background: 'var(--ink)' }} /> Exit
                 </span>
               </div>
               <div className="s3-zoom-controls">
@@ -176,12 +176,12 @@ export function ExplorationSandbox() {
                 const isClaimed = comms && state.claims.has(room.id) && visits === 0;
                 const stroke =
                   visits > 1
-                    ? '#FFAC65'
+                    ? 'var(--ochre)'
                     : visits === 1
-                    ? '#39DEFF'
+                    ? 'var(--settled)'
                     : isClaimed
-                    ? '#218BFF'
-                    : '#142938';
+                    ? 'var(--silver)'
+                    : 'var(--slate)';
                 return (
                   <line
                     key={`e-${room.id}`}
@@ -208,8 +208,8 @@ export function ExplorationSandbox() {
                         cx={room.x}
                         cy={room.y}
                         r={found ? 7.5 : 5}
-                        fill={found ? '#75E7BC' : '#06111C'}
-                        stroke="#75E7BC"
+                        fill={found ? 'var(--ochre-lit)' : 'var(--twilight)'}
+                        stroke="var(--ink)"
                         strokeWidth="2"
                       />
                     </g>
@@ -224,10 +224,10 @@ export function ExplorationSandbox() {
                     r={room.id === 0 ? 4.5 : visits > 1 ? 2.6 : 2.1}
                     fill={
                       room.id === 0
-                        ? '#D5FAFF'
+                        ? 'var(--ink)'
                         : visits > 1
-                        ? '#FFAC65'
-                        : '#39DEFF'
+                        ? 'var(--ochre)'
+                        : 'var(--settled)'
                     }
                   />
                 );
@@ -246,7 +246,7 @@ export function ExplorationSandbox() {
                     <circle
                       r="3.8"
                       fill={col}
-                      stroke="#02060B"
+                      stroke="var(--night)"
                       strokeWidth="1.2"
                     />
                   </g>

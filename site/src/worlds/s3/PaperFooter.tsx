@@ -77,7 +77,7 @@ export function PaperFooter({
             className="s3-btn s3-btn--primary"
             onClick={onBackToSwarm}
           >
-            ↑ Back to swarm
+            ↑ Return to flock
           </button>
         </div>
       </div>

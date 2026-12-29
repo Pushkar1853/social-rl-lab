@@ -62,16 +62,16 @@ export function BarChart({
                   y1={padTop - 4}
                   x2={x}
                   y2={height - padBottom}
-                  stroke="#233948"
+                  stroke="var(--line)"
                   strokeWidth="1"
                   strokeDasharray={tick === 0 ? undefined : '2 3'}
                 />
                 <text
                   x={x}
-                  y={height - 12}
+                  y={height - 10}
                   textAnchor="middle"
-                  fill="#A0B5C5"
-                  fontSize="10"
+                  fill="var(--cool)"
+                  fontSize="11.5"
                   fontFamily="var(--font-mono)"
                 >
                   {tick}%
@@ -115,8 +115,8 @@ export function BarChart({
                   x={padLeft - 10}
                   y={yCenter + 4}
                   textAnchor="end"
-                  fill="#EDF5FA"
-                  fontSize="11.5"
+                  fill="var(--ink)"
+                  fontSize="12"
                   fontFamily="var(--font-mono)"
                 >
                   {d.name}
@@ -129,13 +129,22 @@ export function BarChart({
                   width={barW}
                   height={barH}
                   rx="2"
-                  fill={d.color}
-                  opacity="0.88"
+                  fill={d.id === 'noCommunication' ? 'transparent' : d.color}
+                  stroke={d.color}
+                  strokeWidth={d.id === 'noCommunication' ? 1.5 : 1}
+                  strokeDasharray={
+                    d.id === 'onlineSft' || d.id === 'solo'
+                      ? '6 3'
+                      : d.id === 'individual'
+                      ? '2 2'
+                      : undefined
+                  }
+                  opacity={d.id === 's3' ? 0.92 : 0.85}
                 />
 
                 {/* Mean ± SE whiskers */}
                 {seLow !== null && seHigh !== null && (
-                  <g stroke="#EDF5FA" strokeWidth="1.4">
+                  <g stroke="var(--ink)" strokeWidth="1">
                     <line
                       x1={xScale(seLow)}
                       y1={yCenter}
@@ -160,8 +169,8 @@ export function BarChart({
                 <text
                   x={xScale(d.value) + (d.se ? Math.max(10, (d.se / 100) * plotW + 8) : 8)}
                   y={yCenter + 4}
-                  fill="#EDF5FA"
-                  fontSize="11"
+                  fill="var(--ink)"
+                  fontSize="12"
                   fontFamily="var(--font-mono)"
                 >
                   {d.value.toFixed(2)}%

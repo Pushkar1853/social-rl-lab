@@ -16,22 +16,24 @@ const AGGREGATION_SCALING_SERIES: readonly ScalingSeries[] = [
   {
     id: 's3',
     name: 's³ (Ours)',
-    color: '#39DEFF',
+    color: 'var(--ochre)',
     marker: 'circle',
     points: AGGREGATION.s3,
   },
   {
     id: 'onlineSft',
     name: 's³: Online SFT',
-    color: '#A0B5C5',
+    color: 'var(--silver)',
     marker: 'square',
+    dashArray: '6 4',
     points: AGGREGATION.onlineSft,
   },
   {
     id: 'individual',
     name: 's³: Individual Reward',
-    color: '#FFAC65',
-    marker: 'triangle',
+    color: 'var(--cool)',
+    marker: 'diamond',
+    dashArray: '2 3',
     points: AGGREGATION.individual,
   },
 ];
@@ -40,22 +42,24 @@ const EXPLORATION_SCALING_SERIES: readonly ScalingSeries[] = [
   {
     id: 's3',
     name: 's³ (Ours)',
-    color: '#39DEFF',
+    color: 'var(--ochre)',
     marker: 'circle',
     points: EXPLORATION.s3,
   },
   {
     id: 'solo',
     name: 'Solo Best-of-N',
-    color: '#A0B5C5',
-    marker: 'hollowCircle',
+    color: 'var(--silver)',
+    marker: 'square',
+    dashArray: '6 4',
     points: EXPLORATION.solo,
   },
   {
     id: 'noCommunication',
     name: 's³: No Communication',
-    color: '#FFAC65',
-    marker: 'diamond',
+    color: 'var(--settled)',
+    marker: 'hollowCircle',
+    dashArray: '7 3 2 3',
     points: EXPLORATION.noCommunication,
   },
 ];
@@ -71,12 +75,12 @@ export function ResearchResults({ reducedMotion }: ResearchResultsProps) {
         <div className="s3-section__header">
           <div className="s3-section__eyebrow">THE EVIDENCE</div>
           <div className="s3-badge s3-badge--paper">
-            Actual Experimental Results (arXiv:2611.08615)
+            Reported results · arXiv:2611.08615
           </div>
         </div>
 
         <h2 id="s3-evidence-heading" className="s3-section__title">
-          Actual Paper Results
+          Reported Paper Results
         </h2>
         <p className="s3-prose">
           All values below are exact empirical measurements from{' '}

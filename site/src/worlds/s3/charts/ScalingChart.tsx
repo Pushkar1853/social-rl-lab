@@ -13,6 +13,7 @@ export interface ScalingSeries {
   readonly name: string;
   readonly color: string;
   readonly marker: MarkerShape;
+  readonly dashArray?: string;
   readonly points: readonly Point[];
 }
 
@@ -35,9 +36,9 @@ function renderMarker(
   const r = active ? 5.5 : 4;
   switch (shape) {
     case 'circle':
-      return <circle cx={x} cy={y} r={r} fill={color} stroke="#02060B" strokeWidth="1" />;
+      return <circle cx={x} cy={y} r={r} fill={color} stroke="var(--night)" strokeWidth="1" />;
     case 'hollowCircle':
-      return <circle cx={x} cy={y} r={r} fill="#06111C" stroke={color} strokeWidth="2" />;
+      return <circle cx={x} cy={y} r={r} fill="var(--twilight)" stroke={color} strokeWidth="2" />;
     case 'square':
       return (
         <rect
@@ -46,7 +47,7 @@ function renderMarker(
           width={r * 2}
           height={r * 2}
           fill={color}
-          stroke="#02060B"
+          stroke="var(--night)"
           strokeWidth="1"
         />
       );
@@ -56,7 +57,7 @@ function renderMarker(
         <polygon
           points={`${x},${y - h} ${x + h},${y + h * 0.8} ${x - h},${y + h * 0.8}`}
           fill={color}
-          stroke="#02060B"
+          stroke="var(--night)"
           strokeWidth="1"
         />
       );
@@ -67,7 +68,7 @@ function renderMarker(
         <polygon
           points={`${x},${y - d} ${x + d},${y} ${x},${y + d} ${x - d},${y}`}
           fill={color}
-          stroke="#02060B"
+          stroke="var(--night)"
           strokeWidth="1"
         />
       );
@@ -164,16 +165,16 @@ export function ScalingChart({
                   y1={y}
                   x2={width - padRight}
                   y2={y}
-                  stroke="#233948"
+                  stroke="var(--line)"
                   strokeWidth="1"
                   strokeDasharray={v === 0 ? undefined : '2 3'}
                 />
                 <text
                   x={padLeft - 8}
-                  y={y + 3.5}
+                  y={y + 4}
                   textAnchor="end"
-                  fill="#A0B5C5"
-                  fontSize="10"
+                  fill="var(--cool)"
+                  fontSize="11.5"
                   fontFamily="var(--font-mono)"
                 >
                   {v}%
@@ -189,16 +190,16 @@ export function ScalingChart({
               y1={padTop - 6}
               x2={xScale(TRAINING_TEAM_SIZE)}
               y2={height - padBottom}
-              stroke="#39DEFF"
-              strokeWidth="1.2"
+              stroke="var(--ochre)"
+              strokeWidth="1"
               strokeDasharray="4 4"
-              opacity="0.7"
+              opacity="0.72"
             />
             <text
               x={xScale(TRAINING_TEAM_SIZE) + 6}
               y={padTop + 4}
-              fill="#39DEFF"
-              fontSize="9"
+              fill="var(--ochre)"
+              fontSize="10.5"
               fontFamily="var(--font-mono)"
               letterSpacing="0.06em"
             >
@@ -215,8 +216,8 @@ export function ScalingChart({
                 x={x}
                 y={height - 16}
                 textAnchor="middle"
-                fill={activeIdx !== null && TEAM_SIZES[activeIdx] === n ? '#EDF5FA' : '#A0B5C5'}
-                fontSize="10.5"
+                fill={activeIdx !== null && TEAM_SIZES[activeIdx] === n ? 'var(--ink)' : 'var(--cool)'}
+                fontSize="11.5"
                 fontFamily="var(--font-mono)"
                 fontWeight={activeIdx !== null && TEAM_SIZES[activeIdx] === n ? '600' : '400'}
               >
@@ -228,8 +229,8 @@ export function ScalingChart({
             x={padLeft + plotW / 2}
             y={height - 2}
             textAnchor="middle"
-            fill="#A0B5C5"
-            fontSize="9.5"
+            fill="var(--cool)"
+            fontSize="10.5"
             fontFamily="var(--font-mono)"
           >
             TEAM SIZE (N AGENTS)
@@ -242,7 +243,7 @@ export function ScalingChart({
               y1={padTop}
               x2={xScale(TEAM_SIZES[activeIdx])}
               y2={height - padBottom}
-              stroke="#EDF5FA"
+              stroke="var(--ink)"
               strokeWidth="1"
               opacity="0.25"
             />
@@ -261,7 +262,8 @@ export function ScalingChart({
                   points={polyline}
                   fill="none"
                   stroke={s.color}
-                  strokeWidth={s.id === 's3' ? 2.4 : 1.75}
+                  strokeWidth={2}
+                  strokeDasharray={s.dashArray}
                 />
                 {s.points.map((pt, i) => {
                   const x = xScale(TEAM_SIZES[i]);
@@ -270,7 +272,7 @@ export function ScalingChart({
                   return (
                     <g key={i}>
                       {se !== null && se > 0 && (
-                        <g stroke={s.color} strokeWidth="1.2" opacity="0.8">
+                        <g stroke={s.color} strokeWidth="1" opacity="0.82">
                           <line
                             x1={x}
                             y1={yScale(Math.min(100, pt[0] + se))}

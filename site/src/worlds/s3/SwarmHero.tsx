@@ -1,197 +1,345 @@
-import type {
-  FormationMode,
-  PointerMode,
-  SwarmTriggerEvent,
-} from './simulation/swarmTypes';
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react';
+import { FlightIcon } from './FlightIcon';
+import { FlightReadout } from './FlightReadout';
 import { SwarmControls } from './SwarmControls';
+import { mountFlight } from './flight/controller';
+import type {
+  FlightController,
+  Readout,
+  Settings,
+  Size,
+} from './flight/types';
+
+export interface SwarmHeroHandle {
+  focusCanvas: () => void;
+}
 
 interface SwarmHeroProps {
-  agentCount: number;
-  cohortSize: number;
-  selectedCount: number;
-  webglReady: boolean;
-  heroCollapsed: boolean;
-  selectedAgentId: number | null;
-  formation: FormationMode;
-  pointerMode: PointerMode;
-  communicationEnabled: boolean;
-  onFormationChange: (mode: FormationMode) => void;
-  onPointerModeChange: (mode: PointerMode) => void;
-  onCommunicationChange: (enabled: boolean) => void;
-  onTrigger: (event: SwarmTriggerEvent) => void;
-  onSelectAgent: (id: number) => void;
-  onSelectCohort: () => void;
-  onExploreClick: () => void;
+  reducedMotion: boolean;
+  onExitToDesktop: () => void;
+  onExploreResearch: () => void;
 }
 
-const FALLBACK_NODES = [
-  { id: 0, x: 580, y: 210, cohort: true },
-  { id: 1, x: 740, y: 310, cohort: true },
-  { id: 2, x: 640, y: 460, cohort: true },
-  { id: 3, x: 830, y: 230, cohort: true },
-  { id: 4, x: 510, y: 340, cohort: false },
-  { id: 5, x: 700, y: 150, cohort: false },
-  { id: 6, x: 880, y: 380, cohort: false },
-  { id: 7, x: 560, y: 520, cohort: false },
-  { id: 8, x: 780, y: 510, cohort: false },
-  { id: 9, x: 920, y: 270, cohort: false },
-  { id: 10, x: 470, y: 240, cohort: false },
-  { id: 11, x: 660, y: 330, cohort: false },
-];
+const INITIAL_READOUT: Readout = {
+  focalId: 1,
+  neighbors: 0,
+  reached: null,
+  maxHop: null,
+  alignment: 0,
+};
 
-export function SwarmHero({
-  agentCount,
-  cohortSize,
-  selectedCount,
-  webglReady,
-  heroCollapsed,
-  selectedAgentId,
-  formation,
-  pointerMode,
-  communicationEnabled,
-  onFormationChange,
-  onPointerModeChange,
-  onCommunicationChange,
-  onTrigger,
-  onSelectAgent,
-  onSelectCohort,
-  onExploreClick,
-}: SwarmHeroProps) {
-  return (
-    <div className={`s3-hero${heroCollapsed ? ' s3-hero--collapsed' : ''}`}>
-      {!webglReady && (
-        <svg
-          className="s3-hero__fallback-svg"
-          viewBox="0 0 1000 640"
-          role="img"
-          aria-label="Illustrative static fallback projection of autonomous swarm agents"
-        >
-          <polygon
-            points="220,40 780,40 940,180 940,460 780,600 220,600 60,460 60,180"
-            fill="none"
-            stroke="#1d3648"
-            strokeWidth="1.5"
-          />
-          <g stroke="#39DEFF" strokeWidth="1.2" opacity="0.55">
-            <line x1="580" y1="210" x2="740" y2="310" />
-            <line x1="740" y1="310" x2="640" y2="460" />
-            <line x1="740" y1="310" x2="830" y2="230" />
-            <line x1="580" y1="210" x2="830" y2="230" />
-          </g>
-          {FALLBACK_NODES.map((node) => {
-            const isSel = selectedAgentId === node.id;
-            const displayId = String(node.id + 1).padStart(3, '0');
-            return (
-              <g
-                key={node.id}
-                className="s3-hero__fallback-node"
-                role="button"
-                tabIndex={0}
-                aria-label={`Select illustrative fallback agent ${displayId}`}
-                onClick={() => onSelectAgent(node.id)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onSelectAgent(node.id);
-                  }
-                }}
-              >
-                <circle
-                  cx={node.x}
-                  cy={node.y}
-                  r={isSel ? 13 : node.cohort ? 8 : 5}
-                  fill={node.cohort ? '#39DEFF' : '#218BFF'}
-                  opacity={isSel ? 1 : node.cohort ? 0.9 : 0.55}
-                />
-                {isSel && (
-                  <circle
-                    cx={node.x}
-                    cy={node.y}
-                    r="18"
-                    fill="none"
-                    stroke="#EDF5FA"
-                    strokeWidth="1.5"
-                    strokeDasharray="6 4"
-                  />
-                )}
-              </g>
-            );
-          })}
-        </svg>
-      )}
+export const SwarmHero = forwardRef<SwarmHeroHandle, SwarmHeroProps>(
+  function SwarmHero(
+    { reducedMotion, onExitToDesktop, onExploreResearch },
+    ref
+  ) {
+    const stageRef = useRef<HTMLElement | null>(null);
+    const canvasRef = useRef<HTMLCanvasElement | null>(null);
+    const controllerRef = useRef<FlightController | null>(null);
 
-      <div className="s3-hero__scrim" aria-hidden="true" />
+    const [size, setSize] = useState<Size>(128);
+    const [comms, setComms] = useState<boolean>(true);
+    const [follow, setFollow] = useState<boolean>(false);
+    const [paused, setPaused] = useState<boolean>(reducedMotion);
+    const [touchSteer, setTouchSteer] = useState<boolean>(false);
+    const [contextAvailable, setContextAvailable] = useState<boolean>(true);
+    const [readout, setReadout] = useState<Readout>(INITIAL_READOUT);
+    const [announcement, setAnnouncement] = useState<string>('');
+    const [sentWithCommsOn, setSentWithCommsOn] = useState<boolean>(false);
+    const [dismissedPrompt, setDismissedPrompt] = useState<boolean>(false);
 
-      <div className="s3-hero__content">
-        <div
-          className={`s3-hero__identity${
-            heroCollapsed ? ' s3-hero__identity--hidden' : ''
-          }`}
-          aria-hidden={heroCollapsed}
-        >
-          <div className="s3-badge s3-badge--sim">
-            Illustrative Interactive Simulation
+    // Sync reducedMotion preference changes
+    useEffect(() => {
+      if (reducedMotion) {
+        setPaused(true);
+      }
+    }, [reducedMotion]);
+
+    useImperativeHandle(ref, () => ({
+      focusCanvas() {
+        canvasRef.current?.focus({ preventScroll: true });
+      },
+    }));
+
+    const handleReport = useCallback((next: Readonly<Readout>) => {
+      setReadout((prev) =>
+        prev.focalId === next.focalId &&
+        prev.neighbors === next.neighbors &&
+        prev.reached === next.reached &&
+        prev.maxHop === next.maxHop &&
+        prev.alignment === next.alignment
+          ? prev
+          : { ...next }
+      );
+    }, []);
+
+    const handleAnnounce = useCallback((text: string) => {
+      setAnnouncement(text);
+    }, []);
+
+    // Single mount effect with idempotent cleanup (StrictMode safe)
+    const initialSettingsRef = useRef<Settings>({
+      size,
+      comms,
+      follow,
+      paused,
+      reducedMotion,
+    });
+
+    useEffect(() => {
+      const canvas = canvasRef.current;
+      const stage = stageRef.current;
+      if (!canvas || !stage) return;
+
+      const testCtx = canvas.getContext('2d');
+      if (!testCtx) {
+        setContextAvailable(false);
+        return;
+      }
+      setContextAvailable(true);
+
+      const ctrl = mountFlight({
+        canvas,
+        stage,
+        seed: 8615,
+        initial: initialSettingsRef.current,
+        report: handleReport,
+        announce: handleAnnounce,
+      });
+      controllerRef.current = ctrl;
+
+      const onEscapeSteer = () => setTouchSteer(false);
+      stage.addEventListener('s3:escape-steer', onEscapeSteer);
+
+      return () => {
+        stage.removeEventListener('s3:escape-steer', onEscapeSteer);
+        ctrl.destroy();
+        controllerRef.current = null;
+      };
+    }, [handleReport, handleAnnounce]);
+
+    // Push setting changes imperatively into controller
+    useEffect(() => {
+      const next: Settings = { size, comms, follow, paused, reducedMotion };
+      initialSettingsRef.current = next;
+      controllerRef.current?.configure(next);
+    }, [size, comms, follow, paused, reducedMotion]);
+
+    const handleToggleComms = useCallback(() => {
+      setComms((prev) => {
+        const next = !prev;
+        if (!next) setDismissedPrompt(true);
+        return next;
+      });
+    }, []);
+
+    const handleEmitSignal = useCallback(() => {
+      if (comms) {
+        setSentWithCommsOn(true);
+      }
+      controllerRef.current?.emit();
+    }, [comms]);
+
+    const handleToggleFollow = useCallback(() => {
+      setFollow((prev) => !prev);
+    }, []);
+
+    const handleTogglePause = useCallback(() => {
+      setPaused((prev) => !prev);
+    }, []);
+
+    const handleSizeChange = useCallback((nextSize: Size) => {
+      setSize(nextSize);
+    }, []);
+
+    const promptCommsOff = sentWithCommsOn && comms && !dismissedPrompt;
+
+    return (
+      <section
+        ref={stageRef}
+        id="s3-swarm-stage"
+        className={`s3-stage${reducedMotion ? ' s3-stage--reduced' : ''}`}
+        aria-label="Interactive bird flock murmuration"
+      >
+        {/* Scenic Northline Migration sky layers (back to front, clipped to stage) */}
+        <div className="s3-scenery" aria-hidden="true">
+          <div className="s3-sky-base" />
+          <div className="s3-sky-glow" />
+          <div className="s3-sky-shafts">
+            <div className="s3-sky-shaft s3-sky-shaft--a" />
+            <div className="s3-sky-shaft s3-sky-shaft--b" />
+          </div>
+          <div className="s3-sky-mist s3-sky-mist--upper" />
+          <div className="s3-sky-mist s3-sky-mist--lower" />
+          <svg
+            className="s3-headlands"
+            viewBox="0 0 1440 900"
+            preserveAspectRatio="none"
+          >
+            {/* Left headland at 70-73% y */}
+            <path
+              d="M0 662 L0 644 Q90 634 180 640 T350 648 Q420 652 472 662 Z"
+              fill="var(--fog)"
+              opacity="0.32"
+            />
+            <path
+              d="M0 670 L0 654 Q110 648 215 654 T395 662 Q435 665 462 670 Z"
+              fill="var(--slate)"
+              opacity="0.42"
+            />
+            {/* Right headland at 70-73% y, leaving central third open */}
+            <path
+              d="M1440 662 L1440 642 Q1340 632 1235 640 T1045 650 Q995 655 964 662 Z"
+              fill="var(--fog)"
+              opacity="0.32"
+            />
+            <path
+              d="M1440 670 L1440 652 Q1325 646 1210 655 T1015 664 L978 670 Z"
+              fill="var(--slate)"
+              opacity="0.42"
+            />
+            {/* Six broken 1px horizontal water reflections below the open gap */}
+            <rect x="540" y="684" width="128" height="1" fill="var(--light)" opacity="0.13" />
+            <rect x="698" y="689" width="92" height="1" fill="var(--light)" opacity="0.10" />
+            <rect x="576" y="701" width="164" height="1" fill="var(--light)" opacity="0.09" />
+            <rect x="628" y="715" width="112" height="1" fill="var(--light)" opacity="0.08" />
+            <rect x="590" y="732" width="84" height="1" fill="var(--light)" opacity="0.07" />
+            <rect x="668" y="748" width="136" height="1" fill="var(--light)" opacity="0.06" />
+          </svg>
+          <div className="s3-sky-vignette" />
+          <div className="s3-sky-grain" />
+        </div>
+
+        {/* Interactive 2D Bird-Flock Canvas */}
+        <canvas
+          ref={canvasRef}
+          className={`s3-flight-canvas${touchSteer ? ' s3-flight-canvas--touch-steer' : ''}`}
+          tabIndex={0}
+          role="application"
+          aria-label="Interactive bird flock sky. Focal bird highlighted in warm ochre."
+          aria-describedby="s3-flight-instructions"
+        />
+
+        {/* Upper frame: Back to hub, fading 1px hairline, Pause/Resume motion */}
+        <header className="s3-stage-header" data-s3-header>
+          <div className="s3-frame-top">
+            <button
+              type="button"
+              className="s3-frame-btn"
+              aria-label="Back to hub"
+              onClick={onExitToDesktop}
+            >
+              <FlightIcon name="hub" />
+              <span>Desktop</span>
+            </button>
+
+            <span className="s3-frame-hair" aria-hidden="true" />
+
+            <button
+              type="button"
+              className="s3-frame-btn"
+              aria-label={paused ? 'Resume motion' : 'Pause motion'}
+              aria-pressed={paused}
+              disabled={!contextAvailable}
+              onClick={handleTogglePause}
+            >
+              <FlightIcon name={paused ? 'resume' : 'pause'} />
+              <span>{paused ? 'Resume motion' : 'Pause motion'}</span>
+            </button>
           </div>
 
-          <h1 className="s3-hero__mark">s³</h1>
-          <p className="s3-hero__title">Simple Scaling of Swarms</p>
-          <p className="s3-hero__subtitle">via Cooperative Multi-Agent RL</p>
-          <p className="s3-hero__question">
-            How do independent agents learn to think together?
-          </p>
-        </div>
+          <div className="s3-title-block">
+            <span className="s3-mark" aria-hidden="true">
+              s³
+            </span>
+            <div className="s3-title-copy">
+              <h1 className="s3-title">
+                <span className="s3-sr-only">s³: </span>
+                Simple Scaling of Swarms
+                <br />
+                via Cooperative Multi-Agent RL
+              </h1>
+              <p className="s3-subtitle">
+                Guide one bird. Send a heading. Watch who hears it.
+              </p>
+            </div>
+          </div>
 
-        <SwarmControls
-          agentCount={agentCount}
-          cohortSize={cohortSize}
-          selectedCount={selectedCount}
-          webglReady={webglReady}
-          formation={formation}
-          pointerMode={pointerMode}
-          communicationEnabled={communicationEnabled}
-          onFormationChange={onFormationChange}
-          onPointerModeChange={onPointerModeChange}
-          onCommunicationChange={onCommunicationChange}
-          onTrigger={onTrigger}
-          onSelectCohort={onSelectCohort}
-          onInspectNext={() =>
-            onSelectAgent(
-              selectedAgentId === null ? 0 : (selectedAgentId + 1) % agentCount
-            )
-          }
-        />
-      </div>
+          {!contextAvailable && (
+            <p className="s3-context-fallback" role="status">
+              2D canvas rendering is unavailable in this browser. The research
+              sandboxes and paper results remain fully accessible below.
+            </p>
+          )}
+        </header>
 
-      <div className="s3-hero__footer">
-        <button
-          type="button"
-          className="s3-hero__scroll-cue"
-          onClick={onExploreClick}
-        >
-          <span aria-hidden="true">↓</span>
-          <span>Explore the research</span>
-        </button>
-        <div className="s3-hero__telemetry s3-mono">
-          {pointerMode === 'select' ? (
-            <>
-              <span className="s3-cyan">MARQUEE SELECT ACTIVE</span>
+        {/* Lower stack: live readout + touch steer toggle + hairline control rail */}
+        <div className="s3-stage-lower" data-s3-lower>
+          <div className="s3-stage-lower__top">
+            <FlightReadout
+              readout={readout}
+              size={size}
+              promptCommsOff={promptCommsOff}
+            />
+
+            <div className="s3-touch-controls">
               <button
                 type="button"
-                className="s3-control s3-control--xs"
-                onClick={() => onPointerModeChange('inspect')}
+                className={`s3-touch-btn${touchSteer ? ' is-active' : ''}`}
+                aria-pressed={touchSteer}
+                disabled={!contextAvailable}
+                onClick={() => setTouchSteer((v) => !v)}
               >
-                Exit Selection
+                {touchSteer ? 'Exit touch steer' : 'Steer by touch'}
               </button>
-            </>
-          ) : (
-            <>
-              <span>SHIFT+DRAG TO MULTI-SELECT</span>
-              <span aria-hidden="true">/</span>
-              <span>CLICK ANY DRONE TO INSPECT</span>
-            </>
-          )}
+            </div>
+          </div>
+
+          <SwarmControls
+            size={size}
+            comms={comms}
+            follow={follow}
+            disabled={!contextAvailable}
+            onToggleComms={handleToggleComms}
+            onEmitSignal={handleEmitSignal}
+            onToggleFollow={handleToggleFollow}
+            onSizeChange={handleSizeChange}
+            onExploreResearch={onExploreResearch}
+          />
+
+          <div id="s3-flight-instructions" className="s3-sr-only">
+            Move pointer or use WASD and Arrow keys while the sky is focused to
+            steer the focal ochre bird. Press Space to send a local heading
+            signal within the dashed circle. Click any bird or press left and
+            right brackets to switch focal perspective. In reduced-motion or
+            paused mode, directional keys rotate the focal heading in place and
+            Send signal computes a static hop tree.
+            <button
+              type="button"
+              onClick={() => controllerRef.current?.cycle(-1)}
+            >
+              Previous focal bird
+            </button>
+            <button
+              type="button"
+              onClick={() => controllerRef.current?.cycle(1)}
+            >
+              Next focal bird
+            </button>
+          </div>
+
+          <div className="s3-sr-only" aria-live="polite" aria-atomic="true">
+            {announcement}
+          </div>
         </div>
-      </div>
-    </div>
-  );
-}
+      </section>
+    );
+  }
+);
