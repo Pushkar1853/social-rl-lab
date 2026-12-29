@@ -54,8 +54,8 @@ export function SprintLog({ onOpenWorld }: SprintLogProps) {
       </div>
 
       <p className="os-window-footnote">
-        Model: Qwen/Qwen2.5-1.5B-Instruct · Each upcoming world unlocks and
-        updates live as each sprint ships.
+        Baseline model: Qwen/Qwen2.5-1.5B-Instruct · Five core worlds and
+        Special Worlds.
       </p>
     </div>
   );

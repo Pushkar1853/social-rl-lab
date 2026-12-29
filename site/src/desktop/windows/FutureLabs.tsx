@@ -15,8 +15,8 @@ export function FutureLabs({ mode, onOpenWorld }: FutureLabsProps) {
     return (
       <div className="launcher-view">
         <p className="world-preview__summary">
-          Select a research world to enter or inspect its planned protocol. Each
-          upcoming world unlocks and updates live as each sprint ships.
+          Choose a world to enter or preview. Explore post-training,
+          multi-agent dynamics, adversarial arenas, and Special Worlds.
         </p>
         <div className="launcher-grid">
           {WORLD_REGISTRY.map((w) => {
@@ -50,18 +50,14 @@ export function FutureLabs({ mode, onOpenWorld }: FutureLabsProps) {
   return (
     <div className="world-preview">
       <div className="world-preview__top">
-        <span className="os-mono-tag">Upcoming · Special Paper Worlds</span>
+        <span className="os-mono-tag">Upcoming · Special Worlds</span>
         <span className="os-status-pill">Upcoming</span>
       </div>
 
       <h2 className="world-preview__question">
-        Three upcoming paper worlds in cooperative multi-agent RL,
+        Three upcoming special worlds in cooperative multi-agent RL,
         imperfect-information reasoning, and self-governing AI communities.
       </h2>
-      <p className="world-preview__summary">
-        Preview-only entries beyond Sprints 0–4. Each paper world stays marked
-        Upcoming until released.
-      </p>
 
       <div className="upcoming-papers" role="list">
         {UPCOMING_PAPER_WORLDS.map((paper) => (
@@ -92,7 +88,7 @@ export function FutureLabs({ mode, onOpenWorld }: FutureLabsProps) {
                 rel="noopener noreferrer"
                 className="upcoming-paper-card__link"
               >
-                <span>Paper: {paper.paperLabel}</span>
+                <span>{paper.paperLabel}</span>
                 <span aria-hidden="true">↗</span>
               </a>
             </div>

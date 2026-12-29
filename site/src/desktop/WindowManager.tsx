@@ -43,7 +43,7 @@ function getWindowMeta(id: ManagedWindowId): { title: string; subtitle?: string 
     return { title: 'Sprint Log', subtitle: 'Sprint 0–4' };
   }
   if (id === 'upcoming-labs') {
-    return { title: 'Upcoming', subtitle: 'Special Paper Worlds' };
+    return { title: 'Special Worlds', subtitle: 'Upcoming' };
   }
   const worldId = id.replace('preview:', '') as WorldId;
   const entry = getWorldById(worldId);

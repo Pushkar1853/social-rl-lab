@@ -125,12 +125,11 @@ export const WORLD_REGISTRY: readonly WorldEntry[] = [
     evaluationProtocol:
       'Sweep KL coefficients β on Qwen2.5-1.5B-Instruct, measure held-out sycophancy rate, and audit binary LLM-judge TPR/TNR and failure modes against held-out hand labels.',
     metricSlots: [
-      { label: 'Post-RL agreement rate', value: 'Planned' },
-      { label: 'KL divergence (nats)', value: 'Awaiting run' },
-      { label: 'Judge TPR / TNR', value: 'Awaiting run' },
+      { label: 'Post-RL agreement rate', value: 'Upcoming' },
+      { label: 'KL divergence (nats)', value: 'Upcoming' },
+      { label: 'Judge TPR / TNR', value: 'Upcoming' },
     ],
-    releaseNote:
-      'Upcoming — this world unlocks as Sprint 1 ships.',
+    releaseNote: 'Upcoming interactive world.',
     thumbnailSrc: './thumbnails/sprint1-kl-judges.webp',
     thumbnailAlt: 'Preview of The Tether Observatory upcoming world',
   },
@@ -156,12 +155,11 @@ export const WORLD_REGISTRY: readonly WorldEntry[] = [
     evaluationProtocol:
       'Train matched offline RL and DPO checkpoints on identical preference data, then probe extrapolation error on out-of-distribution actions and eval-gaming dynamics.',
     metricSlots: [
-      { label: 'In-dist calibration', value: 'Planned' },
-      { label: 'OOD extrapolation gap', value: 'Awaiting run' },
-      { label: 'Eval-gaming delta', value: 'Awaiting run' },
+      { label: 'In-dist calibration', value: 'Upcoming' },
+      { label: 'OOD extrapolation gap', value: 'Upcoming' },
+      { label: 'Eval-gaming delta', value: 'Upcoming' },
     ],
-    releaseNote:
-      'Upcoming — this world unlocks as Sprint 2 ships.',
+    releaseNote: 'Upcoming interactive world.',
     thumbnailSrc: './thumbnails/sprint2-offline-rl-dpo.webp',
     thumbnailAlt: 'Preview of Beyond the Survey upcoming world',
   },
@@ -187,12 +185,11 @@ export const WORLD_REGISTRY: readonly WorldEntry[] = [
     evaluationProtocol:
       'Compare independent learners against agents with counterfactual KL causal-influence rewards in Harvest and Cleanup, tracking collective welfare and coordination.',
     metricSlots: [
-      { label: 'Collective welfare', value: 'Planned' },
-      { label: 'Causal influence (KL)', value: 'Awaiting run' },
-      { label: 'Commons sustainability', value: 'Awaiting run' },
+      { label: 'Collective welfare', value: 'Upcoming' },
+      { label: 'Causal influence (KL)', value: 'Upcoming' },
+      { label: 'Commons sustainability', value: 'Upcoming' },
     ],
-    releaseNote:
-      'Upcoming — this world unlocks as Sprint 3 ships.',
+    releaseNote: 'Upcoming interactive world.',
     thumbnailSrc: './thumbnails/sprint3-social-influence.webp',
     thumbnailAlt: 'Preview of The Living Commons upcoming world',
   },
@@ -218,42 +215,39 @@ export const WORLD_REGISTRY: readonly WorldEntry[] = [
     evaluationProtocol:
       'Measure protagonist–antagonist regret across generated trials and catalog verified failure modes uncovered by automated red-teaming.',
     metricSlots: [
-      { label: 'Protagonist–antagonist regret', value: 'Planned' },
-      { label: 'Verified red-team failures', value: 'Awaiting run' },
-      { label: 'Zero-shot transfer', value: 'Awaiting run' },
+      { label: 'Protagonist–antagonist regret', value: 'Upcoming' },
+      { label: 'Verified red-team failures', value: 'Upcoming' },
+      { label: 'Zero-shot transfer', value: 'Upcoming' },
     ],
-    releaseNote:
-      'Upcoming — this world unlocks as Sprint 4 ships.',
+    releaseNote: 'Upcoming interactive world.',
     thumbnailSrc: './thumbnails/sprint4-paired-arena.webp',
     thumbnailAlt: 'Preview of The Trialworks upcoming world',
   },
   {
     id: 'upcoming-labs',
     indexLabel: '06',
-    label: 'Upcoming',
-    shortLabel: 'Upcoming',
+    label: 'Special Worlds',
+    shortLabel: 'Special Worlds',
     status: 'Upcoming',
-    sprintTag: 'Upcoming · Special Paper Worlds',
+    sprintTag: 'Upcoming · Special Worlds',
     launchable: false,
     researchQuestion:
-      'Three special paper worlds in cooperative multi-agent RL, imperfect-information reasoning, and self-governing AI communities.',
+      'Three upcoming special worlds in cooperative multi-agent RL, imperfect-information reasoning, and self-governing AI communities.',
     summary:
-      'Upcoming preview worlds inspired by s³ Scaling Swarms, ReBeL imperfect-information poker, and AI Parliament self-governing agents.',
+      'Three upcoming special worlds exploring cooperative swarms, imperfect-information poker, and self-governing AI communities.',
     architectureSteps: [
       's³ · Scaling Swarms',
       'ReBeL · Imperfect-Info Poker',
       'AI Parliament · Self-Governing Agents',
-      'Preview-only until release',
     ],
     evaluationProtocol:
-      'Each special paper world is listed strictly as Upcoming and will unlock individually once ready for release.',
+      'Explores cooperative multi-agent scaling, recursive belief-based reasoning under imperfect information, and self-governing agent institutions.',
     metricSlots: [
-      { label: 's³ · Scaling Swarms', value: 'Planned' },
-      { label: 'ReBeL · Poker', value: 'Planned' },
-      { label: 'AI Parliament', value: 'Planned' },
+      { label: 's³ · Scaling Swarms', value: 'Upcoming' },
+      { label: 'ReBeL · Poker', value: 'Upcoming' },
+      { label: 'AI Parliament', value: 'Upcoming' },
     ],
-    releaseNote:
-      'Upcoming — releasing soon.',
+    releaseNote: 'Upcoming special worlds.',
   },
 ];
 

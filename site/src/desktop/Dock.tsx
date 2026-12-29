@@ -65,8 +65,8 @@ export function Dock({ ink, openWindowIds, onActivate }: DockProps) {
         type="button"
         className="os-dock__item"
         onClick={() => onActivate('upcoming-labs')}
-        aria-label="Upcoming Worlds"
-        data-tooltip="Upcoming"
+        aria-label="Special Worlds"
+        data-tooltip="Special Worlds"
       >
         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="8.5" />
