@@ -74,6 +74,14 @@ function hasRecordHash(): boolean {
   );
 }
 
+function shouldOpenAgreementMachine(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (hasRecordHash()) return true;
+  if (window.location.hash === '#world/agreement-machine') return true;
+  const params = new URLSearchParams(window.location.search);
+  return params.get('world') === 'agreement-machine';
+}
+
 export function App() {
   const [reducedMotion, setReducedMotion] = useState<boolean>(
     readInitialReducedMotion
@@ -82,7 +90,7 @@ export function App() {
   const [timeOfDay, setTimeOfDay] = useState<number>(13.0);
 
   const [activeWorld, setActiveWorld] = useState<WorldId | null>(() =>
-    hasRecordHash() ? 'agreement-machine' : null
+    shouldOpenAgreementMachine() ? 'agreement-machine' : null
   );
   const [portalPhase, setPortalPhase] = useState<PortalPhase>('idle');
   const [portalRect, setPortalRect] = useState<DOMRect | null>(null);
@@ -295,7 +303,7 @@ export function App() {
     window.setTimeout(() => {
       setActiveWorld(null);
       window.scrollTo(0, 0);
-      if (window.location.hash) {
+      if (window.location.hash || window.location.search) {
         window.history.pushState(null, '', window.location.pathname);
       }
       setPortalPhase('idle');

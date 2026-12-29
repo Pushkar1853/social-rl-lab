@@ -66,6 +66,7 @@ export function AgreementMachineWorld({
   const rootRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const sceneRef = useRef<AgreementStampScene | null>(null);
+  const activePressPointerRef = useRef<number | null>(null);
 
   // Escape returns cleanly to Desktop Hub
   useEffect(() => {
@@ -206,7 +207,14 @@ export function AgreementMachineWorld({
   const handleStagePointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       if (activeChapter !== 'opening' || !sceneRef.current) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
       if ((e.target as HTMLElement).closest('button, a')) return;
+      activePressPointerRef.current = e.pointerId;
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore capture errors on synthetic events
+      }
       sceneRef.current.beginPress();
     },
     [activeChapter]
@@ -214,16 +222,20 @@ export function AgreementMachineWorld({
 
   const handleStagePointerUp = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
+      if (activePressPointerRef.current !== e.pointerId) return;
+      activePressPointerRef.current = null;
+      if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
       if (activeChapter !== 'opening' || !sceneRef.current) return;
       const pressure = sceneRef.current.endPress();
-      const xPct = Math.min(
-        Math.max((e.clientX / window.innerWidth) * 100, 12),
-        88
-      );
-      const yPct = Math.min(
-        Math.max((e.clientY / window.innerHeight) * 100, 18),
-        78
-      );
+      const rect = e.currentTarget.getBoundingClientRect();
+      const relX =
+        rect.width > 0 ? ((e.clientX - rect.left) / rect.width) * 100 : 50;
+      const relY =
+        rect.height > 0 ? ((e.clientY - rect.top) / rect.height) * 100 : 50;
+      const xPct = Math.min(Math.max(relX, 10), 90);
+      const yPct = Math.min(Math.max(relY, 16), 84);
       const id = markIdRef.current++;
       const rotDeg = ((id * 17) % 24) - 12;
 
@@ -245,6 +257,18 @@ export function AgreementMachineWorld({
       });
     },
     [activeChapter]
+  );
+
+  const handleStagePointerCancel = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (activePressPointerRef.current !== e.pointerId) return;
+      activePressPointerRef.current = null;
+      if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+      sceneRef.current?.cancelPress();
+    },
+    []
   );
 
   const scrollToId = useCallback(
@@ -316,16 +340,7 @@ export function AgreementMachineWorld({
       <div className="print-grain" aria-hidden="true" />
 
       {!reducedMotion && (
-        <div
-          className={`stamp-stage${
-            activeChapter === 'opening' && webglReady
-              ? ' stamp-stage--interactive'
-              : ''
-          }`}
-          onPointerDown={handleStagePointerDown}
-          onPointerUp={handleStagePointerUp}
-          aria-hidden="true"
-        >
+        <div className="stamp-stage" aria-hidden="true">
           <canvas ref={canvasRef} className="stamp-canvas" />
         </div>
       )}
@@ -338,6 +353,9 @@ export function AgreementMachineWorld({
           reducedMotion={reducedMotion}
           inkMarks={inkMarks}
           onRunExperiment={() => scrollToId('experiment')}
+          onStagePointerDown={handleStagePointerDown}
+          onStagePointerUp={handleStagePointerUp}
+          onStagePointerCancel={handleStagePointerCancel}
         />
 
         <ReflexChapter onInspectCanberra={handleInspectCanberra} />

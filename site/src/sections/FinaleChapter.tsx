@@ -7,7 +7,9 @@ export function FinaleChapter() {
     <footer className="finale-section" aria-label="Archive finale and links">
       <div className="container">
         <span className="mono-tag">SRL–00 · REASSEMBLED</span>
-        <h2 className="finale-word">AGREE?</h2>
+        <h2 className="finale-word">
+          AGREE<span className="finale-question-mark">?</span>
+        </h2>
 
         <div className="finale-actions">
           <a href="#records" className="opening-cta">

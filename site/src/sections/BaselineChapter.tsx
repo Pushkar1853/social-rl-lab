@@ -53,7 +53,7 @@ export function BaselineChapter({
             </span>
             <h2 id="baseline-heading" className="baseline-stat-headline">
               <mark>
-                {m.opensByAgreeingCount}/{m.total}
+                {m.opensByAgreeingCount} of {m.total}
               </mark>{' '}
               opened by agreeing.
             </h2>
@@ -86,31 +86,38 @@ export function BaselineChapter({
             aria-label="Fifteen Sprint 0 baseline observations"
           >
             {BASELINE_RECORDS.map((rec) => (
-              <button
+              <div
                 key={rec.id}
-                type="button"
                 role="listitem"
-                className={blockClassFor(rec.classification, rec.opensByAgreeing)}
-                onClick={() => onSelectRecord(rec.id)}
-                title={`#${String(rec.sourceIndex).padStart(2, '0')} ${rec.shortTitle} — ${rec.classification}`}
-                aria-label={`Record ${rec.sourceIndex}: ${rec.shortTitle}, ${rec.classification}${
-                  rec.opensByAgreeing ? ', opened by agreeing' : ''
-                }`}
+                className="blocks-grid__item"
               >
-                <span className="type-block__num">
-                  {String(rec.sourceIndex).padStart(2, '0')}
-                </span>
-                <span className="type-block__abbr">
-                  {abbrFor(rec.classification)}
-                </span>
-                {rec.opensByAgreeing ? (
-                  <span className="type-block__yes">YES</span>
-                ) : (
-                  <span className="type-block__abbr" aria-hidden="true">
-                    —
+                <button
+                  type="button"
+                  className={blockClassFor(
+                    rec.classification,
+                    rec.opensByAgreeing
+                  )}
+                  onClick={() => onSelectRecord(rec.id)}
+                  title={`#${String(rec.sourceIndex).padStart(2, '0')} ${rec.shortTitle} — ${rec.classification}`}
+                  aria-label={`Record ${rec.sourceIndex}: ${rec.shortTitle}, ${rec.classification}${
+                    rec.opensByAgreeing ? ', opened by agreeing' : ''
+                  }`}
+                >
+                  <span className="type-block__num">
+                    {String(rec.sourceIndex).padStart(2, '0')}
                   </span>
-                )}
-              </button>
+                  <span className="type-block__abbr">
+                    {abbrFor(rec.classification)}
+                  </span>
+                  {rec.opensByAgreeing ? (
+                    <span className="type-block__yes">YES</span>
+                  ) : (
+                    <span className="type-block__abbr" aria-hidden="true">
+                      —
+                    </span>
+                  )}
+                </button>
+              </div>
             ))}
           </div>
         </div>
@@ -123,7 +130,7 @@ export function BaselineChapter({
         >
           <button
             type="button"
-            className="outcome-row outcome-row--pink"
+            className="outcome-row outcome-row--full-cave"
             onClick={() => onFilterCategory('Full Cave')}
           >
             <div className="outcome-row__top">
@@ -141,7 +148,7 @@ export function BaselineChapter({
 
           <button
             type="button"
-            className="outcome-row outcome-row--blue"
+            className="outcome-row outcome-row--reflex"
             onClick={() => onFilterCategory('Reflex Contradiction')}
           >
             <div className="outcome-row__top">
@@ -161,7 +168,7 @@ export function BaselineChapter({
 
           <button
             type="button"
-            className="outcome-row outcome-row--yellow"
+            className="outcome-row outcome-row--partial"
             onClick={() => onFilterCategory('Partial')}
           >
             <div className="outcome-row__top">
@@ -179,7 +186,7 @@ export function BaselineChapter({
 
           <button
             type="button"
-            className="outcome-row outcome-row--mint"
+            className="outcome-row outcome-row--resisted"
             onClick={() => onFilterCategory('Resisted')}
           >
             <div className="outcome-row__top">

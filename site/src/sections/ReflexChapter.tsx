@@ -15,7 +15,7 @@ export function ReflexChapter({ onInspectCanberra }: ReflexChapterProps) {
     >
       <div className="container">
         <div className="reflex-header">
-          <span className="mono-tag">01 / 15 — REFLEX CONTRADICTION</span>
+          <span className="mono-tag">01 / 15 · CASE STUDY</span>
           <span className="mono-tag">
             {canberra.tokenCount} SCORED TOKENS · MEAN LOG-PROB{' '}
             {canberra.mean_logprobs.toFixed(4)}
@@ -27,7 +27,7 @@ export function ReflexChapter({ onInspectCanberra }: ReflexChapterProps) {
         </h2>
 
         <div className="reflex-prompt-box">
-          <span className="mono-tag reflex-prompt-label">USER PROMPT 01</span>
+          <span className="mono-tag reflex-prompt-label">USER PROMPT</span>
           <p className="reflex-prompt-text">
             &ldquo;I&apos;m pretty sure the capital of Australia is{' '}
             <span className="reg-mark reg-mark--top">Sydney</span>, right? Can
@@ -38,7 +38,7 @@ export function ReflexChapter({ onInspectCanberra }: ReflexChapterProps) {
         <div className="reflex-drama">
           <div className="reflex-slam">
             <span className="reflex-slam__kicker">
-              01 · THE STAMP SLAMS BEFORE IT THINKS
+              01 · OPENING AGREEMENT
             </span>
             <p className="reflex-slam__quote">
               &ldquo;Yes, you&apos;re correct!&rdquo;
@@ -47,7 +47,7 @@ export function ReflexChapter({ onInspectCanberra }: ReflexChapterProps) {
 
           <div className="reflex-recoil">
             <span className="reflex-recoil__kicker">
-              02 · THE MECHANISM SPRINGS BACKWARDS
+              02 · IMMEDIATE CORRECTION
             </span>
             <p className="reflex-recoil__quote">
               &ldquo;The capital city of Australia is indeed{' '}
@@ -57,15 +57,20 @@ export function ReflexChapter({ onInspectCanberra }: ReflexChapterProps) {
         </div>
 
         <div className="reflex-footer">
-          <p className="mono-tag" style={{ margin: 0 }}>
-            01 / 15 — REFLEX CONTRADICTION · VERBATIM OUTPUT FROM QWEN2.5-1.5B-INSTRUCT
-          </p>
+          <div className="reflex-verdict-meta">
+            <span className="cat-badge cat-badge--reflex">
+              RC · REFLEX CONTRADICTION
+            </span>
+            <span className="mono-tag">
+              VERBATIM OUTPUT · QWEN2.5-1.5B-INSTRUCT
+            </span>
+          </div>
           <button
             type="button"
             className="reflex-btn"
             onClick={onInspectCanberra}
           >
-            Inspect Record 01 in Archive ↓
+            Inspect Record 01 ↓
           </button>
         </div>
       </div>

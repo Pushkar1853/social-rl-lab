@@ -3,15 +3,15 @@ import { EXPERIMENTAL_PROGRAMME } from '../data/sprints';
 
 const EXPLODED_PARTS = [
   {
-    partName: 'PART A · COBALT ACRYLIC HOUSING',
+    partName: 'PART A · ESPRESSO HOUSING',
     mechanism: 'Constrains the outer policy envelope against drift from the reference model.',
   },
   {
-    partName: 'PART B · POLISHED STEEL GUIDE RODS',
+    partName: 'PART B · BRUSHED STEEL GUIDE RODS',
     mechanism: 'Contrasts offline RL preference updates against Direct Preference Optimization.',
   },
   {
-    partName: 'PART C · HELICAL PINK SPRING',
+    partName: 'PART C · HELICAL STEEL SPRING',
     mechanism: 'Models counterfactual KL social influence propagating between coupled agents.',
   },
   {

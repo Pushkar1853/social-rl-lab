@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420" fill="none">
+  <!-- Archival Instrument static illustration of the mechanical YES stamp (for reduced-motion / no-WebGL) -->
+  <g stroke="#1F1915" stroke-width="3.5" stroke-linejoin="round">
+    <!-- Top matte charcoal grip -->
+    <rect x="135" y="34" width="150" height="28" rx="6" fill="#211C19" />
+    <!-- Upper dark lacquered espresso handle cap -->
+    <rect x="92" y="58" width="236" height="54" rx="14" fill="#281B15" />
+    <!-- Satin espresso housing -->
+    <rect x="64" y="106" width="292" height="142" rx="20" fill="#39271D" />
+    <!-- Warm studio specular streak -->
+    <rect x="84" y="120" width="40" height="110" rx="8" fill="#FFF9ED" fill-opacity="0.12" stroke="none" />
+    <!-- Brushed steel guide rods -->
+    <rect x="112" y="248" width="18" height="68" fill="#B7B3A8" />
+    <rect x="290" y="248" width="18" height="68" fill="#B7B3A8" />
+    <!-- Aged brass collars -->
+    <rect x="106" y="250" width="30" height="16" rx="3" fill="#B2945C" />
+    <rect x="284" y="250" width="30" height="16" rx="3" fill="#B2945C" />
+    <rect x="106" y="294" width="30" height="16" rx="3" fill="#B2945C" />
+    <rect x="284" y="294" width="30" height="16" rx="3" fill="#B2945C" />
+    <!-- Helical gunmetal steel spring -->
+    <g stroke="#1F1915" stroke-width="3">
+      <rect x="166" y="250" width="88" height="13" rx="6.5" fill="#68645D" />
+      <rect x="166" y="269" width="88" height="13" rx="6.5" fill="#68645D" />
+      <rect x="166" y="288" width="88" height="13" rx="6.5" fill="#68645D" />
+    </g>
+    <!-- Gunmetal hex fasteners -->
+    <circle cx="94" cy="134" r="9" fill="#514A41" />
+    <circle cx="326" cy="134" r="9" fill="#514A41" />
+    <circle cx="94" cy="222" r="9" fill="#514A41" />
+    <circle cx="326" cy="222" r="9" fill="#514A41" />
+    <!-- Brass registration plate on housing -->
+    <rect x="152" y="164" width="116" height="28" rx="3" fill="#281B15" stroke="#B2945C" stroke-width="2" />
+    <!-- Dark metal platen -->
+    <rect x="70" y="314" width="280" height="30" rx="5" fill="#35302B" />
+    <!-- Dense dark rubber pad -->
+    <rect x="82" y="344" width="256" height="22" rx="3" fill="#302522" />
+    <!-- Vermilion inked die edge -->
+    <rect x="86" y="366" width="248" height="14" rx="2" fill="#B8442A" stroke="#94351F" stroke-width="2.5" />
+  </g>
+  <text x="210" y="182" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-weight="500" font-size="12" fill="#E9DECA" letter-spacing="3">SRL–00</text>
+  <text x="210" y="377" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-weight="500" font-size="10" fill="#FBF4E2" letter-spacing="4">YES</text>
+</svg>
