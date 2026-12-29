@@ -34,6 +34,14 @@ const AgreementMachineWorld = lazy(() =>
   }))
 );
 
+const S3SwarmsWorld = lazy(() =>
+  import('./worlds/S3SwarmsWorld').then((m) => ({
+    default: m.S3SwarmsWorld,
+  }))
+);
+
+type LiveWorldId = 'agreement-machine' | 's3-swarms';
+
 const MOTION_PREF_KEY = 'social-rl-lab:reduced-motion';
 
 function readInitialReducedMotion(): boolean {
@@ -52,7 +60,6 @@ function createInitialWindows(): ManagedWindowState[] {
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1440;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 900;
   const aboutWidth = Math.min(520, Math.max(320, vw - 48));
-  // Centered near 42vw / 48vh on desktop
   const aboutX = Math.max(20, Math.round(vw * 0.42 - aboutWidth / 2));
   const aboutY = Math.max(52, Math.round(vh * 0.48 - 185));
 
@@ -74,6 +81,23 @@ function hasRecordHash(): boolean {
   );
 }
 
+function resolveWorldFromLocation(): LiveWorldId | null {
+  if (typeof window === 'undefined') return null;
+
+  const url = new URL(window.location.href);
+
+  if (hasRecordHash()) return 'agreement-machine';
+
+  const hashWorld = /^#world[=/]([a-z0-9-]+)$/i.exec(url.hash)?.[1];
+  const id = hashWorld ?? url.searchParams.get('world');
+
+  return id === 's3-swarms' || id === 'agreement-machine' ? id : null;
+}
+
+function isWorldRouteHash(hash: string): boolean {
+  return hash === '' || /^#(?:world[=/]|record=)/i.test(hash);
+}
+
 export function App() {
   const [reducedMotion, setReducedMotion] = useState<boolean>(
     readInitialReducedMotion
@@ -81,8 +105,11 @@ export function App() {
   const [preset, setPreset] = useState<LandscapePreset>('clear');
   const [timeOfDay, setTimeOfDay] = useState<number>(13.0);
 
-  const [activeWorld, setActiveWorld] = useState<WorldId | null>(() =>
-    hasRecordHash() ? 'agreement-machine' : null
+  const [activeWorld, setActiveWorld] = useState<LiveWorldId | null>(
+    resolveWorldFromLocation
+  );
+  const [portalWorld, setPortalWorld] = useState<LiveWorldId>(
+    () => resolveWorldFromLocation() ?? 'agreement-machine'
   );
   const [portalPhase, setPortalPhase] = useState<PortalPhase>('idle');
   const [portalRect, setPortalRect] = useState<DOMRect | null>(null);
@@ -94,6 +121,20 @@ export function App() {
     useState<ManagedWindowId | null>('about');
   const nextZRef = useRef(12);
   const lastFocusedElRef = useRef<HTMLElement | null>(null);
+  const transitionTimersRef = useRef<number[]>([]);
+
+  const clearTransitionTimers = useCallback(() => {
+    for (const id of transitionTimersRef.current) {
+      window.clearTimeout(id);
+    }
+    transitionTimersRef.current = [];
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      clearTransitionTimers();
+    };
+  }, [clearTransitionTimers]);
 
   const solar = useMemo(
     () => evaluateSolarState(timeOfDay, preset),
@@ -115,7 +156,7 @@ export function App() {
     }));
   }, [solar.topLuminance, solar.sideLuminance, solar.bottomLuminance]);
 
-  // Lock document scrolling while on the OS Desktop Hub, enable full scroll inside World 1
+  // Lock document scrolling while on the OS Desktop Hub, enable full scroll inside Worlds
   useEffect(() => {
     const inWorld = activeWorld !== null;
     document.documentElement.classList.toggle('os-desktop-mode', !inWorld);
@@ -126,18 +167,31 @@ export function App() {
     };
   }, [activeWorld]);
 
-  // Browser back/forward navigation between Desktop Hub and World 1
+  // Browser back/forward & route-level hash navigation
   useEffect(() => {
-    const onPopState = () => {
-      if (hasRecordHash() || window.location.hash === '#world/agreement-machine') {
-        setActiveWorld('agreement-machine');
-      } else {
-        setActiveWorld(null);
+    const syncFromLocation = (event?: Event) => {
+      if (
+        event?.type === 'hashchange' &&
+        !isWorldRouteHash(window.location.hash)
+      ) {
+        return;
+      }
+      clearTransitionTimers();
+      setPortalPhase('idle');
+      const next = resolveWorldFromLocation();
+      setActiveWorld(next);
+      if (next) {
+        setPortalWorld(next);
       }
     };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+
+    window.addEventListener('popstate', syncFromLocation);
+    window.addEventListener('hashchange', syncFromLocation);
+    return () => {
+      window.removeEventListener('popstate', syncFromLocation);
+      window.removeEventListener('hashchange', syncFromLocation);
+    };
+  }, [clearTransitionTimers]);
 
   const handleToggleMotion = useCallback(() => {
     setReducedMotion((prev) => {
@@ -261,61 +315,87 @@ export function App() {
     []
   );
 
-  // Enter World 1 via cinematic 750ms portal, or open preview window for upcoming worlds
-  const enterWorld1 = useCallback(
-    (origin?: DOMRect) => {
-      if (portalPhase !== 'idle' || activeWorld === 'agreement-machine') return;
+  const enterWorld = useCallback(
+    (id: LiveWorldId, origin?: DOMRect) => {
+      if (portalPhase !== 'idle' || activeWorld === id) return;
+      clearTransitionTimers();
       lastFocusedElRef.current = document.activeElement as HTMLElement | null;
+      setPortalWorld(id);
       setPortalRect(origin ?? null);
       setPortalPhase('entering');
 
       const durationMs = reducedMotion ? 240 : 750;
-      window.setTimeout(() => {
-        setActiveWorld('agreement-machine');
-        if (!hasRecordHash()) {
+      const enterTimer = window.setTimeout(() => {
+        setActiveWorld(id);
+        const canonicalHash =
+          id === 's3-swarms'
+            ? '#world=s3-swarms'
+            : '#world/agreement-machine';
+        if (!(id === 'agreement-machine' && hasRecordHash())) {
+          const url = new URL(window.location.href);
+          url.searchParams.delete('world');
+          url.hash = canonicalHash;
           window.history.pushState(
-            { world: 'agreement-machine' },
+            { world: id },
             '',
-            '#world/agreement-machine'
+            url.pathname + url.search + url.hash
           );
         }
-        window.setTimeout(() => {
+        const releaseTimer = window.setTimeout(() => {
           setPortalPhase('idle');
         }, 120);
+        transitionTimersRef.current.push(releaseTimer);
       }, durationMs);
+      transitionTimersRef.current.push(enterTimer);
     },
-    [portalPhase, activeWorld, reducedMotion]
+    [portalPhase, activeWorld, reducedMotion, clearTransitionTimers]
   );
 
   const exitWorldToDesktop = useCallback(() => {
     if (portalPhase !== 'idle' || activeWorld === null) return;
+    clearTransitionTimers();
+    setPortalWorld(activeWorld);
     setPortalPhase('exiting');
 
     const durationMs = reducedMotion ? 220 : 520;
-    window.setTimeout(() => {
+    const exitTimer = window.setTimeout(() => {
       setActiveWorld(null);
       window.scrollTo(0, 0);
-      if (window.location.hash) {
-        window.history.pushState(null, '', window.location.pathname);
+
+      const url = new URL(window.location.href);
+      url.searchParams.delete('world');
+      if (/^#(?:world[=/]|record=)/i.test(url.hash)) {
+        url.hash = '';
       }
+      window.history.pushState(
+        null,
+        '',
+        url.pathname + url.search + url.hash
+      );
+
       setPortalPhase('idle');
-      window.setTimeout(() => {
+      const focusTimer = window.setTimeout(() => {
         lastFocusedElRef.current?.focus();
       }, 60);
+      transitionTimersRef.current.push(focusTimer);
     }, durationMs);
-  }, [portalPhase, activeWorld, reducedMotion]);
+    transitionTimersRef.current.push(exitTimer);
+  }, [portalPhase, activeWorld, reducedMotion, clearTransitionTimers]);
 
   const handleActivateWorld = useCallback(
     (world: WorldEntry, rect?: DOMRect) => {
-      if (world.id === 'agreement-machine') {
-        enterWorld1(rect);
+      if (
+        world.launchable &&
+        (world.id === 'agreement-machine' || world.id === 's3-swarms')
+      ) {
+        enterWorld(world.id, rect);
       } else if (world.id === 'upcoming-labs') {
         openOrFocusWindow('upcoming-labs');
       } else {
         openOrFocusWindow(`preview:${world.id}`);
       }
     },
-    [enterWorld1, openOrFocusWindow]
+    [enterWorld, openOrFocusWindow]
   );
 
   const handleOpenWorldById = useCallback(
@@ -329,7 +409,7 @@ export function App() {
 
   return (
     <>
-      {/* Persistent luminous GLSL Ocean & Sky backdrop — pauses RAF automatically when inside World 1 */}
+      {/* Persistent luminous GLSL Ocean & Sky backdrop — pauses RAF automatically when inside a World */}
       <OceanCanvas
         solar={solar}
         paused={!isDesktopVisible}
@@ -367,6 +447,7 @@ export function App() {
         phase={portalPhase}
         originRect={portalRect}
         reducedMotion={reducedMotion}
+        worldId={portalWorld}
       />
 
       {/* World 1: The Agreement Machine (lazy-loaded & cleanly unmounted on exit) */}
@@ -379,6 +460,25 @@ export function App() {
           }
         >
           <AgreementMachineWorld
+            reducedMotion={reducedMotion}
+            onExitToDesktop={exitWorldToDesktop}
+          />
+        </Suspense>
+      )}
+
+      {/* World 6: s³ Swarms (lazy-loaded & cleanly unmounted on exit) */}
+      {activeWorld === 's3-swarms' && (
+        <Suspense
+          fallback={
+            <div
+              className="world-loading-screen"
+              style={{ background: '#02060B', color: '#EDF5FA' }}
+            >
+              <span>Opening World 06 · s³ Swarms…</span>
+            </div>
+          }
+        >
+          <S3SwarmsWorld
             reducedMotion={reducedMotion}
             onExitToDesktop={exitWorldToDesktop}
           />

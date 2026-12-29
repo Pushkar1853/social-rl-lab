@@ -4,6 +4,7 @@ export type WorldId =
   | 'offline-rl-dpo'
   | 'social-influence'
   | 'paired-arena'
+  | 's3-swarms'
   | 'upcoming-labs';
 
 export type WorldStatus = 'LIVE' | 'Upcoming';
@@ -228,8 +229,36 @@ export const WORLD_REGISTRY: readonly WorldEntry[] = [
     thumbnailAlt: 'Preview of The Trialworks upcoming world',
   },
   {
-    id: 'upcoming-labs',
+    id: 's3-swarms',
     indexLabel: '06',
+    label: '06 · s³ Swarms',
+    shortLabel: 's³ Swarms',
+    status: 'LIVE',
+    sprintTag: 'Research World · Live',
+    launchable: true,
+    researchQuestion:
+      'How can independent language agents learn to cooperate and scale beyond their training team size?',
+    summary:
+      'Explore cooperative multi-agent RL through emergent communication, information aggregation and decentralized search.',
+    architectureSteps: [
+      'Independent language agents',
+      'Asynchronous message exchange',
+      'Shared team-level reward',
+      'Zero-shot team-size scaling',
+    ],
+    evaluationProtocol:
+      'Train with four agents and evaluate information aggregation and decentralized exploration with up to sixteen agents.',
+    metricSlots: [
+      { label: 'Aggregation · N=4', value: '93.23%' },
+      { label: 'Exploration · N=4', value: '89.58%' },
+      { label: 'Training agents', value: '4' },
+      { label: 'Evaluation agents', value: 'Up to 16' },
+    ],
+    releaseNote: 'Live interactive research world.',
+  },
+  {
+    id: 'upcoming-labs',
+    indexLabel: '07',
     label: 'Upcoming',
     shortLabel: 'Upcoming',
     status: 'Upcoming',

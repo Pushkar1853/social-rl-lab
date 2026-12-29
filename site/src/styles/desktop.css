@@ -238,6 +238,21 @@ body.os-desktop-mode {
   max-height: calc(100vh - 128px);
 }
 
+@media (min-width: 768px) and (max-height: 780px) {
+  .os-stacks-rail {
+    justify-content: flex-start;
+    gap: 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 4px;
+    scrollbar-width: thin;
+  }
+
+  .os-stacks-rail .world-stack {
+    flex-shrink: 0;
+  }
+}
+
 @keyframes osRevealUp {
   from {
     opacity: 0;
