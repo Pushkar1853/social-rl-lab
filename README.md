@@ -1,5 +1,7 @@
 # social-rl-lab
 
+**Live showcase:** [https://pushkar1853.github.io/social-rl-lab/](https://pushkar1853.github.io/social-rl-lab/)
+
 A 4-week research lab on open-weight post-training, AI safety evals, KL-regularized RL, offline RL vs DPO, multi-agent social RL, and automated red-teaming. Every core training and evaluation loop is implemented from scratch on a small open-weight model.
 
 ## Roadmap

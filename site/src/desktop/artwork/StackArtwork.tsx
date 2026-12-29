@@ -234,45 +234,41 @@ export function getStackArtwork(worldId: WorldId): StackCardArtwork {
     case 'upcoming-labs':
     default:
       return {
-        // Rear left: parliamentary seating arc
+        // Rear left: AI Parliament preview thumbnail
         backLeft: (
-          <svg viewBox="0 0 76 54" width="76" height="54" aria-hidden="true">
-            <rect width="76" height="54" fill="#F8FAFC" />
-            <path d="M16 39 A22 22 0 0 1 60 39" fill="none" stroke="#2563EB" strokeWidth="4" strokeDasharray="4 3" />
-            <path d="M24 39 A14 14 0 0 1 52 39" fill="none" stroke="#0F172A" strokeWidth="3.5" strokeDasharray="3 3" />
-          </svg>
+          <img
+            src="./thumbnails/ai-parliament.webp"
+            alt=""
+            width={800}
+            height={500}
+            loading="eager"
+            decoding="async"
+            draggable={false}
+          />
         ),
-        // Rear right: simulation grid
+        // Rear right: s³ Scaling Swarms preview thumbnail
         backRight: (
-          <svg viewBox="0 0 76 54" width="76" height="54" aria-hidden="true">
-            <rect width="76" height="54" fill="#EFF6FF" />
-            <rect x="12" y="10" width="14" height="14" rx="2" fill="#3B82F6" />
-            <rect x="31" y="10" width="14" height="14" rx="2" fill="#93C5FD" />
-            <rect x="50" y="10" width="14" height="14" rx="2" fill="#1D4ED8" />
-            <rect x="12" y="29" width="14" height="14" rx="2" fill="#93C5FD" />
-            <rect x="31" y="29" width="14" height="14" rx="2" fill="#1D4ED8" />
-            <rect x="50" y="29" width="14" height="14" rx="2" fill="#60A5FA" />
-          </svg>
+          <img
+            src="./thumbnails/s3-swarms.webp"
+            alt=""
+            width={800}
+            height={500}
+            loading="eager"
+            decoding="async"
+            draggable={false}
+          />
         ),
-        // Foreground: playing cards (game-theoretic poker self-play)
+        // Foreground: ReBeL Imperfect-Info Poker preview thumbnail
         front: (
-          <svg viewBox="0 0 76 54" width="76" height="54" aria-hidden="true">
-            <rect width="76" height="54" fill="#FAF9F5" />
-            <g transform="translate(30 28) rotate(-12)">
-              <rect x="-12" y="-17" width="24" height="34" rx="3" fill="#FFFFFF" stroke="#0F172A" strokeWidth="1.5" />
-              <text x="-7" y="-5" fill="#0F172A" fontSize="9" fontWeight="800" fontFamily="sans-serif">
-                A
-              </text>
-              <circle cx="0" cy="4" r="3.2" fill="#0F172A" />
-            </g>
-            <g transform="translate(46 27) rotate(10)">
-              <rect x="-12" y="-17" width="24" height="34" rx="3" fill="#FFFFFF" stroke="#0F172A" strokeWidth="1.5" />
-              <text x="-7" y="-5" fill="#E11D48" fontSize="9" fontWeight="800" fontFamily="sans-serif">
-                K
-              </text>
-              <polygon points="0,-1 4,4 0,9 -4,4" fill="#E11D48" />
-            </g>
-          </svg>
+          <img
+            src="./thumbnails/rebel-poker.webp"
+            alt=""
+            width={800}
+            height={500}
+            loading="eager"
+            decoding="async"
+            draggable={false}
+          />
         ),
       };
   }

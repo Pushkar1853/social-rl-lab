@@ -289,10 +289,15 @@ body.os-desktop-mode {
   will-change: transform;
 }
 
-.world-stack__card svg {
+.world-stack__card svg,
+.world-stack__card img {
   width: 100%;
   height: 100%;
   display: block;
+}
+
+.world-stack__card img {
+  object-fit: cover;
 }
 
 .world-stack__card--left {
