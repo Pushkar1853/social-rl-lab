@@ -171,14 +171,19 @@ export function App() {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const width =
-        id === 'launcher'
+        id === 'upcoming-labs'
+          ? Math.min(680, vw - 40)
+          : id === 'launcher'
           ? Math.min(620, vw - 40)
           : id === 'about'
           ? Math.min(520, vw - 40)
           : Math.min(560, vw - 40);
       const offset = (prev.filter((w) => w.open).length % 4) * 26;
       const x = Math.max(24, Math.round(vw * 0.42 - width / 2 + offset));
-      const y = Math.max(46, Math.round(vh * 0.08 + offset));
+      const y =
+        id === 'upcoming-labs'
+          ? Math.max(44, Math.round(vh * 0.055))
+          : Math.max(46, Math.round(vh * 0.08 + offset));
       return [
         ...prev,
         {

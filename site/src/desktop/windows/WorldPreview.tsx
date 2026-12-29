@@ -19,6 +19,9 @@ export function WorldPreview({ world, onLaunchWorld }: WorldPreviewProps) {
         </span>
       </div>
 
+      {world.conceptTitle && (
+        <p className="world-preview__concept">{world.conceptTitle}</p>
+      )}
       <h2 className="world-preview__question">{world.researchQuestion}</h2>
       <p className="world-preview__summary">{world.summary}</p>
 

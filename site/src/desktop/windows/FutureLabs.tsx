@@ -1,4 +1,8 @@
-import { WORLD_REGISTRY, type WorldId } from '../../worlds/registry';
+import {
+  UPCOMING_PAPER_WORLDS,
+  WORLD_REGISTRY,
+  type WorldId,
+} from '../../worlds/registry';
 import { getStackArtwork } from '../artwork/StackArtwork';
 
 interface FutureLabsProps {
@@ -46,39 +50,45 @@ export function FutureLabs({ mode, onOpenWorld }: FutureLabsProps) {
   return (
     <div className="world-preview">
       <div className="world-preview__top">
-        <span className="os-mono-tag">Upcoming · Beyond Sprint 4</span>
+        <span className="os-mono-tag">Upcoming · Special Paper Worlds</span>
         <span className="os-status-pill">Upcoming</span>
       </div>
 
       <h2 className="world-preview__question">
-        Imperfect-information games &amp; multi-agent AI governance simulations.
+        Three upcoming paper worlds in cooperative multi-agent RL,
+        imperfect-information reasoning, and self-governing AI communities.
       </h2>
       <p className="world-preview__summary">
-        Two exploratory worlds queued after the core four-sprint safety
-        programme. Each world unlocks and updates live as each sprint ships.
+        Preview-only entries beyond Sprints 0–4. Each paper world stays marked
+        Upcoming until released.
       </p>
 
-      <div className="upcoming-tracks">
-        <div className="upcoming-track">
-          <span className="os-mono-tag">Track A · Game-Theoretic RL</span>
-          <h3>Poker Self-Play Arena</h3>
-          <p>
-            Imperfect-information self-play examining bluffing equilibrium,
-            deception detection, and exploitability under bounded compute.
-          </p>
-          <span className="os-mono-tag">Metrics: Planned</span>
-        </div>
-
-        <div className="upcoming-track">
-          <span className="os-mono-tag">Track B · Governance Simulation</span>
-          <h3>Parliamentary &amp; Policy Sim</h3>
-          <p>
-            Multi-stakeholder agent negotiations testing coalition stability,
-            verification treaties, and collective compliance under incentive
-            misalignment.
-          </p>
-          <span className="os-mono-tag">Metrics: Planned</span>
-        </div>
+      <div className="upcoming-papers" role="list">
+        {UPCOMING_PAPER_WORLDS.map((paper) => (
+          <article
+            key={paper.id}
+            className="upcoming-paper-card"
+            role="listitem"
+          >
+            <div className="upcoming-paper-card__top">
+              <span className="os-mono-tag">{paper.releaseLabel}</span>
+              <span className="os-status-pill">{paper.status}</span>
+            </div>
+            <h3 className="upcoming-paper-card__title">{paper.title}</h3>
+            <p className="upcoming-paper-card__teaser">{paper.teaser}</p>
+            <div className="upcoming-paper-card__footer">
+              <a
+                href={paper.paperUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="upcoming-paper-card__link"
+              >
+                <span>Paper: {paper.paperLabel}</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </article>
+        ))}
       </div>
     </div>
   );
