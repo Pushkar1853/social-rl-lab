@@ -1,0 +1,30 @@
+:root {
+  /* Core palette */
+  --bg-void: #081216;
+  --bg-surface: #0f2027;
+  --bg-surface-elevated: #142932;
+  --line-structural: #2c4a52;
+  --line-subtle: rgba(44, 74, 82, 0.55);
+  --tone-atmosphere: #6b8e99;
+  --tone-muted: #8faab3;
+  --ink-primary: #ebf1f3;
+  --ink-secondary: #b7cbd1;
+  --accent-vermilion: #e03c31;
+  --accent-gold: #b8a76a;
+
+  /* Token log-prob restrained teal scale */
+  --lp-zero: #2c4a52;
+  --lp-high: #1f3c46;
+  --lp-mid: #3a6470;
+  --lp-low: #6b8e99;
+  --lp-very-low: #b8a76a;
+
+  /* Typography */
+  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Layout */
+  --container-max: 1320px;
+  --gutter: clamp(1.25rem, 3.2vw, 3.5rem);
+  --section-gap: clamp(5rem, 11vw, 9.5rem);
+}
