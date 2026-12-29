@@ -149,6 +149,7 @@ export function TokenLogProbInspector({ record }: TokenLogProbInspectorProps) {
                 }}
                 type="button"
                 role="option"
+                tabIndex={isSelected ? 0 : -1}
                 aria-selected={isSelected}
                 aria-label={`Token position ${idx + 1} of ${lps.length}, log probability ${lp.toFixed(
                   4
