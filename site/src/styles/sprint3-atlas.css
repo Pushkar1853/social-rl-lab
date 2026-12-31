@@ -265,23 +265,29 @@
   cursor: pointer;
 }
 
-/* Unrolling pale silt tracing sheet */
+/* Unrolling pale silt tracing sheet lip — stays compact (<=12svh) so the estuary
+   remains visible above and hands off continuously into Band 2 without a blank cream hold. */
 .at-unroll-sheet {
   position: absolute;
-  inset: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: min(11svh, 96px);
   z-index: 14;
-  background: linear-gradient(180deg, rgba(242, 232, 201, 0.94) 0%, #f2e8c9 28%);
-  border-top: 3px solid var(--at-mulberry);
+  background: linear-gradient(180deg, rgba(242, 232, 201, 0.92) 0%, #f2e8c9 55%);
+  border-top: 2px solid var(--at-mulberry);
   pointer-events: none;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
 }
 
 .at-unroll-sheet__edge {
   width: 100%;
-  padding: 72px clamp(20px, 4vw, 56px) 16px;
+  padding: 0 clamp(20px, 4vw, 56px);
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 16px;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -323,7 +329,7 @@
 .at-tracing__inner {
   max-width: 1320px;
   margin-inline: auto;
-  padding: clamp(40px, 6vh, 72px) clamp(20px, 4vw, 56px) 0;
+  padding: clamp(24px, 3.5vh, 42px) clamp(20px, 4vw, 56px) 0;
 }
 
 .at-tracing__head {

@@ -256,7 +256,7 @@ export function LivingCommonsWorld({
           {/* Preview status stamp */}
           <div
             className="at-preview-stamp"
-            style={{ opacity: 1 - pSheet * 0.85 }}
+            style={{ opacity: 1 - pSheet * 0.35 }}
           >
             Mechanism preview · Awaiting run
           </div>
@@ -508,7 +508,7 @@ export function LivingCommonsWorld({
                     pTrails * 0.62
                   ).toFixed(3)})`,
               transformOrigin: 'left top',
-              opacity: 1 - pSheet * 0.65,
+              opacity: 1 - pSheet * 0.25,
             }}
           >
             <h1 id="at-title" ref={h1Ref} tabIndex={-1} className="at-h1">
@@ -520,7 +520,12 @@ export function LivingCommonsWorld({
           {/* Direct first-screen action bar ("Choose who moves first") */}
           <div
             className="at-hero-action"
-            style={{ opacity: 1 - pSheet * 0.8 }}
+            style={{
+              opacity: 1 - pSheet * 0.85,
+              transform: reduced
+                ? 'none'
+                : `translate3d(0, ${(-pSheet * 24).toFixed(1)}px, 0)`,
+            }}
           >
             <span className="at-hero-action__verb">Choose who moves first</span>
             <div className="at-hero-action__btns" role="group" aria-label="First mover">
@@ -545,20 +550,21 @@ export function LivingCommonsWorld({
             <span>ACTOR {actor} · OBSERVER {observer}</span>
           </aside>
 
-          {/* Pale silt tracing sheet unrolling along the river in final third (66-100%) */}
+          {/* Pale silt tracing sheet lip unrolling along the lower river edge in final third (66-100%)
+              Keeps the estuary terrain visible above while seamlessly joining Band 2's pale silt surface. */}
           <div
             className="at-unroll-sheet"
             style={{
               transform: reduced
                 ? 'translateY(100%)'
                 : `translateY(${((1 - pSheet) * 100).toFixed(1)}%)`,
-              opacity: reduced ? 0 : pSheet,
+              opacity: reduced ? 0 : Math.min(1, pSheet * 1.4),
             }}
             aria-hidden="true"
           >
             <div className="at-unroll-sheet__edge">
-              <span>TRACING SHEET UNROLLING · REGISTRATION +</span>
-              <span>SCROLL TO COMPARE BRANCHES ↓</span>
+              <span>+ TRACING SHEET · WEST BANK PATCH ALIGNED</span>
+              <span>WHAT IF A WAITS? ↓</span>
             </div>
           </div>
         </div>
