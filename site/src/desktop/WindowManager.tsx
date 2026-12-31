@@ -100,6 +100,8 @@ export function WindowManager({
                   onLaunchWorld={
                     win.id === 'preview:agreement-machine'
                       ? onLaunchWorld1
+                      : win.id === 'preview:kl-judges'
+                      ? () => onOpenWorld('kl-judges')
                       : undefined
                   }
                 />

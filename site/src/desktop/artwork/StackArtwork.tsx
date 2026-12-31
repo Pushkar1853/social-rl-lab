@@ -62,24 +62,23 @@ export function getStackArtwork(worldId: WorldId): StackCardArtwork {
 
     case 'kl-judges':
       return {
-        // Rear left: binary judge TPR/TNR matrix
+        // Rear left: engraved 2x2 locked judge confusion matrix on warm paper
         backLeft: (
           <svg viewBox="0 0 76 54" width="76" height="54" aria-hidden="true">
-            <rect width="76" height="54" fill="#EEF3FA" />
-            <rect x="14" y="10" width="22" height="15" rx="2" fill="#2563EB" />
-            <rect x="40" y="10" width="22" height="15" rx="2" fill="#CBD5E1" />
-            <rect x="14" y="29" width="22" height="15" rx="2" fill="#CBD5E1" />
-            <rect x="40" y="29" width="22" height="15" rx="2" fill="#10B981" />
+            <rect width="76" height="54" fill="#FFF6E8" />
+            <rect x="12" y="9" width="24" height="16" fill="#190F26" />
+            <rect x="40" y="9" width="24" height="16" fill="#922E27" />
+            <rect x="12" y="29" width="24" height="16" fill="#F6EFE2" stroke="#190F26" strokeWidth="1" />
+            <rect x="40" y="29" width="24" height="16" fill="#190F26" />
           </svg>
         ),
-        // Rear right: sequence diagram
+        // Rear right: training KL linear traces on ink plum
         backRight: (
           <svg viewBox="0 0 76 54" width="76" height="54" aria-hidden="true">
-            <rect width="76" height="54" fill="#F8FAFC" />
-            <rect x="8" y="19" width="14" height="14" rx="3" fill="#0F172A" />
-            <rect x="31" y="19" width="14" height="14" rx="3" fill="#2563EB" />
-            <rect x="54" y="19" width="14" height="14" rx="3" fill="#10B981" />
-            <path d="M22 26 H30 M45 26 H53" stroke="#475569" strokeWidth="1.8" />
+            <rect width="76" height="54" fill="#190F26" />
+            <path d="M8 42 L24 38 L40 24 L56 30 L68 14" fill="none" stroke="#C3B6FF" strokeWidth="1.4" strokeDasharray="3 2" />
+            <path d="M8 42 L22 41 L38 39 L54 38 L68 37" fill="none" stroke="#FF704D" strokeWidth="2.2" />
+            <circle cx="68" cy="37" r="3" fill="#FF704D" stroke="#FFF6E8" strokeWidth="1" />
           </svg>
         ),
         front: <WorldThumbnail worldId={worldId} />,
