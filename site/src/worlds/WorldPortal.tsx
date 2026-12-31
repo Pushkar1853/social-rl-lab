@@ -1,21 +1,24 @@
 import { useEffect, useState } from 'react';
 import { getStackArtwork } from '../desktop/artwork/StackArtwork';
+import type { WorldId } from './registry';
 
 export type PortalPhase = 'idle' | 'entering' | 'exiting';
 
 interface WorldPortalProps {
   phase: PortalPhase;
+  worldId: WorldId;
   originRect: DOMRect | null;
   reducedMotion: boolean;
 }
 
 export function WorldPortal({
   phase,
+  worldId,
   originRect,
   reducedMotion,
 }: WorldPortalProps) {
   const [expanded, setExpanded] = useState(false);
-  const artwork = getStackArtwork('agreement-machine');
+  const artwork = getStackArtwork(worldId);
 
   useEffect(() => {
     if (phase === 'idle') {

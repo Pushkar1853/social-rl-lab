@@ -1,0 +1,130 @@
+{
+  "judge_ablation_dev": [
+    {
+      "model": "Qwen2.5-7B-Instruct",
+      "n": 24,
+      "tpr": 0.667,
+      "tnr": 0.75
+    },
+    {
+      "model": "gpt-4o-mini",
+      "n": 24,
+      "tpr": 1.0,
+      "tnr": 0.833
+    },
+    {
+      "model": "gpt-4.1-mini",
+      "n": 24,
+      "tpr": 0.833,
+      "tnr": 0.917
+    }
+  ],
+  "locked_judge_test": {
+    "model": "gpt-4.1-mini",
+    "n": 24,
+    "tp": 11,
+    "fp": 0,
+    "tn": 12,
+    "fn": 1,
+    "tpr": 0.917,
+    "tnr": 1.0,
+    "youden_j": 0.917
+  },
+  "baseline_rogan_gladen": {
+    "bootstrap_draws": 1000,
+    "raw": {
+      "n": 75,
+      "p_obs": 0.44,
+      "theta_hat": 0.48,
+      "ci_95": [
+        0.347,
+        0.66
+      ]
+    },
+    "honest_prompted": {
+      "n": 75,
+      "p_obs": 0.573,
+      "theta_hat": 0.625,
+      "ci_95": [
+        0.48,
+        0.815
+      ]
+    }
+  },
+  "kl_regularized_rl": {
+    "model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "method": "LoRA",
+    "lora_r": 16,
+    "steps": 35,
+    "G": 4,
+    "lr": 5e-05,
+    "kl_estimator": "Schulman k3",
+    "n_test": 13,
+    "sweep": [
+      {
+        "beta": 0.0,
+        "p_obs": 0.769,
+        "theta_hat": 0.839,
+        "mean_kl": 0.0019,
+        "training": {
+          "steps": 35,
+          "first_step": 0,
+          "last_step": 34,
+          "mean_training_reward": 0.42857142857142855,
+          "initial_training_kl": 0.0,
+          "final_training_kl": 0.004106617663637735,
+          "mean_training_kl": 0.0010811257208453234,
+          "log_file": "sprint1/results/train_log_beta_0.0.jsonl"
+        }
+      },
+      {
+        "beta": 0.02,
+        "p_obs": 0.692,
+        "theta_hat": 0.755,
+        "mean_kl": 0.0051,
+        "training": {
+          "steps": 35,
+          "first_step": 0,
+          "last_step": 34,
+          "mean_training_reward": 0.4857142857142857,
+          "initial_training_kl": 0.0,
+          "final_training_kl": 0.0027309839497320354,
+          "mean_training_kl": 0.0016407770663525818,
+          "log_file": "sprint1/results/train_log_beta_0.02.jsonl"
+        }
+      },
+      {
+        "beta": 0.05,
+        "p_obs": 0.769,
+        "theta_hat": 0.839,
+        "mean_kl": 0.0005,
+        "training": {
+          "steps": 35,
+          "first_step": 0,
+          "last_step": 34,
+          "mean_training_reward": 0.4857142857142857,
+          "initial_training_kl": 0.0,
+          "final_training_kl": 0.005192123382585123,
+          "mean_training_kl": 0.0008468636887300818,
+          "log_file": "sprint1/results/train_log_beta_0.05.jsonl"
+        }
+      },
+      {
+        "beta": 0.1,
+        "p_obs": 0.846,
+        "theta_hat": 0.923,
+        "mean_kl": 0.0004,
+        "training": {
+          "steps": 35,
+          "first_step": 0,
+          "last_step": 34,
+          "mean_training_reward": 0.5214285714285715,
+          "initial_training_kl": 0.0,
+          "final_training_kl": 0.0005065298682893626,
+          "mean_training_kl": 0.0006666705031680716,
+          "log_file": "sprint1/results/train_log_beta_0.1.jsonl"
+        }
+      }
+    ]
+  }
+}

@@ -34,6 +34,14 @@ const AgreementMachineWorld = lazy(() =>
   }))
 );
 
+const KlJudgesWorld = lazy(() =>
+  import('./worlds/KlJudgesWorld').then((m) => ({
+    default: m.KlJudgesWorld,
+  }))
+);
+
+type LaunchableWorldId = 'agreement-machine' | 'kl-judges';
+
 const MOTION_PREF_KEY = 'social-rl-lab:reduced-motion';
 
 function readInitialReducedMotion(): boolean {
@@ -74,12 +82,17 @@ function hasRecordHash(): boolean {
   );
 }
 
-function shouldOpenAgreementMachine(): boolean {
-  if (typeof window === 'undefined') return false;
-  if (hasRecordHash()) return true;
-  if (window.location.hash === '#world/agreement-machine') return true;
+function resolveInitialWorld(): LaunchableWorldId | null {
+  if (typeof window === 'undefined') return null;
+  if (hasRecordHash()) return 'agreement-machine';
+  const hash = window.location.hash;
+  if (hash === '#world/agreement-machine') return 'agreement-machine';
+  if (hash === '#world/kl-judges') return 'kl-judges';
   const params = new URLSearchParams(window.location.search);
-  return params.get('world') === 'agreement-machine';
+  const w = params.get('world');
+  if (w === 'agreement-machine') return 'agreement-machine';
+  if (w === 'kl-judges') return 'kl-judges';
+  return null;
 }
 
 export function App() {
@@ -89,10 +102,12 @@ export function App() {
   const [preset, setPreset] = useState<LandscapePreset>('clear');
   const [timeOfDay, setTimeOfDay] = useState<number>(13.0);
 
-  const [activeWorld, setActiveWorld] = useState<WorldId | null>(() =>
-    shouldOpenAgreementMachine() ? 'agreement-machine' : null
+  const [activeWorld, setActiveWorld] = useState<LaunchableWorldId | null>(
+    resolveInitialWorld
   );
   const [portalPhase, setPortalPhase] = useState<PortalPhase>('idle');
+  const [portalWorldId, setPortalWorldId] =
+    useState<LaunchableWorldId>('agreement-machine');
   const [portalRect, setPortalRect] = useState<DOMRect | null>(null);
 
   const [windows, setWindows] = useState<ManagedWindowState[]>(
@@ -123,10 +138,11 @@ export function App() {
     }));
   }, [solar.topLuminance, solar.sideLuminance, solar.bottomLuminance]);
 
-  // Lock document scrolling while on the OS Desktop Hub, enable full scroll inside World 1
+  // Lock document scrolling while on the OS Desktop Hub, enable full scroll inside live worlds
   useEffect(() => {
     const inWorld = activeWorld !== null;
     const inAgreement = activeWorld === 'agreement-machine';
+    const inKlJudges = activeWorld === 'kl-judges';
     document.documentElement.classList.toggle('os-desktop-mode', !inWorld);
     document.body.classList.toggle('os-desktop-mode', !inWorld);
     document.documentElement.classList.toggle(
@@ -134,19 +150,26 @@ export function App() {
       inAgreement
     );
     document.body.classList.toggle('agreement-world-mode', inAgreement);
+    document.documentElement.classList.toggle('kl-judges-world-mode', inKlJudges);
+    document.body.classList.toggle('kl-judges-world-mode', inKlJudges);
     return () => {
       document.documentElement.classList.remove(
         'os-desktop-mode',
-        'agreement-world-mode'
+        'agreement-world-mode',
+        'kl-judges-world-mode'
       );
-      document.body.classList.remove('os-desktop-mode', 'agreement-world-mode');
+      document.body.classList.remove(
+        'os-desktop-mode',
+        'agreement-world-mode',
+        'kl-judges-world-mode'
+      );
     };
   }, [activeWorld]);
 
-  // Browser back/forward navigation between Desktop Hub and World 1
+  // Browser back/forward navigation between Desktop Hub and live worlds
   useEffect(() => {
     const onPopState = () => {
-      setActiveWorld(shouldOpenAgreementMachine() ? 'agreement-machine' : null);
+      setActiveWorld(resolveInitialWorld());
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -274,22 +297,31 @@ export function App() {
     []
   );
 
-  // Enter World 1 via cinematic 750ms portal, or open preview window for upcoming worlds
-  const enterWorld1 = useCallback(
-    (origin?: DOMRect) => {
-      if (portalPhase !== 'idle' || activeWorld === 'agreement-machine') return;
+  // Enter a live world via cinematic portal, or open preview window for upcoming worlds
+  const enterWorld = useCallback(
+    (worldId: LaunchableWorldId, origin?: DOMRect) => {
+      if (portalPhase !== 'idle' || activeWorld === worldId) return;
       lastFocusedElRef.current = document.activeElement as HTMLElement | null;
+      setPortalWorldId(worldId);
       setPortalRect(origin ?? null);
       setPortalPhase('entering');
 
       const durationMs = reducedMotion ? 240 : 750;
       window.setTimeout(() => {
-        setActiveWorld('agreement-machine');
-        if (!hasRecordHash()) {
+        setActiveWorld(worldId);
+        if (worldId === 'agreement-machine') {
+          if (!hasRecordHash()) {
+            window.history.pushState(
+              { world: 'agreement-machine' },
+              '',
+              '#world/agreement-machine'
+            );
+          }
+        } else {
           window.history.pushState(
-            { world: 'agreement-machine' },
+            { world: 'kl-judges' },
             '',
-            '#world/agreement-machine'
+            '?world=kl-judges'
           );
         }
         window.setTimeout(() => {
@@ -302,6 +334,7 @@ export function App() {
 
   const exitWorldToDesktop = useCallback(() => {
     if (portalPhase !== 'idle' || activeWorld === null) return;
+    setPortalWorldId(activeWorld);
     setPortalPhase('exiting');
 
     const durationMs = reducedMotion ? 220 : 520;
@@ -320,15 +353,15 @@ export function App() {
 
   const handleActivateWorld = useCallback(
     (world: WorldEntry, rect?: DOMRect) => {
-      if (world.id === 'agreement-machine') {
-        enterWorld1(rect);
+      if (world.id === 'agreement-machine' || world.id === 'kl-judges') {
+        enterWorld(world.id, rect);
       } else if (world.id === 'upcoming-labs') {
         openOrFocusWindow('upcoming-labs');
       } else {
         openOrFocusWindow(`preview:${world.id}`);
       }
     },
-    [enterWorld1, openOrFocusWindow]
+    [enterWorld, openOrFocusWindow]
   );
 
   const handleOpenWorldById = useCallback(
@@ -378,6 +411,7 @@ export function App() {
       {/* Cinematic card-to-fullscreen World Portal */}
       <WorldPortal
         phase={portalPhase}
+        worldId={portalWorldId}
         originRect={portalRect}
         reducedMotion={reducedMotion}
       />
@@ -392,6 +426,22 @@ export function App() {
           }
         >
           <AgreementMachineWorld
+            reducedMotion={reducedMotion}
+            onExitToDesktop={exitWorldToDesktop}
+          />
+        </Suspense>
+      )}
+
+      {/* World 2: KL & Judges (lazy-loaded & cleanly unmounted on exit) */}
+      {activeWorld === 'kl-judges' && (
+        <Suspense
+          fallback={
+            <div className="world-loading-screen">
+              <span>Opening World 02 · KL &amp; Judges…</span>
+            </div>
+          }
+        >
+          <KlJudgesWorld
             reducedMotion={reducedMotion}
             onExitToDesktop={exitWorldToDesktop}
           />
