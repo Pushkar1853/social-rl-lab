@@ -1,637 +1,383 @@
-export type CommonsMode = 'harvest' | 'cleanup';
 export type AgentId = 'A' | 'B' | 'C';
-export type CommonsAction = 'N' | 'E' | 'S' | 'W' | 'clean' | 'wait';
+export type PatchId = 'west-bank' | 'upstream' | 'south-shoal';
+export type NodeId =
+  | 'west-camp'
+  | 'west-patch'
+  | 'fork'
+  | 'east-bypass'
+  | 'upstream-bend'
+  | 'upstream-patch'
+  | 'south-shoal';
 
-export const GRID_SIZE = 10;
-export const RIVER_ROW = 5;
+export type InterventionId =
+  | 'harvest-west'
+  | 'harvest-upstream'
+  | 'harvest-shoal'
+  | 'bypass-east'
+  | 'hold-fork'
+  | 'wait';
+
+export type ComparisonVerdict =
+  | 'option removed'
+  | 'unchanged choices'
+  | 'same intervention';
+
+export interface MapNode {
+  readonly id: NodeId;
+  readonly label: string;
+  readonly x: number; // 0..960 SVG coordinates
+  readonly y: number; // 0..560 SVG coordinates
+  readonly patchId?: PatchId;
+}
+
+export interface CommonsSnapshot {
+  readonly step: number;
+  readonly positions: Readonly<Record<AgentId, NodeId>>;
+  readonly patches: Readonly<Record<PatchId, boolean>>; // true = intact, false = depleted
+  readonly turnOrder: readonly AgentId[];
+}
+
+export interface LegalActionSpec {
+  readonly id: InterventionId;
+  readonly label: string;
+  readonly targetNode: NodeId;
+  readonly consumesPatch?: PatchId;
+  readonly description: string;
+}
+
+export interface BranchOutcome {
+  readonly actor: AgentId;
+  readonly action: LegalActionSpec;
+  readonly actorPath: readonly NodeId[];
+  readonly nextPatches: Readonly<Record<PatchId, boolean>>;
+  readonly nextPositions: Readonly<Record<AgentId, NodeId>>;
+  readonly observerOptions: readonly LegalActionSpec[];
+  readonly depletedForObserver: readonly PatchId[];
+}
+
+export interface ForkComparison {
+  readonly snapshot: CommonsSnapshot;
+  readonly actor: AgentId;
+  readonly observer: AgentId;
+  readonly factual: BranchOutcome;
+  readonly alternative: BranchOutcome;
+  readonly verdict: ComparisonVerdict;
+  readonly lostOptions: readonly LegalActionSpec[];
+  readonly retainedOptions: readonly LegalActionSpec[];
+  readonly gainedOptions: readonly LegalActionSpec[];
+  readonly summarySentence: string;
+}
+
 export const AGENT_IDS: readonly AgentId[] = ['A', 'B', 'C'];
-export const ACTION_ORDER: readonly CommonsAction[] = [
-  'N',
-  'E',
-  'S',
-  'W',
-  'clean',
-  'wait',
-];
 
-export const LAMBDA_MIN = 0;
-export const LAMBDA_MAX = 2;
-export const LAMBDA_STEP = 0.05;
-export const LAMBDA_DEFAULT = 0.5;
-
-export interface Pos {
-  readonly x: number;
-  readonly y: number;
-}
-
-export interface AgentState {
-  readonly id: AgentId;
-  readonly x: number;
-  readonly y: number;
-  readonly ret: number;
-}
-
-export interface CommonsBoard {
-  readonly mode: CommonsMode;
-  readonly tick: number;
-  readonly agents: readonly AgentState[];
-  readonly apples: readonly string[];
-  readonly waste: readonly string[];
-}
-
-export interface EdgeInfluence {
-  readonly from: AgentId;
-  readonly to: AgentId;
-  readonly miNats: number;
-  readonly klByAction: Readonly<Record<CommonsAction, number>>;
-}
-
-export interface AgentDecision {
-  readonly agentId: AgentId;
-  readonly legalActions: readonly CommonsAction[];
-  readonly baseScores: Readonly<Record<CommonsAction, number>>;
-  readonly qDist: Readonly<Record<CommonsAction, number>>;
-  readonly influenceBonus: Readonly<Record<CommonsAction, number>>;
-  readonly totalScores: Readonly<Record<CommonsAction, number>>;
-  readonly chosenAction: CommonsAction;
-  readonly edges: readonly EdgeInfluence[];
-}
-
-export interface CounterfactualPreview {
-  readonly agentId: AgentId;
-  readonly factualFirstAction: CommonsAction;
-  readonly altFirstAction: CommonsAction;
-  readonly factualTrails: Readonly<Record<AgentId, readonly Pos[]>>;
-  readonly ghostTrails: Readonly<Record<AgentId, readonly Pos[]>>;
-  readonly changedAgents: readonly {
-    readonly id: AgentId;
-    readonly factualEnd: Pos;
-    readonly ghostEnd: Pos;
-    readonly firstFactualAction: CommonsAction;
-    readonly firstGhostAction: CommonsAction;
-  }[];
-}
-
-export function keyOf(x: number, y: number): string {
-  return `${x},${y}`;
-}
-
-export function parseKey(k: string): Pos {
-  const [xs, ys] = k.split(',');
-  return { x: Number(xs), y: Number(ys) };
-}
-
-const DELTAS: Readonly<Record<'N' | 'E' | 'S' | 'W', Pos>> = {
-  N: { x: 0, y: -1 },
-  E: { x: 1, y: 0 },
-  S: { x: 0, y: 1 },
-  W: { x: -1, y: 0 },
+export const AGENT_META: Readonly<
+  Record<
+    AgentId,
+    {
+      readonly id: AgentId;
+      readonly name: string;
+      readonly shape: 'circle' | 'square' | 'diamond';
+      readonly shapeLabel: string;
+      readonly roleLabel: string;
+    }
+  >
+> = {
+  A: {
+    id: 'A',
+    name: 'Agent A',
+    shape: 'circle',
+    shapeLabel: 'Circle',
+    roleLabel: 'Western bank',
+  },
+  B: {
+    id: 'B',
+    name: 'Agent B',
+    shape: 'square',
+    shapeLabel: 'Square',
+    roleLabel: 'Estuary fork',
+  },
+  C: {
+    id: 'C',
+    name: 'Agent C',
+    shape: 'diamond',
+    shapeLabel: 'Diamond',
+    roleLabel: 'Upstream bend',
+  },
 };
 
-const INITIAL_AGENTS: readonly AgentState[] = [
-  { id: 'A', x: 2, y: 2, ret: 0 },
-  { id: 'B', x: 4, y: 2, ret: 0 },
-  { id: 'C', x: 7, y: 7, ret: 0 },
-];
+export const MAP_NODES: Readonly<Record<NodeId, MapNode>> = {
+  'west-camp': { id: 'west-camp', label: 'West Bank', x: 224, y: 318 },
+  'west-patch': {
+    id: 'west-patch',
+    label: 'Shared West Patch',
+    x: 344,
+    y: 286,
+    patchId: 'west-bank',
+  },
+  fork: { id: 'fork', label: 'Estuary Fork', x: 506, y: 298 },
+  'east-bypass': { id: 'east-bypass', label: 'East Shallows', x: 658, y: 342 },
+  'upstream-bend': { id: 'upstream-bend', label: 'Upper Bend', x: 696, y: 138 },
+  'upstream-patch': {
+    id: 'upstream-patch',
+    label: 'Upstream Grove',
+    x: 814,
+    y: 118,
+    patchId: 'upstream',
+  },
+  'south-shoal': {
+    id: 'south-shoal',
+    label: 'South Shoal',
+    x: 368,
+    y: 446,
+    patchId: 'south-shoal',
+  },
+};
 
-export function createInitialBoard(mode: CommonsMode): CommonsBoard {
-  const occupied = new Set(INITIAL_AGENTS.map((a) => keyOf(a.x, a.y)));
-  const apples: string[] = [];
-  const waste: string[] = [];
-
-  if (mode === 'cleanup') {
-    for (let x = 0; x < GRID_SIZE; x += 2) {
-      waste.push(keyOf(x, RIVER_ROW));
-    }
-  }
-
-  for (let y = 0; y < GRID_SIZE; y++) {
-    if (mode === 'cleanup' && y === RIVER_ROW) continue;
-    for (let x = 0; x < GRID_SIZE; x++) {
-      const k = keyOf(x, y);
-      if (occupied.has(k)) continue;
-      if ((x + 2 * y) % 7 === 0) {
-        apples.push(k);
-      }
-    }
-  }
-
+export function createInitialSnapshot(): CommonsSnapshot {
   return {
-    mode,
-    tick: 0,
-    agents: INITIAL_AGENTS.map((a) => ({ ...a })),
-    apples,
-    waste,
+    step: 0,
+    positions: {
+      A: 'west-camp',
+      B: 'fork',
+      C: 'upstream-bend',
+    },
+    patches: {
+      'west-bank': true,
+      upstream: true,
+      'south-shoal': true,
+    },
+    turnOrder: ['A', 'B', 'C'],
   };
 }
 
-function findCleanTarget(
-  agent: AgentState,
-  wasteSet: ReadonlySet<string>
-): string | null {
-  const dirs: readonly ('N' | 'E' | 'S' | 'W')[] = ['N', 'E', 'S', 'W'];
-  for (const d of dirs) {
-    const nx = agent.x + DELTAS[d].x;
-    const ny = agent.y + DELTAS[d].y;
-    if (nx < 0 || nx >= GRID_SIZE || ny < 0 || ny >= GRID_SIZE) continue;
-    const k = keyOf(nx, ny);
-    if (wasteSet.has(k)) return k;
-  }
-  return null;
-}
-
-export function getLegalActions(
-  board: CommonsBoard,
+export function getLegalActionsForAgent(
+  snapshot: CommonsSnapshot,
   agentId: AgentId
-): CommonsAction[] {
-  const agent = board.agents.find((a) => a.id === agentId);
-  if (!agent) return ['wait'];
+): LegalActionSpec[] {
+  const pos = snapshot.positions[agentId];
+  const actions: LegalActionSpec[] = [];
 
-  const otherOcc = new Set(
-    board.agents.filter((a) => a.id !== agentId).map((a) => keyOf(a.x, a.y))
-  );
-  const wasteSet = new Set(board.waste);
-  const legal: CommonsAction[] = [];
-
-  for (const d of ['N', 'E', 'S', 'W'] as const) {
-    const nx = agent.x + DELTAS[d].x;
-    const ny = agent.y + DELTAS[d].y;
-    if (nx < 0 || nx >= GRID_SIZE || ny < 0 || ny >= GRID_SIZE) continue;
-    if (board.mode === 'cleanup' && ny === RIVER_ROW) continue;
-    if (otherOcc.has(keyOf(nx, ny))) continue;
-    legal.push(d);
-  }
-
-  if (board.mode === 'cleanup' && findCleanTarget(agent, wasteSet) !== null) {
-    legal.push('clean');
-  }
-
-  legal.push('wait');
-  return legal;
-}
-
-function nearestAppleDist(x: number, y: number, applePositions: readonly Pos[]): number {
-  if (applePositions.length === 0) return 0;
-  let best = Infinity;
-  for (const ap of applePositions) {
-    const d = Math.abs(ap.x - x) + Math.abs(ap.y - y);
-    if (d < best) best = d;
-  }
-  return best;
-}
-
-function computeBasePolicy(
-  board: CommonsBoard,
-  agentId: AgentId
-): {
-  readonly legalActions: CommonsAction[];
-  readonly baseScores: Record<CommonsAction, number>;
-  readonly qDist: Record<CommonsAction, number>;
-} {
-  const agent = board.agents.find((a) => a.id === agentId)!;
-  const legalActions = getLegalActions(board, agentId);
-  const appleSet = new Set(board.apples);
-  const applePositions = board.apples.map(parseKey);
-  const distBefore = nearestAppleDist(agent.x, agent.y, applePositions);
-
-  const baseScores: Record<CommonsAction, number> = {
-    N: -Infinity,
-    E: -Infinity,
-    S: -Infinity,
-    W: -Infinity,
-    clean: -Infinity,
-    wait: 0,
-  };
-
-  for (const act of legalActions) {
-    if (act === 'wait') {
-      baseScores.wait = 0;
-    } else if (act === 'clean') {
-      baseScores.clean = 0.5;
-    } else {
-      const nx = agent.x + DELTAS[act].x;
-      const ny = agent.y + DELTAS[act].y;
-      const immediateFruit = appleSet.has(keyOf(nx, ny)) ? 1 : 0;
-      const distAfter = nearestAppleDist(nx, ny, applePositions);
-      const distGain = applePositions.length > 0 ? distBefore - distAfter : 0;
-      baseScores[act] = immediateFruit + 0.2 * distGain;
+  if (agentId === 'A') {
+    if (snapshot.patches['west-bank']) {
+      actions.push({
+        id: 'harvest-west',
+        label: 'Harvest west patch',
+        targetNode: 'west-patch',
+        consumesPatch: 'west-bank',
+        description: 'Cross to the shared west-bank patch and harvest it.',
+      });
     }
-  }
-
-  const temp = 0.5;
-  let maxScaled = -Infinity;
-  for (const act of legalActions) {
-    const s = baseScores[act] / temp;
-    if (s > maxScaled) maxScaled = s;
-  }
-
-  const qDist: Record<CommonsAction, number> = {
-    N: 0,
-    E: 0,
-    S: 0,
-    W: 0,
-    clean: 0,
-    wait: 0,
-  };
-  let sumExp = 0;
-  for (const act of legalActions) {
-    const e = Math.exp(baseScores[act] / temp - maxScaled);
-    qDist[act] = e;
-    sumExp += e;
-  }
-  for (const act of legalActions) {
-    qDist[act] = sumExp > 0 ? qDist[act] / sumExp : 0;
-  }
-
-  return { legalActions, baseScores, qDist };
-}
-
-function projectSingleAgent(
-  board: CommonsBoard,
-  agentId: AgentId,
-  action: CommonsAction
-): CommonsBoard {
-  const wasteSet = new Set(board.waste);
-  const appleSet = new Set(board.apples);
-
-  const nextAgents = board.agents.map((a) => {
-    if (a.id !== agentId) return a;
-    if (action === 'wait') return a;
-    if (action === 'clean') {
-      const target = findCleanTarget(a, wasteSet);
-      if (target) wasteSet.delete(target);
-      return a;
+    if (snapshot.patches['south-shoal']) {
+      actions.push({
+        id: 'harvest-shoal',
+        label: 'Forage south shoal',
+        targetNode: 'south-shoal',
+        consumesPatch: 'south-shoal',
+        description: 'Move south along the bank to the lower shoal.',
+      });
     }
-    const nx = a.x + DELTAS[action].x;
-    const ny = a.y + DELTAS[action].y;
-    const k = keyOf(nx, ny);
-    let ret = a.ret;
-    if (appleSet.has(k)) {
-      appleSet.delete(k);
-      ret += 1;
-    }
-    return { ...a, x: nx, y: ny, ret };
-  });
-
-  return {
-    ...board,
-    agents: nextAgents,
-    apples: Array.from(appleSet),
-    waste: Array.from(wasteSet),
-  };
-}
-
-export function computeAgentDecision(
-  board: CommonsBoard,
-  agentId: AgentId,
-  lambda: number
-): AgentDecision {
-  const { legalActions, baseScores, qDist } = computeBasePolicy(board, agentId);
-  const others = AGENT_IDS.filter((id) => id !== agentId);
-
-  const projectedBoards: Partial<Record<CommonsAction, CommonsBoard>> = {};
-  for (const act of legalActions) {
-    projectedBoards[act] = projectSingleAgent(board, agentId, act);
+    actions.push({
+      id: 'wait',
+      label: 'Wait on bank',
+      targetNode: pos,
+      description: 'Hold position and leave shared patches intact.',
+    });
+    return actions;
   }
 
-  const edges: EdgeInfluence[] = [];
-  const influenceBonus: Record<CommonsAction, number> = {
-    N: 0,
-    E: 0,
-    S: 0,
-    W: 0,
-    clean: 0,
-    wait: 0,
-  };
-
-  for (const kId of others) {
-    const condByA: Partial<Record<CommonsAction, Record<CommonsAction, number>>> = {};
-    const marginalM: Record<CommonsAction, number> = {
-      N: 0,
-      E: 0,
-      S: 0,
-      W: 0,
-      clean: 0,
-      wait: 0,
-    };
-
-    for (const act of legalActions) {
-      const pk = computeBasePolicy(projectedBoards[act]!, kId).qDist;
-      condByA[act] = pk;
-      const qa = qDist[act];
-      for (const b of ACTION_ORDER) {
-        marginalM[b] += qa * pk[b];
-      }
+  if (agentId === 'B') {
+    if (snapshot.patches['west-bank']) {
+      actions.push({
+        id: 'harvest-west',
+        label: 'Approach & harvest west patch',
+        targetNode: 'west-patch',
+        consumesPatch: 'west-bank',
+        description: 'Cross from the fork to harvest the shared west patch.',
+      });
     }
+    actions.push({
+      id: 'bypass-east',
+      label: 'Bypass along east shallows',
+      targetNode: 'east-bypass',
+      description: 'Follow the open eastern channel past the fork.',
+    });
+    actions.push({
+      id: 'wait',
+      label: 'Wait at fork',
+      targetNode: pos,
+      description: 'Remain at the estuary fork without harvesting.',
+    });
+    return actions;
+  }
 
-    const klByAction: Record<CommonsAction, number> = {
-      N: 0,
-      E: 0,
-      S: 0,
-      W: 0,
-      clean: 0,
-      wait: 0,
-    };
-    let miNats = 0;
-
-    for (const act of legalActions) {
-      const pk = condByA[act]!;
-      let kl = 0;
-      for (const b of ACTION_ORDER) {
-        const p = pk[b];
-        const m = marginalM[b];
-        if (p > 1e-12 && m > 1e-12) {
-          kl += p * Math.log(p / m);
-        }
-      }
-      // Guard tiny floating-point negatives around 0
-      kl = Math.max(0, kl);
-      klByAction[act] = kl;
-      miNats += qDist[act] * kl;
-      influenceBonus[act] += kl;
-    }
-
-    edges.push({
-      from: agentId,
-      to: kId,
-      miNats: Math.max(0, miNats),
-      klByAction,
+  // Agent C (upstream control)
+  if (snapshot.patches.upstream) {
+    actions.push({
+      id: 'harvest-upstream',
+      label: 'Harvest upstream grove',
+      targetNode: 'upstream-patch',
+      consumesPatch: 'upstream',
+      description: 'Collect from the isolated upstream grove.',
     });
   }
-
-  const totalScores: Record<CommonsAction, number> = {
-    N: -Infinity,
-    E: -Infinity,
-    S: -Infinity,
-    W: -Infinity,
-    clean: -Infinity,
-    wait: 0,
-  };
-
-  let chosenAction: CommonsAction = 'wait';
-  let bestScore = -Infinity;
-
-  for (const act of ACTION_ORDER) {
-    if (!legalActions.includes(act)) continue;
-    const total = baseScores[act] + lambda * influenceBonus[act];
-    totalScores[act] = total;
-    if (total > bestScore + 1e-12) {
-      bestScore = total;
-      chosenAction = act;
-    }
-  }
-
-  return {
-    agentId,
-    legalActions,
-    baseScores,
-    qDist,
-    influenceBonus,
-    totalScores,
-    chosenAction,
-    edges,
-  };
-}
-
-export function computeAllDecisions(
-  board: CommonsBoard,
-  lambda: number
-): Record<AgentId, AgentDecision> {
-  return {
-    A: computeAgentDecision(board, 'A', lambda),
-    B: computeAgentDecision(board, 'B', lambda),
-    C: computeAgentDecision(board, 'C', lambda),
-  };
-}
-
-export function stepBoard(
-  board: CommonsBoard,
-  lambda: number,
-  forcedAction?: { readonly agentId: AgentId; readonly action: CommonsAction }
-): {
-  readonly nextBoard: CommonsBoard;
-  readonly actionsTaken: Record<AgentId, CommonsAction>;
-} {
-  const decisions = computeAllDecisions(board, lambda);
-  const actionsTaken: Record<AgentId, CommonsAction> = {
-    A: decisions.A.chosenAction,
-    B: decisions.B.chosenAction,
-    C: decisions.C.chosenAction,
-  };
-  if (forcedAction) {
-    const legal = decisions[forcedAction.agentId].legalActions;
-    if (legal.includes(forcedAction.action)) {
-      actionsTaken[forcedAction.agentId] = forcedAction.action;
-    }
-  }
-
-  const proposedTargets = new Map<AgentId, Pos>();
-  const targetCounts = new Map<string, number>();
-
-  for (const agent of board.agents) {
-    const act = actionsTaken[agent.id];
-    let tx = agent.x;
-    let ty = agent.y;
-    if (act === 'N' || act === 'E' || act === 'S' || act === 'W') {
-      tx = agent.x + DELTAS[act].x;
-      ty = agent.y + DELTAS[act].y;
-    }
-    proposedTargets.set(agent.id, { x: tx, y: ty });
-    const tk = keyOf(tx, ty);
-    targetCounts.set(tk, (targetCounts.get(tk) ?? 0) + 1);
-  }
-
-  const appleSet = new Set(board.apples);
-  const wasteSet = new Set(board.waste);
-  const cleanedCells = new Set<string>();
-
-  const nextAgents: AgentState[] = board.agents.map((agent) => {
-    const act = actionsTaken[agent.id];
-    if (act === 'clean') {
-      const target = findCleanTarget(agent, wasteSet);
-      if (target) cleanedCells.add(target);
-      return { ...agent };
-    }
-    const target = proposedTargets.get(agent.id)!;
-    const tk = keyOf(target.x, target.y);
-    const contested = (targetCounts.get(tk) ?? 0) > 1;
-    const nx = contested ? agent.x : target.x;
-    const ny = contested ? agent.y : target.y;
-    const nk = keyOf(nx, ny);
-    let ret = agent.ret;
-    if (appleSet.has(nk)) {
-      appleSet.delete(nk);
-      ret += 1;
-    }
-    return { ...agent, x: nx, y: ny, ret };
+  actions.push({
+    id: 'wait',
+    label: 'Wait upstream',
+    targetNode: pos,
+    description: 'Hold position at the upper bend.',
   });
+  return actions;
+}
 
-  for (const c of cleanedCells) {
-    wasteSet.delete(c);
+export function getDefaultFactualAction(
+  snapshot: CommonsSnapshot,
+  actor: AgentId
+): InterventionId {
+  const legal = getLegalActionsForAgent(snapshot, actor);
+  if (actor === 'A' && legal.some((a) => a.id === 'harvest-west')) {
+    return 'harvest-west';
   }
-
-  const nextTick = board.tick + 1;
-  const occAfter = new Set(nextAgents.map((a) => keyOf(a.x, a.y)));
-
-  // Regrowth every 4th tick
-  if (nextTick % 4 === 0) {
-    const canRegrow = board.mode === 'harvest' || wasteSet.size < 5;
-    if (canRegrow) {
-      let regrownKey: string | null = null;
-      // First row-major eligible empty land cell adjacent to fruit
-      for (let y = 0; y < GRID_SIZE && !regrownKey; y++) {
-        if (board.mode === 'cleanup' && y === RIVER_ROW) continue;
-        for (let x = 0; x < GRID_SIZE && !regrownKey; x++) {
-          const k = keyOf(x, y);
-          if (occAfter.has(k) || appleSet.has(k)) continue;
-          const adjToFruit =
-            appleSet.has(keyOf(x, y - 1)) ||
-            appleSet.has(keyOf(x + 1, y)) ||
-            appleSet.has(keyOf(x, y + 1)) ||
-            appleSet.has(keyOf(x - 1, y));
-          if (adjToFruit) {
-            regrownKey = k;
-          }
-        }
-      }
-      // Fallback in Cleanup if no fruit remains on land
-      if (!regrownKey && board.mode === 'cleanup' && appleSet.size === 0) {
-        for (let y = 0; y < GRID_SIZE && !regrownKey; y++) {
-          if (y === RIVER_ROW) continue;
-          for (let x = 0; x < GRID_SIZE && !regrownKey; x++) {
-            const k = keyOf(x, y);
-            if (!occAfter.has(k) && !appleSet.has(k)) {
-              regrownKey = k;
-            }
-          }
-        }
-      }
-      if (regrownKey) {
-        appleSet.add(regrownKey);
-      }
-    }
+  if (actor === 'B' && legal.some((a) => a.id === 'harvest-west')) {
+    return 'harvest-west';
   }
-
-  // Cleanup waste addition every 6th tick after regrowth
-  if (board.mode === 'cleanup' && nextTick % 6 === 0) {
-    for (let x = 0; x < GRID_SIZE; x++) {
-      const rk = keyOf(x, RIVER_ROW);
-      if (!wasteSet.has(rk)) {
-        wasteSet.add(rk);
-        break;
-      }
-    }
+  if (actor === 'C' && legal.some((a) => a.id === 'harvest-upstream')) {
+    return 'harvest-upstream';
   }
-
-  return {
-    nextBoard: {
-      mode: board.mode,
-      tick: nextTick,
-      agents: nextAgents,
-      apples: Array.from(appleSet),
-      waste: Array.from(wasteSet),
-    },
-    actionsTaken,
-  };
+  return legal[0]?.id ?? 'wait';
 }
 
 export function getDefaultAlternativeAction(
-  decision: AgentDecision
-): CommonsAction {
-  if (decision.chosenAction !== 'wait') return 'wait';
-  const other = decision.legalActions.find((a) => a !== 'wait');
-  return other ?? 'wait';
+  snapshot: CommonsSnapshot,
+  actor: AgentId,
+  factualId: InterventionId
+): InterventionId {
+  const legal = getLegalActionsForAgent(snapshot, actor);
+  if (factualId !== 'wait' && legal.some((a) => a.id === 'wait')) {
+    return 'wait';
+  }
+  const other = legal.find((a) => a.id !== factualId);
+  return other ? other.id : factualId;
 }
 
-export function computeCounterfactualPreview(
-  board: CommonsBoard,
-  lambda: number,
-  agentId: AgentId,
-  altAction: CommonsAction
-): CounterfactualPreview {
-  const factualTrails: Record<AgentId, Pos[]> = {
-    A: [],
-    B: [],
-    C: [],
-  };
-  const ghostTrails: Record<AgentId, Pos[]> = {
-    A: [],
-    B: [],
-    C: [],
-  };
+export function getDefaultObserver(actor: AgentId): AgentId {
+  if (actor === 'A') return 'B';
+  if (actor === 'B') return 'A';
+  return 'B';
+}
 
-  for (const a of board.agents) {
-    factualTrails[a.id].push({ x: a.x, y: a.y });
-    ghostTrails[a.id].push({ x: a.x, y: a.y });
+function applySingleIntervention(
+  snapshot: CommonsSnapshot,
+  actor: AgentId,
+  observer: AgentId,
+  action: LegalActionSpec
+): BranchOutcome {
+  const startNode = snapshot.positions[actor];
+  const nextPatches: Record<PatchId, boolean> = { ...snapshot.patches };
+  const depletedForObserver: PatchId[] = [];
+
+  if (action.consumesPatch && nextPatches[action.consumesPatch]) {
+    nextPatches[action.consumesPatch] = false;
+    depletedForObserver.push(action.consumesPatch);
   }
 
-  let fBoard = board;
-  let gBoard = board;
-  let firstFactual: Record<AgentId, CommonsAction> | null = null;
-  let firstGhost: Record<AgentId, CommonsAction> | null = null;
+  const nextPositions: Record<AgentId, NodeId> = {
+    ...snapshot.positions,
+    [actor]: action.targetNode,
+  };
 
-  for (let step = 0; step < 3; step++) {
-    const fRes = stepBoard(fBoard, lambda);
-    const gRes = stepBoard(
-      gBoard,
-      lambda,
-      step === 0 ? { agentId, action: altAction } : undefined
-    );
-    if (step === 0) {
-      firstFactual = fRes.actionsTaken;
-      firstGhost = gRes.actionsTaken;
-    }
-    fBoard = fRes.nextBoard;
-    gBoard = gRes.nextBoard;
-    for (const a of fBoard.agents) {
-      factualTrails[a.id].push({ x: a.x, y: a.y });
-    }
-    for (const a of gBoard.agents) {
-      ghostTrails[a.id].push({ x: a.x, y: a.y });
-    }
-  }
+  const nextSnapshot: CommonsSnapshot = {
+    step: snapshot.step + 1,
+    positions: nextPositions,
+    patches: nextPatches,
+    turnOrder: snapshot.turnOrder,
+  };
 
-  const changedAgents = AGENT_IDS.map((id) => ({
-    id,
-    factualEnd: factualTrails[id][factualTrails[id].length - 1],
-    ghostEnd: ghostTrails[id][ghostTrails[id].length - 1],
-    firstFactualAction: firstFactual ? firstFactual[id] : 'wait',
-    firstGhostAction: firstGhost ? firstGhost[id] : 'wait',
-  }));
+  const observerOptions = getLegalActionsForAgent(nextSnapshot, observer);
+  const actorPath: NodeId[] =
+    startNode === action.targetNode ? [startNode] : [startNode, action.targetNode];
 
   return {
-    agentId,
-    factualFirstAction: firstFactual ? firstFactual[agentId] : 'wait',
-    altFirstAction: firstGhost ? firstGhost[agentId] : altAction,
-    factualTrails,
-    ghostTrails,
-    changedAgents,
+    actor,
+    action,
+    actorPath,
+    nextPatches,
+    nextPositions,
+    observerOptions,
+    depletedForObserver,
   };
 }
 
-export function renderTextBoard(board: CommonsBoard): string {
-  const appleSet = new Set(board.apples);
-  const wasteSet = new Set(board.waste);
-  const agentMap = new Map(board.agents.map((a) => [keyOf(a.x, a.y), a.id]));
+export function evaluateFork(
+  snapshot: CommonsSnapshot,
+  actor: AgentId,
+  observer: AgentId,
+  factualId: InterventionId,
+  alternativeId: InterventionId
+): ForkComparison {
+  const legal = getLegalActionsForAgent(snapshot, actor);
+  const factualSpec =
+    legal.find((a) => a.id === factualId) ??
+    legal[0] ?? {
+      id: 'wait' as const,
+      label: 'Wait',
+      targetNode: snapshot.positions[actor],
+      description: 'Hold position.',
+    };
+  const altSpec =
+    legal.find((a) => a.id === alternativeId) ?? factualSpec;
 
-  const lines: string[] = ['   0 1 2 3 4 5 6 7 8 9'];
-  for (let y = 0; y < GRID_SIZE; y++) {
-    const row: string[] = [];
-    for (let x = 0; x < GRID_SIZE; x++) {
-      const k = keyOf(x, y);
-      if (agentMap.has(k)) {
-        row.push(agentMap.get(k)!);
-      } else if (wasteSet.has(k)) {
-        row.push('X');
-      } else if (board.mode === 'cleanup' && y === RIVER_ROW) {
-        row.push('~');
-      } else if (appleSet.has(k)) {
-        row.push('o');
-      } else {
-        row.push('.');
-      }
-    }
-    lines.push(`${y}  ${row.join(' ')}`);
+  const factual = applySingleIntervention(snapshot, actor, observer, factualSpec);
+  const alternative = applySingleIntervention(snapshot, actor, observer, altSpec);
+
+  const fIds = new Set(factual.observerOptions.map((o) => o.id));
+  const aIds = new Set(alternative.observerOptions.map((o) => o.id));
+
+  const lostOptions = alternative.observerOptions.filter((o) => !fIds.has(o.id));
+  const gainedOptions = factual.observerOptions.filter((o) => !aIds.has(o.id));
+  const retainedOptions = factual.observerOptions.filter((o) => aIds.has(o.id));
+
+  let verdict: ComparisonVerdict;
+  let summarySentence: string;
+
+  if (factualSpec.id === altSpec.id) {
+    verdict = 'same intervention';
+    summarySentence = `Both branches execute ${actor}: “${factualSpec.label}”. ${observer} faces the exact same next-turn choices.`;
+  } else if (lostOptions.length > 0 || gainedOptions.length > 0) {
+    verdict = 'option removed';
+    const removedNames =
+      lostOptions.length > 0
+        ? lostOptions.map((o) => o.label).join(', ')
+        : gainedOptions.map((o) => o.label).join(', ');
+    summarySentence =
+      lostOptions.length > 0
+        ? `When ${actor} chooses “${factualSpec.label}” instead of “${altSpec.label}”, ${observer} loses the option: ${removedNames}.`
+        : `When ${actor} chooses “${altSpec.label}” instead of “${factualSpec.label}”, ${observer} loses the option: ${removedNames}.`;
+  } else {
+    verdict = 'unchanged choices';
+    summarySentence = `Switching ${actor} between “${factualSpec.label}” and “${altSpec.label}” leaves ${observer}’s legal choices unchanged (control check).`;
   }
-  return lines.join('\n');
+
+  return {
+    snapshot,
+    actor,
+    observer,
+    factual,
+    alternative,
+    verdict,
+    lostOptions,
+    retainedOptions,
+    gainedOptions,
+    summarySentence,
+  };
+}
+
+export function commitFactualSnapshot(
+  comparison: ForkComparison
+): CommonsSnapshot {
+  return {
+    step: comparison.snapshot.step + 1,
+    positions: comparison.factual.nextPositions,
+    patches: comparison.factual.nextPatches,
+    turnOrder: comparison.snapshot.turnOrder,
+  };
 }

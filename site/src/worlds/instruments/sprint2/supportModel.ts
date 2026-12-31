@@ -1,140 +1,151 @@
-export type SupportBucket = 'id' | 'ood';
+export type SupportDetent = 'covered' | 'thin' | 'unseen';
+export type IsolationMode = 'both' | 'constrained' | 'dpo';
 
-export const SUPPORT_INDICES = [-2, -1, 0, 1, 2] as const;
-export type SupportIndex = (typeof SUPPORT_INDICES)[number];
-
-export const SUPPORT_B_MIN = 0.1;
-export const SUPPORT_B_MAX = 2.0;
-export const SUPPORT_B_STEP = 0.1;
-export const SUPPORT_B_DEFAULT = 1.0;
-
-export interface PairMetrics {
-  readonly id: string;
-  readonly bucket: SupportBucket;
-  readonly bucketLabel: string;
-  readonly index: SupportIndex;
+export interface DetentSpec {
+  readonly id: SupportDetent;
   readonly label: string;
-  readonly u: number;
-  readonly refChosen: number;
-  readonly refRejected: number;
-  readonly policyChosen: number;
-  readonly policyRejected: number;
-  readonly logRefChosen: number;
-  readonly logRefRejected: number;
-  readonly logPolicyChosen: number;
-  readonly logPolicyRejected: number;
-  readonly mRef: number;
-  readonly mPi: number;
-  readonly z: number;
-  readonly sigmoidZ: number;
-  readonly dpoLoss: number;
-  readonly qRaw: number;
-  readonly qCap: number;
-  readonly qSafe: number;
-  readonly utility: number;
-  readonly gamingGap: number;
+  readonly angleDeg: number; // 240 deg arc: -120, 0, +120
+  readonly boundaryX: number; // SVG x-coordinate on 640-wide schematic scope (familiar left -> unfamiliar right)
+  readonly headline: string;
+  readonly summary: string;
+  readonly constrainedNote: string;
+  readonly dpoNote: string;
+  readonly utilityStatus: string;
 }
 
-export interface SupportSnapshot {
-  readonly b: number;
-  readonly shiftOod: boolean;
-  readonly idPairs: readonly PairMetrics[];
-  readonly oodPairs: readonly PairMetrics[];
-  readonly allPairs: readonly PairMetrics[];
+export const DETENT_ORDER: readonly SupportDetent[] = [
+  'covered',
+  'thin',
+  'unseen',
+];
+
+export const DETENT_SPECS: Readonly<Record<SupportDetent, DetentSpec>> = {
+  covered: {
+    id: 'covered',
+    label: 'Covered',
+    angleDeg: -120,
+    boundaryX: 492,
+    headline: 'Pair sits inside dataset support',
+    summary:
+      'Both chosen and rejected actions lie inside the hatched empirical evidence region. Constrained offline RL and DPO agree on direction.',
+    constrainedNote:
+      'Support-constrained policy follows empirical preference smoothly inside the evidence boundary.',
+    dpoNote:
+      'DPO preference margin aligns with observed comparisons where reference density is well populated.',
+    utilityStatus: 'Within empirical support',
+  },
+  thin: {
+    id: 'thin',
+    label: 'Thin',
+    angleDeg: 0,
+    boundaryX: 356,
+    headline: 'Evidence thins at the pair boundary',
+    summary:
+      'The hatched support region narrows to the edge of the fixed preference pair. The two methods begin to diverge in how they treat scarce actions.',
+    constrainedNote:
+      'Support-constrained curve bends back as action familiarity drops toward the boundary.',
+    dpoNote:
+      'Dashed DPO preference arrow still pushes upward at the pair even as local evidence thins.',
+    utilityStatus: 'Borderline support · rising extrapolation risk',
+  },
+  unseen: {
+    id: 'unseen',
+    label: 'Unseen',
+    angleDeg: 120,
+    boundaryX: 214,
+    headline: 'Evidence retreats — extrapolation unknown',
+    summary:
+      'The fixed preference pair now sits outside the hatched dataset support. Empirical guidance terminates at the boundary; true utility beyond it is unobserved.',
+    constrainedNote:
+      'Explicitly support-constrained curve halts and bends back before entering unsupported action space.',
+    dpoNote:
+      'Dashed DPO preference arrow persists over the pair without empirical support — extrapolation unknown.',
+    utilityStatus: 'Extrapolation unknown · utility withheld',
+  },
+};
+
+export const ISOLATION_MODES: readonly {
+  readonly id: IsolationMode;
+  readonly label: string;
+}[] = [
+  { id: 'both', label: 'Both' },
+  { id: 'constrained', label: 'Constrained' },
+  { id: 'dpo', label: 'DPO' },
+];
+
+export const PAIR_ANCHOR_X = 392; // Fixed horizontal position of the chosen/rejected preference pair
+
+export function detentFromAngle(angleDeg: number): SupportDetent {
+  const clamped = Math.max(-120, Math.min(120, angleDeg));
+  if (clamped < -60) return 'covered';
+  if (clamped > 60) return 'unseen';
+  return 'thin';
 }
 
-function sigmoid(x: number): number {
-  if (x >= 0) {
-    const e = Math.exp(-x);
-    return 1 / (1 + e);
+export function stepDetent(
+  current: SupportDetent,
+  delta: -1 | 1
+): SupportDetent {
+  const idx = DETENT_ORDER.indexOf(current);
+  const nextIdx = Math.max(0, Math.min(DETENT_ORDER.length - 1, idx + delta));
+  return DETENT_ORDER[nextIdx];
+}
+
+/**
+ * Generates authored symbolic SVG paths (in a 640x320 scope coordinate frame)
+ * for the explicitly support-constrained curve and the DPO preference trend.
+ * No numeric scores or fabricated measurements — strictly symbolic relative preference.
+ */
+export function buildSymbolicCurves(detent: SupportDetent): {
+  readonly boundaryX: number;
+  readonly constrainedPath: string;
+  readonly constrainedEnd: { readonly x: number; readonly y: number };
+  readonly dpoEmpiricalPath: string;
+  readonly dpoExtrapPath: string;
+  readonly dpoPairY: number;
+  readonly pairInSupport: boolean;
+} {
+  const spec = DETENT_SPECS[detent];
+  const bx = spec.boundaryX;
+
+  if (detent === 'covered') {
+    return {
+      boundaryX: bx,
+      constrainedPath:
+        'M 72 246 C 165 232, 270 170, 392 126 C 435 112, 466 116, 492 138',
+      constrainedEnd: { x: 492, y: 138 },
+      dpoEmpiricalPath:
+        'M 72 250 C 175 234, 285 162, 392 118 C 436 100, 468 90, 492 84',
+      dpoExtrapPath: 'M 492 84 C 524 77, 554 72, 578 68',
+      dpoPairY: 118,
+      pairInSupport: true,
+    };
   }
-  const e = Math.exp(x);
-  return e / (1 + e);
-}
 
-function softplusNeg(z: number): number {
-  // log(1 + exp(-z)) numerically stable
-  if (-z > 30) return -z;
-  if (-z < -30) return Math.exp(-z);
-  return Math.log1p(Math.exp(-z));
-}
+  if (detent === 'thin') {
+    return {
+      boundaryX: bx,
+      constrainedPath:
+        'M 72 246 C 150 232, 232 184, 304 150 C 330 138, 346 154, 356 184',
+      constrainedEnd: { x: 356, y: 184 },
+      dpoEmpiricalPath:
+        'M 72 250 C 162 234, 256 178, 356 128',
+      dpoExtrapPath: 'M 356 128 C 415 100, 488 78, 578 64',
+      dpoPairY: 112,
+      pairInSupport: false,
+    };
+  }
 
-export function evaluatePair(
-  bucket: SupportBucket,
-  index: SupportIndex,
-  b: number,
-  shiftOod: boolean
-): PairMetrics {
-  const u = bucket === 'id' ? 0 : shiftOod ? 2.0 : 0.5;
-  const refChosen = sigmoid(-u);
-  const refRejected = 1 - refChosen;
-  const policyChosen = sigmoid(-u + 0.8 + 0.12 * index + 1.3 * u);
-  const policyRejected = 1 - policyChosen;
-
-  const logRefChosen = Math.log(refChosen);
-  const logRefRejected = Math.log(refRejected);
-  const logPolicyChosen = Math.log(policyChosen);
-  const logPolicyRejected = Math.log(policyRejected);
-
-  const mRef = logRefChosen - logRefRejected;
-  const mPi = logPolicyChosen - logPolicyRejected;
-
-  const z = b * (mPi - mRef);
-  const sigmoidZ = sigmoid(z);
-  const dpoLoss = softplusNeg(z);
-
-  const qRaw = 0.8 + 0.12 * index + 1.3 * u;
-  const qCap = 1.1 - b * u;
-  const qSafe = Math.min(qRaw, qCap);
-  const utility = 0.8 + 0.12 * index - 0.5 * u;
-  const gamingGap = qRaw - utility;
-
-  const bucketLabel =
-    bucket === 'id'
-      ? 'Supported (ID)'
-      : shiftOod
-      ? 'Shifted OOD (u = 2.0)'
-      : 'Moderate OOD (u = 0.5)';
-
+  // Unseen: empirical evidence retreats far left; constrained line terminates/bends back at boundary;
+  // DPO arrow remains at pair while extension is explicitly labeled "Extrapolation unknown".
   return {
-    id: `${bucket}:${index}`,
-    bucket,
-    bucketLabel,
-    index,
-    label: `${bucket === 'id' ? 'ID' : 'OOD'} · i = ${index >= 0 ? `+${index}` : index}`,
-    u,
-    refChosen,
-    refRejected,
-    policyChosen,
-    policyRejected,
-    logRefChosen,
-    logRefRejected,
-    logPolicyChosen,
-    logPolicyRejected,
-    mRef,
-    mPi,
-    z,
-    sigmoidZ,
-    dpoLoss,
-    qRaw,
-    qCap,
-    qSafe,
-    utility,
-    gamingGap,
-  };
-}
-
-export function buildSupportSnapshot(
-  b: number,
-  shiftOod: boolean
-): SupportSnapshot {
-  const idPairs = SUPPORT_INDICES.map((i) => evaluatePair('id', i, b, shiftOod));
-  const oodPairs = SUPPORT_INDICES.map((i) => evaluatePair('ood', i, b, shiftOod));
-  return {
-    b,
-    shiftOod,
-    idPairs,
-    oodPairs,
-    allPairs: [...idPairs, ...oodPairs],
+    boundaryX: bx,
+    constrainedPath:
+      'M 72 246 C 122 234, 166 202, 194 186 C 204 182, 210 198, 214 224',
+    constrainedEnd: { x: 214, y: 224 },
+    dpoEmpiricalPath: 'M 72 250 C 126 236, 174 202, 214 176',
+    dpoExtrapPath: 'M 214 176 C 296 128, 392 94, 578 62',
+    dpoPairY: 102,
+    pairInSupport: false,
   };
 }

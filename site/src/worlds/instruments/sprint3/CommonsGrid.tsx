@@ -1,567 +1,616 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { useElementSize } from '../shared/useElementSize';
-import {
-  CleanupRiverIcon,
-  CompassRoseIcon,
-  HarvestBerryIcon,
-  PauseIcon,
-  PlayIcon,
-  StepIcon,
-} from './AtlasIcons';
+import { useCallback, useId, useRef } from 'react';
 import {
   AGENT_IDS,
-  GRID_SIZE,
-  LAMBDA_MAX,
-  LAMBDA_MIN,
-  LAMBDA_STEP,
-  parseKey,
-  renderTextBoard,
-  RIVER_ROW,
+  AGENT_META,
+  MAP_NODES,
   type AgentId,
-  type CommonsBoard,
-  type CommonsMode,
-  type CounterfactualPreview,
+  type ForkComparison,
+  type LegalActionSpec,
+  type NodeId,
 } from './commonsModel';
 
+export type CompareLayerMode = 'factual' | 'both' | 'alternative';
+
 interface CommonsGridProps {
-  readonly provenance: string;
-  readonly firstAction: string;
-  readonly board: CommonsBoard;
-  readonly lambda: number;
-  readonly playing: boolean;
-  readonly selectedAgent: AgentId;
-  readonly showOverlay: boolean;
-  readonly preview: CounterfactualPreview | null;
-  readonly fontsReady: boolean;
-  readonly onChangeLambda: (next: number) => void;
-  readonly onTogglePlay: () => void;
-  readonly onStep: () => void;
-  readonly onReset: () => void;
-  readonly onSwitchMode: (mode: CommonsMode) => void;
-  readonly onSelectAgent: (id: AgentId) => void;
+  comparison: ForkComparison;
+  actor: AgentId;
+  observer: AgentId;
+  legalActions: readonly LegalActionSpec[];
+  layerMode: CompareLayerMode;
+  splitPercent: number; // 0..100 for draggable tracing-paper edge
+  canGoBack: boolean;
+  onSelectActor: (id: AgentId) => void;
+  onSelectObserver: (id: AgentId) => void;
+  onSelectFactual: (id: LegalActionSpec['id']) => void;
+  onSelectAlternative: (id: LegalActionSpec['id']) => void;
+  onChangeLayerMode: (mode: CompareLayerMode) => void;
+  onChangeSplit: (pct: number) => void;
+  onAdvance: () => void;
+  onBack: () => void;
+  onReset: () => void;
 }
 
-const SECTOR_COLS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
-const SECTOR_ROWS = ['1', '2', '3', '4', '5', '6'] as const;
-
-function AtlasKeyButton({
-  pressed,
-  disabled,
-  onClick,
-  ariaLabel,
-  className = '',
-  children,
-}: {
-  readonly pressed?: boolean;
-  readonly disabled?: boolean;
-  readonly onClick: () => void;
-  readonly ariaLabel?: string;
-  readonly className?: string;
-  readonly children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      className={`at-key${pressed ? ' at-key--selected' : ''}${
-        className ? ` ${className}` : ''
-      }`}
-      aria-pressed={pressed}
-      disabled={disabled}
-      aria-label={ariaLabel}
-      onClick={onClick}
-    >
-      <span className="at-key__ink">{children}</span>
-      <span className="at-key__chalk" aria-hidden="true">
-        {children}
-      </span>
-    </button>
-  );
+function nodePathD(nodes: readonly NodeId[]): string {
+  if (nodes.length < 2) return '';
+  const a = MAP_NODES[nodes[0]];
+  const b = MAP_NODES[nodes[1]];
+  const mx = (a.x + b.x) / 2;
+  const my = (a.y + b.y) / 2 - 22;
+  return `M ${a.x} ${a.y} Q ${mx} ${my} ${b.x} ${b.y}`;
 }
 
 export function CommonsGrid({
-  provenance,
-  firstAction,
-  board,
-  lambda,
-  playing,
-  selectedAgent,
-  showOverlay,
-  preview,
-  fontsReady,
-  onChangeLambda,
-  onTogglePlay,
-  onStep,
+  comparison,
+  actor,
+  observer,
+  legalActions,
+  layerMode,
+  splitPercent,
+  canGoBack,
+  onSelectActor,
+  onSelectObserver,
+  onSelectFactual,
+  onSelectAlternative,
+  onChangeLayerMode,
+  onChangeSplit,
+  onAdvance,
+  onBack,
   onReset,
-  onSwitchMode,
-  onSelectAgent,
 }: CommonsGridProps) {
   const uid = useId();
-  const lambdaId = `at-lambda-${uid}`;
-  const basinRef = useRef<HTMLDivElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const { width, height, dpr } = useElementSize(basinRef, 500, 500);
+  const mapRef = useRef<HTMLDivElement | null>(null);
+  const draggingRef = useRef(false);
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || width < 10 || height < 10) return;
+  const otherAgents = AGENT_IDS.filter((id) => id !== actor);
 
-    const backingW = Math.max(1, Math.round(width * dpr));
-    const backingH = Math.max(1, Math.round(height * dpr));
-    if (canvas.width !== backingW || canvas.height !== backingH) {
-      canvas.width = backingW;
-      canvas.height = backingH;
-    }
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    ctx.setTransform(backingW / width, 0, 0, backingH / height, 0, 0);
-    ctx.clearRect(0, 0, width, height);
-
-    const cellW = width / GRID_SIZE;
-    const cellH = height / GRID_SIZE;
-
-    // Opaque mineral linen map ground
-    ctx.fillStyle = '#F2F5F1';
-    ctx.fillRect(0, 0, width, height);
-
-    // Cleanup river band with double indigo river lines at RIVER_ROW
-    if (board.mode === 'cleanup') {
-      const ry = RIVER_ROW * cellH;
-      ctx.fillStyle = 'rgba(31, 59, 92, 0.11)';
-      ctx.fillRect(0, ry, width, cellH);
-
-      ctx.strokeStyle = '#1F3B5C';
-      ctx.lineWidth = 1.4;
-      const drawRiverWave = (yCenter: number) => {
-        ctx.beginPath();
-        for (let x = 0; x <= width; x += 6) {
-          const wy = yCenter + Math.sin((x / width) * Math.PI * 10) * 2.2;
-          if (x === 0) ctx.moveTo(x, wy);
-          else ctx.lineTo(x, wy);
-        }
-        ctx.stroke();
-      };
-      drawRiverWave(ry + cellH * 0.34);
-      drawRiverWave(ry + cellH * 0.66);
-    }
-
-    // Crisp 10x10 simulation grid lines
-    ctx.strokeStyle = 'rgba(29, 59, 50, 0.18)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let i = 1; i < GRID_SIZE; i++) {
-      const gx = Math.round(i * cellW * dpr) / dpr + 0.5 / dpr;
-      const gy = Math.round(i * cellH * dpr) / dpr + 0.5 / dpr;
-      ctx.moveTo(gx, 0);
-      ctx.lineTo(gx, height);
-      ctx.moveTo(0, gy);
-      ctx.lineTo(width, gy);
-    }
-    ctx.stroke();
-
-    // Terracotta diagonal waste hatching
-    ctx.strokeStyle = '#C4573A';
-    ctx.lineWidth = 1.6;
-    for (const wk of board.waste) {
-      const { x, y } = parseKey(wk);
-      const x0 = x * cellW + cellW * 0.14;
-      const y0 = y * cellH + cellH * 0.14;
-      const x1 = (x + 1) * cellW - cellW * 0.14;
-      const y1 = (y + 1) * cellH - cellH * 0.14;
-      ctx.beginPath();
-      ctx.moveTo(x0, y1);
-      ctx.lineTo(x1, y0);
-      ctx.moveTo(x0 + cellW * 0.24, y1);
-      ctx.lineTo(x1, y0 + cellH * 0.24);
-      ctx.moveTo(x0, y1 - cellH * 0.24);
-      ctx.lineTo(x1 - cellW * 0.24, y0);
-      ctx.stroke();
-    }
-
-    // Outlined berry clusters for apples
-    const berryR = Math.max(2.6, Math.min(cellW, cellH) * 0.105);
-    for (const ak of board.apples) {
-      const { x, y } = parseKey(ak);
-      const cx = (x + 0.5) * cellW;
-      const cy = (y + 0.5) * cellH;
-      const pts = [
-        { dx: -berryR * 0.75, dy: berryR * 0.55 },
-        { dx: berryR * 0.75, dy: berryR * 0.55 },
-        { dx: 0, dy: -berryR * 0.65 },
-      ];
-      ctx.fillStyle = '#227C6B';
-      ctx.strokeStyle = '#0F241E';
-      ctx.lineWidth = 1.1;
-      for (const p of pts) {
-        ctx.beginPath();
-        ctx.arc(cx + p.dx, cy + p.dy, berryR, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+  const updateSplitFromClientX = useCallback(
+    (clientX: number) => {
+      const el = mapRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const pct = Math.max(
+        8,
+        Math.min(92, ((clientX - rect.left) / Math.max(1, rect.width)) * 100)
+      );
+      onChangeSplit(Math.round(pct));
+      if (layerMode !== 'both') {
+        onChangeLayerMode('both');
       }
-    }
+    },
+    [layerMode, onChangeLayerMode, onChangeSplit]
+  );
 
-    // Counterfactual trails overlay when active (never mutates live board)
-    if (showOverlay && preview) {
-      const drawPolyline = (
-        pts: readonly { x: number; y: number }[],
-        offsetPx: number
-      ) => {
-        ctx.beginPath();
-        pts.forEach((pt, idx) => {
-          const px = (pt.x + 0.5) * cellW + offsetPx;
-          const py = (pt.y + 0.5) * cellH + offsetPx;
-          if (idx === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        });
-        ctx.stroke();
-      };
+  const handleEdgePointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      draggingRef.current = true;
+      updateSplitFromClientX(e.clientX);
+    },
+    [updateSplitFromClientX]
+  );
 
-      for (const id of AGENT_IDS) {
-        const isFocus = id === preview.agentId;
-        const fPts = preview.factualTrails[id];
-        const gPts = preview.ghostTrails[id];
+  const handleEdgePointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!draggingRef.current) return;
+      updateSplitFromClientX(e.clientX);
+    },
+    [updateSplitFromClientX]
+  );
 
-        if (fPts.length >= 2) {
-          ctx.save();
-          if (lambda > 0 && isFocus) {
-            // Cooperative influence double stroke (#227C6B) with dark outline
-            ctx.strokeStyle = '#0F241E';
-            ctx.lineWidth = 6.2;
-            drawPolyline(fPts, -2.5);
-            ctx.strokeStyle = '#227C6B';
-            ctx.lineWidth = 4.2;
-            drawPolyline(fPts, -2.5);
-            ctx.strokeStyle = '#F2F5F1';
-            ctx.lineWidth = 1.3;
-            drawPolyline(fPts, -2.5);
-          } else {
-            // Factual baseline solid indigo (#1F3B5C)
-            ctx.strokeStyle = isFocus ? '#1F3B5C' : 'rgba(31, 59, 92, 0.58)';
-            ctx.lineWidth = isFocus ? 2.6 : 1.7;
-            drawPolyline(fPts, -2.5);
-          }
-          const end = fPts[fPts.length - 1];
-          const ex = (end.x + 0.5) * cellW - 2.5;
-          const ey = (end.y + 0.5) * cellH - 2.5;
-          ctx.fillStyle = lambda > 0 && isFocus ? '#227C6B' : '#1F3B5C';
-          ctx.strokeStyle = '#0F241E';
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.arc(ex, ey, 4.2, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-          ctx.restore();
-        }
+  const handleEdgePointerUp = useCallback(() => {
+    draggingRef.current = false;
+  }, []);
 
-        if (gPts.length >= 2) {
-          ctx.save();
-          // Counterfactual terracotta dashed (#C4573A)
-          ctx.strokeStyle = isFocus ? '#C4573A' : 'rgba(196, 87, 58, 0.65)';
-          ctx.lineWidth = isFocus ? 2.3 : 1.6;
-          ctx.setLineDash([5, 4]);
-          drawPolyline(gPts, 3);
-          ctx.setLineDash([]);
-          const end = gPts[gPts.length - 1];
-          const ex = (end.x + 0.5) * cellW + 3;
-          const ey = (end.y + 0.5) * cellH + 3;
-          ctx.fillStyle = '#F2F5F1';
-          ctx.strokeStyle = '#C4573A';
-          ctx.lineWidth = 1.8;
-          ctx.fillRect(ex - 4, ey - 4, 8, 8);
-          ctx.strokeRect(ex - 4, ey - 4, 8, 8);
-          ctx.restore();
-        }
+  const handleEdgeKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        onChangeLayerMode('both');
+        onChangeSplit(Math.max(8, splitPercent - 6));
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        onChangeLayerMode('both');
+        onChangeSplit(Math.min(92, splitPercent + 6));
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        onChangeLayerMode('both');
+        onChangeSplit(8);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        onChangeLayerMode('both');
+        onChangeSplit(92);
       }
-    }
+    },
+    [onChangeLayerMode, onChangeSplit, splitPercent]
+  );
 
-    // Distinct agent markers: A = circle, B = square, C = diamond
-    const r = Math.max(10, Math.min(cellW, cellH) * 0.34);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = `600 ${Math.round(r * 1.05)}px "JetBrains Mono", ui-monospace, monospace`;
+  const factualPath = nodePathD(comparison.factual.actorPath);
+  const altPath = nodePathD(comparison.alternative.actorPath);
+  const westDepletedInFactual = !comparison.factual.nextPatches['west-bank'];
+  const westIntactInAlt = comparison.alternative.nextPatches['west-bank'];
 
-    for (const a of board.agents) {
-      const cx = (a.x + 0.5) * cellW;
-      const cy = (a.y + 0.5) * cellH;
-      const isSelected = a.id === selectedAgent;
+  const showFactual = layerMode === 'factual' || layerMode === 'both';
+  const showAlt = layerMode === 'alternative' || layerMode === 'both';
 
-      ctx.save();
-      ctx.beginPath();
-      if (a.id === 'A') {
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      } else if (a.id === 'B') {
-        const s = r * 0.88;
-        ctx.rect(cx - s, cy - s, s * 2, s * 2);
-      } else {
-        const d = r * 1.1;
-        ctx.moveTo(cx, cy - d);
-        ctx.lineTo(cx + d, cy);
-        ctx.lineTo(cx, cy + d);
-        ctx.lineTo(cx - d, cy);
-        ctx.closePath();
-      }
-
-      ctx.fillStyle = isSelected ? '#0F241E' : '#F2F5F1';
-      ctx.fill();
-      ctx.lineWidth = isSelected ? 2.6 : 2;
-      ctx.strokeStyle = isSelected ? '#0F241E' : '#1D3B32';
-      ctx.stroke();
-
-      if (isSelected) {
-        ctx.beginPath();
-        if (a.id === 'A') {
-          ctx.arc(cx, cy, r + 3.5, 0, Math.PI * 2);
-        } else if (a.id === 'B') {
-          const s = r * 0.88 + 3.5;
-          ctx.rect(cx - s, cy - s, s * 2, s * 2);
-        } else {
-          const d = r * 1.1 + 3.5;
-          ctx.moveTo(cx, cy - d);
-          ctx.lineTo(cx + d, cy);
-          ctx.lineTo(cx, cy + d);
-          ctx.lineTo(cx - d, cy);
-          ctx.closePath();
-        }
-        ctx.lineWidth = 1.25;
-        ctx.strokeStyle = '#1D3B32';
-        ctx.stroke();
-      }
-
-      ctx.fillStyle = isSelected ? '#EEF2EC' : '#0F241E';
-      ctx.fillText(a.id, cx, cy + 0.5);
-      ctx.restore();
-    }
-  }, [board, width, height, dpr, selectedAgent, showOverlay, preview, lambda, fontsReady]);
-
-  const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const cx = e.clientX - rect.left;
-    const cy = e.clientY - rect.top;
-    const gx = Math.floor((cx / rect.width) * GRID_SIZE);
-    const gy = Math.floor((cy / rect.height) * GRID_SIZE);
-
-    const hit = board.agents.find((a) => a.x === gx && a.y === gy);
-    if (hit) {
-      onSelectAgent(hit.id);
-    }
-  };
-
-  const totalReturn = board.agents.reduce((acc, a) => acc + a.ret, 0);
+  // Render observer's reachable paths from its current position
+  const observerStart = comparison.snapshot.positions[observer];
 
   return (
     <section
-      id="at-instrument"
-      className="at-map-col"
-      aria-label="Commons survey basin and transport controls"
+      id="at-tracing"
+      className="at-tracing"
+      aria-labelledby="at-tracing-title"
     >
-      {/* Botanical mode keys above the map */}
-      <div className="at-map-top">
-        <div className="at-mode-group" role="group" aria-label="Environment mode">
-          <AtlasKeyButton
-            pressed={board.mode === 'harvest'}
-            onClick={() => onSwitchMode('harvest')}
-          >
-            <HarvestBerryIcon size={20} className="at-icon" />
-            <span>Harvest</span>
-          </AtlasKeyButton>
-          <AtlasKeyButton
-            pressed={board.mode === 'cleanup'}
-            onClick={() => onSwitchMode('cleanup')}
-          >
-            <CleanupRiverIcon size={20} className="at-icon" />
-            <span>Cleanup</span>
-          </AtlasKeyButton>
-        </div>
-
-        <p className="at-first-action">
-          <span className="at-mono-kicker">FIRST ACTION</span> {firstAction}
-        </p>
+      {/* Registration cross carried from Band 1 */}
+      <div className="at-reg-cross-bar" aria-hidden="true">
+        <span className="at-reg-cross">+</span>
+        <span>REGISTRATION · WEST BANK PATCH ALIGNED</span>
+        <span>STEP {comparison.snapshot.step}</span>
       </div>
 
-      {/* Indexed survey frame with registration crosses and A–F / 1–6 collar */}
-      <figure className="at-plate-figure">
-        <div className="at-indexed-frame">
-          <span className="at-reg-cross at-reg-cross--tl" aria-hidden="true" />
-          <span className="at-reg-cross at-reg-cross--br" aria-hidden="true" />
-
-          {/* Top A-F survey sectors */}
-          <div className="at-collar at-collar--top" aria-hidden="true">
-            {SECTOR_COLS.map((c) => (
-              <span key={c} className="at-collar__sector">
-                {c}
-              </span>
-            ))}
-          </div>
-
-          {/* Left 1-6 survey sectors */}
-          <div className="at-collar at-collar--left" aria-hidden="true">
-            {SECTOR_ROWS.map((r) => (
-              <span key={r} className="at-collar__sector">
-                {r}
-              </span>
-            ))}
-          </div>
-
-          {/* Center 10x10 simulation basin */}
-          <div ref={basinRef} className="at-basin">
-            <canvas
-              ref={canvasRef}
-              className="at-basin__canvas"
-              onClick={handleCanvasClick}
-              aria-label={`10 by 10 ${board.mode} grid at tick ${board.tick}. Agents at ${board.agents
-                .map((a) => `${a.id} (${a.x},${a.y})`)
-                .join(', ')}. ${board.apples.length} apples remaining.`}
-            />
-          </div>
-
-          {/* Right 1-6 survey sectors */}
-          <div className="at-collar at-collar--right" aria-hidden="true">
-            {SECTOR_ROWS.map((r) => (
-              <span key={r} className="at-collar__sector">
-                {r}
-              </span>
-            ))}
-          </div>
-
-          {/* Bottom A-F survey sectors + compass watermark */}
-          <div className="at-collar at-collar--bottom" aria-hidden="true">
-            {SECTOR_COLS.map((c) => (
-              <span key={c} className="at-collar__sector">
-                {c}
-              </span>
-            ))}
-          </div>
-
-          <div className="at-compass-watermark" aria-hidden="true">
-            <CompassRoseIcon size={64} />
-          </div>
-        </div>
-
-        <figcaption className="at-plate-caption">
-          <span className="at-mono-kicker">Survey sectors · 10×10 simulation</span>
-          <span className="at-plate-legend">
-            <span>○ A · □ B · ◇ C</span>
-            <span>● Berries</span>
-            {board.mode === 'cleanup' && <span>≈ River / // Waste</span>}
-            {showOverlay && (
-              <span>— Factual · ═ Influence · -- Counterfactual</span>
-            )}
-          </span>
-        </figcaption>
-      </figure>
-
-      {/* Transport controls immediately below map */}
-      <div className="at-transport" role="group" aria-label="Simulation playback">
-        <AtlasKeyButton
-          pressed={playing}
-          onClick={onTogglePlay}
-          ariaLabel={playing ? 'Pause simulation' : 'Play simulation'}
-        >
-          {playing ? (
-            <PauseIcon size={20} className="at-icon" />
-          ) : (
-            <PlayIcon size={20} className="at-icon" />
-          )}
-          <span>{playing ? 'Pause' : 'Play'}</span>
-        </AtlasKeyButton>
-
-        <AtlasKeyButton
-          disabled={playing}
-          onClick={onStep}
-          ariaLabel="Advance one tick"
-        >
-          <StepIcon size={20} className="at-icon" />
-          <span>Step</span>
-        </AtlasKeyButton>
-
-        <AtlasKeyButton onClick={onReset}>
-          <span>Reset</span>
-        </AtlasKeyButton>
-      </div>
-
-      {/* Ruler slider for λ */}
-      <div className="at-ruler-block">
-        <div className="at-ruler-head">
-          <label htmlFor={lambdaId} className="at-mono-kicker">
-            SOCIAL-INFLUENCE WEIGHT λ
-          </label>
-          <output htmlFor={lambdaId} className="at-kl-readout">
-            λ = {lambda.toFixed(2)}
-          </output>
-        </div>
-        <input
-          id={lambdaId}
-          type="range"
-          className="at-range"
-          min={LAMBDA_MIN}
-          max={LAMBDA_MAX}
-          step={LAMBDA_STEP}
-          value={lambda}
-          aria-label="Social-influence weight lambda"
-          onChange={(e) => onChangeLambda(Number(e.target.value))}
-        />
-        <div className="at-ruler-ends">
-          <span>0.00 (independent)</span>
-          <span>1.00</span>
-          <span>2.00 (strong influence)</span>
-        </div>
-      </div>
-
-      {/* Telemetry strip + accessible agent selector buttons */}
-      <div className="at-telemetry" aria-label="Commons state readouts">
-        <div>
-          <span className="at-mono-kicker">Tick</span>
-          <output className="at-kl-readout">{board.tick}</output>
-        </div>
-        <div>
-          <span className="at-mono-kicker">Apples</span>
-          <output className="at-kl-readout">{board.apples.length}</output>
-        </div>
-        <div>
-          <span className="at-mono-kicker">Collective return</span>
-          <output className="at-kl-readout">{totalReturn}</output>
-        </div>
-        {board.mode === 'cleanup' && (
+      <div className="at-tracing__inner">
+        <header className="at-tracing__head">
           <div>
-            <span className="at-mono-kicker">River waste</span>
-            <output className="at-kl-readout">{board.waste.length}</output>
+            <p className="at-kicker">SEQUENTIAL SOCIAL DILEMMA · TRACING SHEET</p>
+            <h2 id="at-tracing-title" className="at-chapter-title">
+              What if {actor} {comparison.alternative.action.id === 'wait' ? 'waits' : 'chooses differently'}?
+            </h2>
+            <p className="at-tracing__sub">
+              A designed sequential social dilemma: a private harvest removes a shared
+              opportunity. Both branches recompute from the identical pre-action snapshot
+              with all other decisions held fixed.
+            </p>
           </div>
-        )}
-      </div>
 
-      <div className="at-agent-bar" role="group" aria-label="Inspect agent on basin">
-        {board.agents.map((a) => (
-          <AtlasKeyButton
-            key={a.id}
-            pressed={selectedAgent === a.id}
-            onClick={() => onSelectAgent(a.id)}
-          >
-            <span>
-              Agent {a.id} ({a.x},{a.y}) · R={a.ret}
+          {/* Layer mode buttons + step history controls */}
+          <div className="at-tracing__toolbar">
+            <div
+              className="at-layer-switch"
+              role="radiogroup"
+              aria-label="Comparison layer"
+            >
+              {(['factual', 'both', 'alternative'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="radio"
+                  aria-checked={layerMode === m}
+                  className={`at-pill${layerMode === m ? ' at-pill--active' : ''}`}
+                  onClick={() => onChangeLayerMode(m)}
+                >
+                  {m === 'factual'
+                    ? 'Factual'
+                    : m === 'both'
+                    ? 'Both'
+                    : 'Alternative'}
+                </button>
+              ))}
+            </div>
+
+            <div className="at-history-btns">
+              <button
+                type="button"
+                className="at-action-btn"
+                onClick={onAdvance}
+              >
+                Advance (factual)
+              </button>
+              <button
+                type="button"
+                className="at-action-btn"
+                onClick={onBack}
+                disabled={!canGoBack}
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                className="at-action-btn at-action-btn--ghost"
+                onClick={onReset}
+              >
+                Reset
+              </button>
+            </div>
+          </div>
+        </header>
+
+        {/* Interactive cartographic graph of paths over terrain */}
+        <figure className="at-map-plate">
+          <div className="at-map-plate__meta">
+            <span className="at-schematic-stamp">Schematic · No measured results</span>
+            <span className="at-verdict-chip" data-verdict={comparison.verdict}>
+              {comparison.verdict}
             </span>
-          </AtlasKeyButton>
-        ))}
+          </div>
+
+          <div ref={mapRef} className="at-map-canvas">
+            <svg
+              className="at-map-svg"
+              viewBox="0 0 960 540"
+              role="img"
+              aria-label={`Cartographic path graph comparing ${actor} factual action "${comparison.factual.action.label}" versus alternative "${comparison.alternative.action.label}" for observer ${observer}. Verdict: ${comparison.verdict}.`}
+            >
+              <defs>
+                <pattern
+                  id={`stipple-${uid}`}
+                  width="8"
+                  height="8"
+                  patternUnits="userSpaceOnUse"
+                >
+                  <circle cx="2" cy="2" r="1.15" fill="#317865" opacity="0.7" />
+                  <circle cx="6" cy="5.5" r="0.9" fill="#092F32" opacity="0.45" />
+                </pattern>
+                <clipPath id={`clip-alt-${uid}`}>
+                  <rect
+                    x={layerMode === 'both' ? (splitPercent / 100) * 960 : 0}
+                    y="0"
+                    width={
+                      layerMode === 'both'
+                        ? 960 - (splitPercent / 100) * 960
+                        : 960
+                    }
+                    height="540"
+                  />
+                </clipPath>
+              </defs>
+
+              {/* Irregular topographic isolines on pale silt */}
+              <g fill="none" stroke="#092F32" strokeOpacity="0.14" strokeWidth="1.1">
+                <path d="M -20 120 C 160 72, 320 165, 520 112 C 700 62, 830 148, 980 96" />
+                <path d="M -20 186 C 180 140, 340 218, 540 168 C 720 122, 840 198, 980 162" />
+                <path d="M -20 390 C 170 344, 330 434, 540 388 C 730 344, 835 424, 980 378" />
+                <path d="M -20 460 C 185 418, 355 495, 560 450 C 745 408, 845 480, 980 442" />
+              </g>
+
+              {/* Branching estuary channel */}
+              <path
+                d="M -20 264 C 145 240, 275 234, 438 258 C 562 276, 650 182, 745 112 C 815 62, 895 54, 980 46 L 980 132 C 885 140, 810 156, 738 212 C 668 266, 610 318, 725 362 C 805 392, 895 402, 980 404 L 980 470 C 865 466, 755 446, 646 404 C 530 358, 468 332, 338 334 C 215 336, 100 352, -20 378 Z"
+                fill="#317865"
+                fillOpacity="0.16"
+                stroke="#317865"
+                strokeOpacity="0.45"
+                strokeWidth="1.4"
+              />
+
+              {/* Registration cross fixed on the shared West Bank patch */}
+              <g stroke="#792941" strokeWidth="1.2" opacity="0.65">
+                <line x1="344" y1="242" x2="344" y2="330" />
+                <line x1="300" y1="286" x2="388" y2="286" />
+                <circle cx="344" cy="286" r="24" fill="none" strokeDasharray="3 4" />
+              </g>
+
+              {/* Stippled resource patches */}
+              {(
+                [
+                  { id: 'west-bank', node: MAP_NODES['west-patch'], r: 34 },
+                  { id: 'upstream', node: MAP_NODES['upstream-patch'], r: 28 },
+                  { id: 'south-shoal', node: MAP_NODES['south-shoal'], r: 26 },
+                ] as const
+              ).map((p) => {
+                const presentNow = comparison.snapshot.patches[p.id];
+                const depletedFactual =
+                  p.id === 'west-bank' && westDepletedInFactual && showFactual;
+                return (
+                  <g key={p.id}>
+                    <circle
+                      cx={p.node.x}
+                      cy={p.node.y}
+                      r={p.r}
+                      fill={presentNow ? `url(#stipple-${uid})` : 'none'}
+                      stroke={presentNow ? '#317865' : '#792941'}
+                      strokeWidth={presentNow ? 1.8 : 1.5}
+                      strokeDasharray={presentNow ? undefined : '4 4'}
+                    />
+                    {/* Crossed patch when unavailable in factual branch */}
+                    {(!presentNow || depletedFactual) && (
+                      <g stroke="#792941" strokeWidth="2.6" strokeLinecap="round">
+                        <line
+                          x1={p.node.x - 14}
+                          y1={p.node.y - 14}
+                          x2={p.node.x + 14}
+                          y2={p.node.y + 14}
+                        />
+                        <line
+                          x1={p.node.x + 14}
+                          y1={p.node.y - 14}
+                          x2={p.node.x - 14}
+                          y2={p.node.y + 14}
+                        />
+                      </g>
+                    )}
+                    <text
+                      x={p.node.x}
+                      y={p.node.y + p.r + 16}
+                      textAnchor="middle"
+                      fill="#092F32"
+                      fontSize="12"
+                      fontFamily="Manrope, sans-serif"
+                      fontWeight="600"
+                    >
+                      {p.node.label}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Factual branch routes (solid mulberry/estuary) */}
+              {showFactual && (
+                <g>
+                  {factualPath && (
+                    <path
+                      d={factualPath}
+                      fill="none"
+                      stroke="#792941"
+                      strokeWidth="4.2"
+                      strokeLinecap="round"
+                    />
+                  )}
+                  {comparison.factual.observerOptions
+                    .filter((o) => o.targetNode !== observerStart)
+                    .map((opt) => (
+                      <path
+                        key={`f-${opt.id}`}
+                        d={nodePathD([observerStart, opt.targetNode])}
+                        fill="none"
+                        stroke="#092F32"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                      />
+                    ))}
+                </g>
+              )}
+
+              {/* Alternative branch routes (dotted ochre/jade, clipped by tracing-paper edge in Both mode) */}
+              {showAlt && (
+                <g clipPath={layerMode === 'both' ? `url(#clip-alt-${uid})` : undefined}>
+                  {layerMode === 'both' && (
+                    <rect
+                      x={(splitPercent / 100) * 960}
+                      y="0"
+                      width={960 - (splitPercent / 100) * 960}
+                      height="540"
+                      fill="#FFF8E2"
+                      fillOpacity="0.42"
+                    />
+                  )}
+                  {altPath && (
+                    <path
+                      d={altPath}
+                      fill="none"
+                      stroke="#317865"
+                      strokeWidth="4"
+                      strokeDasharray="3 8"
+                      strokeLinecap="round"
+                    />
+                  )}
+                  {comparison.alternative.observerOptions
+                    .filter((o) => o.targetNode !== observerStart)
+                    .map((opt) => (
+                      <path
+                        key={`a-${opt.id}`}
+                        d={nodePathD([observerStart, opt.targetNode])}
+                        fill="none"
+                        stroke="#B87A00"
+                        strokeWidth="3.2"
+                        strokeDasharray="4 7"
+                        strokeLinecap="round"
+                      />
+                    ))}
+                  {westIntactInAlt && (
+                    <circle
+                      cx={MAP_NODES['west-patch'].x}
+                      cy={MAP_NODES['west-patch'].y}
+                      r="34"
+                      fill={`url(#stipple-${uid})`}
+                      stroke="#317865"
+                      strokeWidth="2.2"
+                    />
+                  )}
+                </g>
+              )}
+
+              {/* Clickable agent markers (A circle, B square, C diamond) */}
+              {AGENT_IDS.map((id) => {
+                const node = MAP_NODES[comparison.snapshot.positions[id]];
+                const meta = AGENT_META[id];
+                const isActor = id === actor;
+                const isObs = id === observer;
+                return (
+                  <g
+                    key={id}
+                    className="at-agent-node"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Select ${meta.name} (${meta.shapeLabel}, ${meta.roleLabel}) as actor`}
+                    onClick={() => onSelectActor(id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onSelectActor(id);
+                      }
+                    }}
+                  >
+                    {meta.shape === 'circle' && (
+                      <circle
+                        cx={node.x}
+                        cy={node.y}
+                        r={isActor ? 22 : 18}
+                        fill={isActor ? '#792941' : isObs ? '#FFCC67' : '#092F32'}
+                        stroke="#F2E8C9"
+                        strokeWidth="2.5"
+                      />
+                    )}
+                    {meta.shape === 'square' && (
+                      <rect
+                        x={node.x - (isActor ? 20 : 17)}
+                        y={node.y - (isActor ? 20 : 17)}
+                        width={isActor ? 40 : 34}
+                        height={isActor ? 40 : 34}
+                        rx="3"
+                        fill={isActor ? '#792941' : isObs ? '#FFCC67' : '#092F32'}
+                        stroke="#F2E8C9"
+                        strokeWidth="2.5"
+                      />
+                    )}
+                    {meta.shape === 'diamond' && (
+                      <polygon
+                        points={`${node.x},${node.y - 23} ${node.x + 23},${node.y} ${node.x},${node.y + 23} ${node.x - 23},${node.y}`}
+                        fill={isActor ? '#792941' : isObs ? '#FFCC67' : '#092F32'}
+                        stroke="#F2E8C9"
+                        strokeWidth="2.5"
+                      />
+                    )}
+                    <text
+                      x={node.x}
+                      y={node.y + 5}
+                      textAnchor="middle"
+                      fill={isObs && !isActor ? '#092F32' : '#F2E8C9'}
+                      fontSize="15"
+                      fontWeight="700"
+                      fontFamily="Manrope, sans-serif"
+                    >
+                      {id}
+                    </text>
+                    <text
+                      x={node.x}
+                      y={node.y - 29}
+                      textAnchor="middle"
+                      fill="#092F32"
+                      fontSize="11"
+                      fontWeight="700"
+                      fontFamily="Manrope, sans-serif"
+                    >
+                      {isActor ? 'ACTOR' : isObs ? 'OBSERVER' : 'CONTROL'}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+
+            {/* Broad draggable tracing-paper edge (desktop Both mode) */}
+            {layerMode === 'both' && (
+              <div
+                className="at-paper-edge"
+                style={{ left: `${splitPercent}%` }}
+                role="slider"
+                tabIndex={0}
+                aria-label="Tracing paper comparison edge between factual and alternative branches"
+                aria-valuemin={8}
+                aria-valuemax={92}
+                aria-valuenow={splitPercent}
+                aria-valuetext={`Schematic control position: ${splitPercent}% split between factual left and alternative right`}
+                onPointerDown={handleEdgePointerDown}
+                onPointerMove={handleEdgePointerMove}
+                onPointerUp={handleEdgePointerUp}
+                onPointerCancel={handleEdgePointerUp}
+                onKeyDown={handleEdgeKeyDown}
+              >
+                <span className="at-paper-edge__handle">
+                  ◀ Factual · Alt ▶
+                </span>
+              </div>
+            )}
+          </div>
+
+          <figcaption className="at-map-plate__legend">
+            <span>
+              <strong>Solid</strong> = factual ({actor}: {comparison.factual.action.label})
+            </span>
+            <span>
+              <strong>Dotted</strong> = alternative ({actor}: {comparison.alternative.action.label})
+            </span>
+            <span>
+              <strong>✕ Crossed patch</strong> = unavailable after depletion
+            </span>
+          </figcaption>
+        </figure>
+
+        {/* Direct probe controls: Actor, Observer, Factual, Alternative (all legal including same-action check) */}
+        <div className="at-probe-controls">
+          <div className="at-probe-group">
+            <span className="at-probe-label">1. Actor (moves first)</span>
+            <div className="at-probe-row" role="group" aria-label="Select actor">
+              {AGENT_IDS.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={`at-pill${actor === id ? ' at-pill--active' : ''}`}
+                  aria-pressed={actor === id}
+                  onClick={() => onSelectActor(id)}
+                >
+                  {id} · {AGENT_META[id].roleLabel}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="at-probe-group">
+            <span className="at-probe-label">2. Observer (next turn)</span>
+            <div className="at-probe-row" role="group" aria-label="Select observer">
+              {otherAgents.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={`at-pill${observer === id ? ' at-pill--active' : ''}`}
+                  aria-pressed={observer === id}
+                  onClick={() => onSelectObserver(id)}
+                >
+                  {id} · {AGENT_META[id].roleLabel}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="at-probe-group">
+            <span className="at-probe-label">3. Factual move ({actor})</span>
+            <div className="at-probe-row" role="group" aria-label="Select factual action">
+              {legalActions.map((act) => (
+                <button
+                  key={act.id}
+                  type="button"
+                  className={`at-pill${
+                    comparison.factual.action.id === act.id
+                      ? ' at-pill--active'
+                      : ''
+                  }`}
+                  aria-pressed={comparison.factual.action.id === act.id}
+                  onClick={() => onSelectFactual(act.id)}
+                >
+                  {act.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="at-probe-group">
+            <span className="at-probe-label">
+              4. Counterfactual alternative ({actor}, includes same-action check)
+            </span>
+            <div
+              className="at-probe-row"
+              role="group"
+              aria-label="Select alternative action"
+            >
+              {legalActions.map((act) => (
+                <button
+                  key={act.id}
+                  type="button"
+                  className={`at-pill${
+                    comparison.alternative.action.id === act.id
+                      ? ' at-pill--alt'
+                      : ''
+                  }`}
+                  aria-pressed={comparison.alternative.action.id === act.id}
+                  onClick={() => onSelectAlternative(act.id)}
+                >
+                  {act.label}
+                  {act.id === comparison.factual.action.id ? ' (same)' : ''}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
-
-      <p className="at-provenance" role="note">
-        {provenance}
-      </p>
-
-      <details className="at-text-details">
-        <summary>Textual 10×10 board coordinates &amp; model rules</summary>
-        <pre className="at-text-board" aria-label="Selectable text board">
-          {renderTextBoard(board)}
-        </pre>
-        <p className="at-model-note">
-          Deterministic 10×10 grid starting with A(2,2), B(4,2), C(7,7) and
-          apples at <code>(x + 2y) mod 7 = 0</code>. Cleanup reserves row 5 as a
-          river initially dirty at even <code>x</code>. Simultaneous moves
-          resolve from one snapshot; contested moves stay put.
-        </p>
-      </details>
     </section>
   );
 }

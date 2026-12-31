@@ -14,9 +14,9 @@ interface WorldPortalProps {
 const PORTAL_BG: Record<WorldId, string> = {
   'agreement-machine': '#f5ff32',
   'kl-judges': '#080B10',
-  'offline-rl-dpo': '#F2F3EE',
-  'social-influence': '#172b20',
-  'paired-arena': '#121312',
+  'offline-rl-dpo': '#D1CEC5',
+  'social-influence': '#092F32',
+  'paired-arena': '#090F1D',
   'upcoming-labs': '#0f172a',
 };
 

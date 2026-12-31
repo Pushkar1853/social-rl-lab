@@ -11,11 +11,11 @@ import {
 
 export const WORLD_FONT_URLS: Readonly<Record<Exclude<EditorialSprintId, 'kl-judges'>, string>> = {
   'offline-rl-dpo':
-    'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap',
+    'https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap',
   'social-influence':
-    'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;600&display=swap',
+    'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500;1,600&family=Manrope:wght@400;500;600;700&display=swap',
   'paired-arena':
-    'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap',
+    'https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,800;1,900&family=IBM+Plex+Mono:wght@400;500;600&display=swap',
 };
 
 function isEditableTarget(target: EventTarget | null): boolean {
