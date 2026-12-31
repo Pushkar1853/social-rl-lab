@@ -10,11 +10,13 @@ uniform float uCloudDensity;
 uniform float uTimeOfDay;
 uniform float uMist;
 uniform float uDetailLevel;
+uniform vec2 uPointer;
+uniform float uPointerEnergy;
 
 const float PI = 3.14159265359;
 const float G_ACCEL = 9.81;
 
-// Hash & smooth value noise for clouds and micro-ripples
+// Hash & smooth value noise for clouds and capillary ripples
 float hash21(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
   p += dot(p, p + 45.32);
@@ -30,6 +32,28 @@ float noise2D(vec2 p) {
   float c = hash21(i + vec2(0.0, 1.0));
   float d = hash21(i + vec2(1.0, 1.0));
   return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+// Analytical value noise + partial derivatives (val, d/dx, d/dy)
+vec3 noise2DGrad(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  vec2 du = 6.0 * f * (1.0 - f);
+
+  float a = hash21(i);
+  float b = hash21(i + vec2(1.0, 0.0));
+  float c = hash21(i + vec2(0.0, 1.0));
+  float d = hash21(i + vec2(1.0, 1.0));
+
+  float k0 = a;
+  float k1 = b - a;
+  float k2 = c - a;
+  float k3 = a - b - c + d;
+
+  float val = k0 + k1 * u.x + k2 * u.y + k3 * u.x * u.y;
+  vec2 grad = du * vec2(k1 + k3 * u.y, k2 + k3 * u.x);
+  return vec3(val, grad);
 }
 
 float fbm4(vec2 p) {
@@ -68,7 +92,8 @@ void getAtmospherePalette(
   out vec3 zenithCol,
   out vec3 horizonCol,
   out vec3 sunCol,
-  out vec3 waterSubsurface
+  out vec3 waterDeep,
+  out vec3 waterScatter
 ) {
   float altDeg = degrees(uSunAltitude);
   float dayFactor = smoothstep(-6.0, 9.0, altDeg);
@@ -98,16 +123,24 @@ void getAtmospherePalette(
   sunCol = mix(twilightSun, daySun, dayFactor);
   sunCol = mix(sunCol, goldSun, goldenFactor * 0.75);
 
-  vec3 nightWater = vec3(0.025, 0.055, 0.115);
-  vec3 dayWater = vec3(0.11, 0.23, 0.34);
-  vec3 dawnWater = vec3(0.19, 0.20, 0.30);
-  waterSubsurface = mix(nightWater, dayWater, dayFactor);
-  waterSubsurface = mix(waterSubsurface, dawnWater, goldenFactor * dawnBias * 0.55);
+  // Deep ocean absorption colors (steep viewing angles)
+  vec3 nightDeep = vec3(0.010, 0.025, 0.062);
+  vec3 dayDeep = vec3(0.018, 0.092, 0.192);
+  vec3 dawnDeep = vec3(0.065, 0.095, 0.175);
+  waterDeep = mix(nightDeep, dayDeep, dayFactor);
+  waterDeep = mix(waterDeep, dawnDeep, goldenFactor * dawnBias * 0.55);
+
+  // Subsurface scattering tint for sunlit wave crests
+  vec3 nightScatter = vec3(0.018, 0.050, 0.090);
+  vec3 dayScatter = vec3(0.055, 0.255, 0.335);
+  vec3 goldScatter = vec3(0.165, 0.220, 0.250);
+  waterScatter = mix(nightScatter, dayScatter, dayFactor);
+  waterScatter = mix(waterScatter, goldScatter, goldenFactor * 0.52);
 }
 
 vec3 evalSky(vec3 rd, vec3 sunDir, bool includeClouds) {
-  vec3 zenithCol, horizonCol, sunCol, waterSub;
-  getAtmospherePalette(zenithCol, horizonCol, sunCol, waterSub);
+  vec3 zenithCol, horizonCol, sunCol, waterDeep, waterScatter;
+  getAtmospherePalette(zenithCol, horizonCol, sunCol, waterDeep, waterScatter);
 
   float y = max(rd.y, 0.0);
   // Analytic Rayleigh vertical gradient + pale horizon scattering
@@ -159,62 +192,183 @@ vec3 evalSky(vec3 rd, vec3 sunDir, bool includeClouds) {
   return sky;
 }
 
-// 5 Directional Gerstner waves: wavelengths 18, 9, 4.5, 2.1, 0.8 m
-// Deep-water dispersion: omega = sqrt(9.81 * k)
-void evalGerstner(vec2 pos, float t, out float height, out vec2 slope) {
-  height = 0.0;
-  slope = vec2(0.0);
+// Single trochoidal Gerstner wave contribution with analytical tangent/bitangent derivatives
+void addGerstnerWave(
+  vec2 pos,
+  float t,
+  vec2 dir,
+  float wavelength,
+  float amp,
+  float steepness,
+  float fw,
+  float dist,
+  inout vec2 dispXZ,
+  inout float height,
+  inout vec3 dPdu,
+  inout vec3 dPdv
+) {
+  float k = 2.0 * PI / wavelength;
+  float w = sqrt(G_ACCEL * k);
 
-  // Wave 1: 18m swell
-  {
-    float k = 2.0 * PI / 18.0;
-    float w = sqrt(G_ACCEL * k);
-    vec2 dir = normalize(vec2(0.32, 0.95));
-    float amp = 0.14;
-    float ph = k * dot(dir, pos) - w * t;
-    height += amp * sin(ph);
-    slope += dir * (amp * k * cos(ph));
+  // Per-wave frequency anti-aliasing by pixel footprint & distance
+  float fwTerm = fw * k * 0.42;
+  float aa = 1.0 / (1.0 + fwTerm * fwTerm);
+  float distAtten = exp(-dist * k * 0.0016);
+  float a = amp * aa * distAtten;
+  if (a < 0.0001) return;
+
+  float ph = k * dot(dir, pos) - w * t;
+  float s = sin(ph);
+  float c = cos(ph);
+
+  float qa = steepness * a;
+  float ka = k * a;
+  float qka = steepness * ka;
+
+  dispXZ += dir * (qa * c);
+  height += a * s;
+
+  float qkaS = qka * s;
+  float kaC = ka * c;
+  dPdu += vec3(-dir.x * dir.x * qkaS, dir.x * kaC, -dir.x * dir.y * qkaS);
+  dPdv += vec3(-dir.x * dir.y * qkaS, dir.y * kaC, -dir.y * dir.y * qkaS);
+}
+
+// Multi-octave directional Gerstner wave spectrum:
+// Band 1: broad rolling swells (28m, 17.5m, 11.4m)
+// Band 2: medium cross-chop (6.8m, 4.3m, 2.65m)
+// Band 3: short wind chop (1.55m, 0.88m)
+void evalGerstnerSurface(
+  vec2 pos,
+  float t,
+  float fw,
+  float dist,
+  bool includeShortChop,
+  out vec2 dispXZ,
+  out float height,
+  out vec3 dPdu,
+  out vec3 dPdv
+) {
+  dispXZ = vec2(0.0);
+  height = 0.0;
+  dPdu = vec3(1.0, 0.0, 0.0);
+  dPdv = vec3(0.0, 0.0, 1.0);
+
+  // Subtle pointer-reactive wind modulation on shorter waves
+  float windBoost = 1.0 + uPointerEnergy * 0.14;
+  vec2 windShift = uPointer * 0.28;
+
+  // Band 1: Broad rolling ocean swells
+  addGerstnerWave(pos, t, vec2(0.2800, 0.9600), 28.0, 0.27, 0.58, fw, dist, dispXZ, height, dPdu, dPdv);
+  addGerstnerWave(pos, t, vec2(-0.3612, 0.9325), 17.5, 0.18, 0.54, fw, dist, dispXZ, height, dPdu, dPdv);
+  addGerstnerWave(pos, t, vec2(0.5408, 0.8412), 11.4, 0.115, 0.50, fw, dist, dispXZ, height, dPdu, dPdv);
+
+  // Band 2: Medium directional cross-chop
+  addGerstnerWave(pos + windShift * 0.35, t, vec2(-0.6223, 0.7828), 6.8, 0.072, 0.46, fw, dist, dispXZ, height, dPdu, dPdv);
+  addGerstnerWave(pos + windShift * 0.55, t, vec2(0.7598, 0.6501), 4.3, 0.044 * windBoost, 0.42, fw, dist, dispXZ, height, dPdu, dPdv);
+  addGerstnerWave(pos + windShift * 0.75, t, vec2(-0.8211, 0.5708), 2.65, 0.025 * windBoost, 0.36, fw, dist, dispXZ, height, dPdu, dPdv);
+
+  // Band 3: Fine wind-driven chop
+  if (includeShortChop) {
+    addGerstnerWave(pos + windShift, t, vec2(0.4191, -0.9079), 1.55, 0.013 * windBoost, 0.28, fw, dist, dispXZ, height, dPdu, dPdv);
+    if (uDetailLevel > 0.5) {
+      addGerstnerWave(pos + windShift * 1.25, t, vec2(-0.2402, 0.9707), 0.88, 0.0062 * windBoost, 0.22, fw, dist, dispXZ, height, dPdu, dPdv);
+    }
   }
-  // Wave 2: 9m cross-swell
+}
+
+// Analytical multi-octave directional FBM capillary ripples with per-octave anti-aliasing
+void evalCapillaryRipples(
+  vec2 pos,
+  float t,
+  float fw,
+  float dist,
+  out vec2 capSlope,
+  out vec2 glintSlope
+) {
+  capSlope = vec2(0.0);
+  glintSlope = vec2(0.0);
+
+  // Early exit at far horizon where capillary ripples are completely sub-pixel
+  if (dist > 340.0) return;
+
+  vec2 windOffset = uPointer * 0.42;
+  float energyBoost = 1.0 + uPointerEnergy * 0.24;
+
+  // Anisotropic wind-aligned directional transform
+  mat2 rotStep = mat2(0.80, -0.60, 0.60, 0.80);
+  mat2 basis1 = mat2(0.92, -0.39, 0.39, 0.92) * mat2(1.25, 0.0, 0.0, 0.78);
+  vec2 p1 = basis1 * (pos * 0.68 + windOffset) + vec2(t * 0.24, -t * 0.16);
+  mat2 m1 = basis1 * 0.68;
+
+  // Octave 1: medium capillary ripples
   {
-    float k = 2.0 * PI / 9.0;
-    float w = sqrt(G_ACCEL * k);
-    vec2 dir = normalize(vec2(-0.46, 0.89));
-    float amp = 0.085;
-    float ph = k * dot(dir, pos) - w * t;
-    height += amp * sin(ph);
-    slope += dir * (amp * k * cos(ph));
+    float freq = 0.85;
+    float aa = 1.0 / (1.0 + fw * freq * 1.15);
+    float dFade = exp(-dist * 0.011);
+    float w = 0.068 * aa * dFade * energyBoost;
+    vec3 n = noise2DGrad(p1);
+    capSlope += (n.yz * m1) * w;
   }
-  // Wave 3: 4.5m wind chop
+
+  // Octave 2: cross-wind capillary wavelets
+  p1 = rotStep * p1 * 2.08 + vec2(19.3 - t * 0.34, 7.1 + t * 0.22);
+  m1 = (rotStep * 2.08) * m1;
   {
-    float k = 2.0 * PI / 4.5;
-    float w = sqrt(G_ACCEL * k);
-    vec2 dir = normalize(vec2(0.68, 0.73));
-    float amp = 0.042;
-    float ph = k * dot(dir, pos) - w * t;
-    height += amp * sin(ph);
-    slope += dir * (amp * k * cos(ph));
+    float freq = 1.85;
+    float aa = 1.0 / (1.0 + fw * freq * 1.25);
+    float dFade = exp(-dist * 0.017);
+    float w = 0.046 * aa * dFade * energyBoost;
+    vec3 n = noise2DGrad(p1);
+    vec2 g = (n.yz * m1) * w;
+    capSlope += g;
+    glintSlope += g * 1.55;
   }
-  // Wave 4: 2.1m ripples
+
+  // Octave 3: fine glitter-catching capillary facets
+  p1 = rotStep * p1 * 2.12 + vec2(37.4 + t * 0.42, -13.8 - t * 0.31);
+  m1 = (rotStep * 2.12) * m1;
   {
-    float k = 2.0 * PI / 2.1;
-    float w = sqrt(G_ACCEL * k);
-    vec2 dir = normalize(vec2(-0.78, 0.62));
-    float amp = 0.019;
-    float ph = k * dot(dir, pos) - w * t;
-    height += amp * sin(ph);
-    slope += dir * (amp * k * cos(ph));
+    float freq = 3.9;
+    float aa = 1.0 / (1.0 + fw * freq * 1.35);
+    float dFade = exp(-dist * 0.025);
+    float w = 0.028 * aa * dFade * energyBoost;
+    vec3 n = noise2DGrad(p1);
+    vec2 g = (n.yz * m1) * w;
+    capSlope += g;
+    glintSlope += g * 2.1;
   }
-  // Wave 5: 0.8m fine capillary chop
-  {
-    float k = 2.0 * PI / 0.8;
-    float w = sqrt(G_ACCEL * k);
-    vec2 dir = normalize(vec2(0.18, -0.98));
-    float amp = 0.0075;
-    float ph = k * dot(dir, pos) - w * t;
-    height += amp * sin(ph);
-    slope += dir * (amp * k * cos(ph));
+
+  // Octave 4: cross-advected fine ripple layer (detail-scaled)
+  if (uDetailLevel > 0.5) {
+    mat2 basis2 = mat2(0.74, 0.67, -0.67, 0.74) * mat2(1.35, 0.0, 0.0, 0.85);
+    vec2 p2 = basis2 * (pos * 2.35 - windOffset * 0.65) + vec2(-t * 0.46, t * 0.32);
+    mat2 m2 = basis2 * 2.35;
+    float freq2 = 3.1;
+    float aa2 = 1.0 / (1.0 + fw * freq2 * 1.30);
+    float dFade2 = exp(-dist * 0.022);
+    float w2 = 0.024 * aa2 * dFade2 * energyBoost;
+    vec3 n2 = noise2DGrad(p2);
+    vec2 g2 = (n2.yz * m2) * w2;
+    capSlope += g2 * 0.78;
+    glintSlope += g2 * 1.85;
   }
+}
+
+// GGX normal distribution + Smith height-correlated geometry visibility
+float ggxDistribution(float NdotH, float rough) {
+  float a = rough * rough;
+  float a2 = a * a;
+  float denom = (NdotH * NdotH) * (a2 - 1.0) + 1.0;
+  return a2 / (PI * denom * denom + 0.0001);
+}
+
+float smithVisibility(float NdotV, float NdotL, float rough) {
+  float a = rough * rough;
+  float a2 = a * a;
+  float visV = NdotL * sqrt(NdotV * NdotV * (1.0 - a2) + a2);
+  float visL = NdotV * sqrt(NdotL * NdotL * (1.0 - a2) + a2);
+  return 0.5 / max(visV + visL, 0.0001);
 }
 
 // ACES Filmic tone mapping
@@ -231,85 +385,138 @@ void main() {
   vec2 uv = gl_FragCoord.xy / uResolution.xy;
   float aspect = uResolution.x / max(uResolution.y, 1.0);
 
-  // Horizon positioned at ~74% down from top => ~0.26 in bottom-up gl_FragCoord UV
+  // Horizon positioned at ~73.5% down from top => ~0.265 in bottom-up gl_FragCoord UV
+  // Gentle pointer parallax keeps horizon anchored while adding subtle depth
   float horizonUvY = 0.265;
-  vec2 p = vec2((uv.x - 0.5) * aspect, uv.y - horizonUvY);
+  vec2 p = vec2(
+    (uv.x - 0.5) * aspect + uPointer.x * 0.016,
+    uv.y - horizonUvY + uPointer.y * 0.005
+  );
   vec3 rd = normalize(vec3(p.x, p.y, 1.38));
 
-  // Sun near ~22% viewport width (controlled by uSunAzimuth) and art-directed altitude
+  // Sun synchronized to solar.ts (uSunAzimuth, uSunAltitude)
   vec3 sunDir = normalize(vec3(
     sin(uSunAzimuth) * cos(uSunAltitude),
     sin(uSunAltitude),
     cos(uSunAzimuth) * cos(uSunAltitude)
   ));
 
+  // Evaluate smooth base-plane pixel footprint outside branches for clean derivatives
+  float camH = 3.2;
+  float baseT = -camH / min(rd.y, -0.0005);
+  vec2 baseHitPos = rd.xz * baseT;
+  float fw = max(length(fwidth(baseHitPos)), 0.001);
+
   vec3 col;
 
   if (rd.y >= 0.0) {
     col = evalSky(rd, sunDir, true);
   } else {
-    // Ray-ocean plane intersection with two iterative Gerstner height corrections
-    float camH = 3.2;
-    float tHit = -camH / min(rd.y, -0.0005);
-    vec2 hitPos = rd.xz * tHit;
+    // Ray-ocean surface intersection with iterative trochoidal Gerstner refinement
+    float tHit = baseT;
+    vec2 hitPos = baseHitPos;
+    float baseDist = length(vec3(baseHitPos.x, camH, baseHitPos.y));
 
+    vec2 dispXZ = vec2(0.0);
     float waveH = 0.0;
-    vec2 slope = vec2(0.0);
+    vec3 dPdu = vec3(1.0, 0.0, 0.0);
+    vec3 dPdv = vec3(0.0, 0.0, 1.0);
+
     for (int iter = 0; iter < 2; iter++) {
-      evalGerstner(hitPos, uTime, waveH, slope);
+      evalGerstnerSurface(hitPos - dispXZ * 0.55, uTime, fw, baseDist, false, dispXZ, waveH, dPdu, dPdv);
       tHit = (waveH - camH) / min(rd.y, -0.0005);
       hitPos = rd.xz * tHit;
     }
-    evalGerstner(hitPos, uTime, waveH, slope);
 
-    // Distance + fwidth anti-aliasing attenuation for micro-ripples
     float dist = length(vec3(hitPos.x, camH - waveH, hitPos.y));
-    float fw = length(fwidth(hitPos));
-    float microAtten = exp(-dist * 0.016) * (1.0 / (1.0 + fw * 2.4));
+    evalGerstnerSurface(hitPos - dispXZ * 0.65, uTime, fw, dist, true, dispXZ, waveH, dPdu, dPdv);
 
-    // 3 octaves of animated FBM micro-ripples
-    vec2 rUv = hitPos * 0.85 + vec2(uTime * 0.16, -uTime * 0.11);
-    float eps = 0.06;
-    float r0 = fbm3(rUv);
-    float rx = fbm3(rUv + vec2(eps, 0.0));
-    float rz = fbm3(rUv + vec2(0.0, eps));
-    vec2 microSlope = vec2(rx - r0, rz - r0) / eps * 0.095 * microAtten;
+    // Analytical Gerstner tangent frame & normal
+    vec3 T = normalize(dPdu);
+    vec3 B = normalize(dPdv);
+    vec3 Ngerstner = normalize(cross(B, T));
 
-    vec2 totalSlope = slope * exp(-dist * 0.0035) + microSlope;
-    vec3 N = normalize(vec3(-totalSlope.x, 1.0, -totalSlope.y));
+    // Analytical multi-octave capillary ripple slopes transformed into Gerstner tangent frame
+    vec2 capSlope;
+    vec2 glintSlope;
+    evalCapillaryRipples(hitPos, uTime, fw, dist, capSlope, glintSlope);
 
+    vec3 N = normalize(Ngerstner - T * capSlope.x - B * capSlope.y);
     vec3 V = -rd;
+
+    // Prevent back-facing wave-crest grazing inversions while preserving crisp normals
+    float rawNdotV = dot(N, V);
+    if (rawNdotV < 0.02) {
+      N = normalize(N + V * (0.02 - rawNdotV) * 1.25 + vec3(0.0, 0.04, 0.0));
+    }
     float NdotV = max(dot(N, V), 0.001);
 
-    // Schlick Fresnel
+    // Physically plausible Schlick Fresnel for seawater (F0 = 0.02, IOR ~ 1.333)
     float fresnel = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0);
 
-    // Sky reflection along reflect(rd, N)
+    // Crisp sky & cloud reflection along reflect(rd, N)
     vec3 R = reflect(rd, N);
-    R.y = max(R.y, 0.006);
+    R.y = max(R.y, 0.004);
     vec3 reflCol = evalSky(R, sunDir, true);
 
-    vec3 zenithCol, horizonCol, sunCol, waterSub;
-    getAtmospherePalette(zenithCol, horizonCol, sunCol, waterSub);
+    vec3 zenithCol, horizonCol, sunCol, waterDeep, waterScatter;
+    getAtmospherePalette(zenithCol, horizonCol, sunCol, waterDeep, waterScatter);
 
-    vec3 waterCol = mix(waterSub, reflCol, clamp(fresnel * 1.12, 0.0, 1.0));
+    float altDeg = degrees(uSunAltitude);
+    float dayFactor = smoothstep(-6.0, 9.0, altDeg);
+    float sunVis = smoothstep(-0.06, 0.08, sunDir.y);
 
-    // Narrow GGX solar highlight + broader shimmering sun path
-    vec3 H = normalize(sunDir + V);
-    float NdotH = max(dot(N, H), 0.0);
-    float NdotL = max(dot(N, sunDir), 0.0);
-    float rough = mix(0.048, 0.16, clamp(dist * 0.008, 0.0, 1.0));
-    float a2 = rough * rough;
-    float denom = (NdotH * NdotH) * (a2 - 1.0) + 1.0;
-    float D = a2 / (PI * denom * denom + 0.0001);
+    // Deep ocean absorption at steep viewing angles + subtle sunlit crest subsurface scatter
+    float steepDepth = smoothstep(0.08, 0.55, NdotV);
+    vec3 bodyCol = mix(waterDeep * 1.35, waterDeep * 0.72, steepDepth);
 
-    float sunVis = smoothstep(-0.14, 0.04, sunDir.y);
-    float broadGlow = pow(NdotH, 34.0) * 0.42;
-    waterCol += sunCol * (D * 0.16 * (0.25 + 0.75 * NdotL) + broadGlow) * sunVis;
+    // Backlit crest subsurface scattering (thin water crests catch solar transmission)
+    float crestMask = smoothstep(-0.05, 0.36, waveH);
+    float sssForward = pow(max(dot(V, -sunDir + N * 0.35), 0.0), 3.0);
+    float sssUp = max(dot(N, sunDir), 0.0) * 0.35 + 0.25;
+    vec3 sssCol = waterScatter * (crestMask * (0.38 + 0.62 * sssForward) * sssUp) * (0.25 + 0.75 * sunVis) * (0.3 + 0.7 * dayFactor);
+    bodyCol += sssCol;
 
-    // Fade distant water into luminous atmospheric haze
-    float fogT = 1.0 - exp(-dist * mix(0.0042, 0.011, uMist));
-    col = mix(waterCol, horizonCol, clamp(fogT, 0.0, 0.96));
+    // Combine refracted ocean body and Fresnel-weighted sky reflection
+    vec3 waterCol = mix(bodyCol, reflCol, clamp(fresnel, 0.0, 1.0));
+
+    // Synchronized solar specular path + dancing crest glints
+    if (sunVis > 0.001) {
+      vec3 H = normalize(sunDir + V);
+      float NdotH = max(dot(N, H), 0.0);
+      float NdotL = max(dot(N, sunDir), 0.0);
+      float VdotH = max(dot(V, H), 0.0);
+      float Fsun = 0.02 + 0.98 * pow(1.0 - VdotH, 5.0);
+
+      // Distance-adaptive GGX roughness (sub-pixel slope variance anti-aliasing)
+      float roughBroad = clamp(mix(0.042, 0.17, clamp(dist * 0.006, 0.0, 1.0)) + fw * 0.012, 0.04, 0.30);
+      float D_broad = ggxDistribution(NdotH, roughBroad);
+      float G_broad = smithVisibility(NdotV, max(NdotL, 0.001), roughBroad);
+      float specBroad = D_broad * G_broad * Fsun * NdotL;
+
+      // Crisp dancing glints on sunlit wave crests & capillary facets
+      vec3 Nglint = normalize(N - T * glintSlope.x - B * glintSlope.y);
+      float NdotH_g = max(dot(Nglint, H), 0.0);
+      float NdotL_g = max(dot(Nglint, sunDir), 0.0);
+      float roughGlint = clamp(mix(0.011, 0.044, clamp(dist * 0.0042, 0.0, 1.0)) + fw * 0.006, 0.011, 0.12);
+      float D_glint = ggxDistribution(NdotH_g, roughGlint);
+      float glintCrest = 0.45 + 0.95 * smoothstep(-0.05, 0.30, waveH);
+      float glintMask = exp(-dist * 0.0026) * (1.0 - uMist * 0.45);
+      float specGlint = min(D_glint * Fsun * NdotL_g * glintCrest * 0.11, 5.2) * glintMask;
+
+      // Soft warm solar path glow along the glitter corridor
+      float sunPath = pow(NdotH, 48.0) * 0.24 * (1.0 - uMist * 0.35);
+
+      waterCol += sunCol * (specBroad * 0.85 + specGlint + sunPath) * sunVis;
+    }
+
+    // Seamless atmospheric horizon haze matching the exact horizon sky (including solar Mie glow)
+    vec3 horizonSky = evalSky(normalize(vec3(rd.x, 0.002, rd.z)), sunDir, false);
+    float fogDensity = mix(0.0034, 0.0115, uMist);
+    float fogT = 1.0 - exp(-dist * fogDensity);
+    float horizonBand = 1.0 - smoothstep(0.0, 0.020, -rd.y);
+    float hazeAmt = clamp(max(fogT, horizonBand * 0.94), 0.0, 1.0);
+    col = mix(waterCol, horizonSky, hazeAmt);
   }
 
   // Filmic tone mapping + single sRGB conversion

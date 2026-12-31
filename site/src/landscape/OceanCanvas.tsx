@@ -29,7 +29,12 @@ export function OceanCanvas({
 }: OceanCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rendererRef = useRef<OceanRenderer | null>(null);
+  const pausedRef = useRef(paused);
+  const reducedMotionRef = useRef(reducedMotion);
   const [webglActive, setWebglActive] = useState(false);
+
+  pausedRef.current = paused;
+  reducedMotionRef.current = reducedMotion;
 
   // Initialize GLSL OceanRenderer once
   useEffect(() => {
@@ -44,7 +49,13 @@ export function OceanCanvas({
     const handleResize = () => instance?.resize();
     const handleVisibility = () => {
       if (!instance) return;
-      instance.setPaused(document.hidden || paused || reducedMotion);
+      const shouldPause =
+        document.hidden || pausedRef.current || reducedMotionRef.current;
+      instance.setReducedMotion(reducedMotionRef.current);
+      instance.setPaused(shouldPause);
+      if (shouldPause) {
+        instance.renderOnce();
+      }
     };
 
     import('./OceanRenderer')
@@ -52,7 +63,8 @@ export function OceanCanvas({
         if (disposed || !canvasRef.current) return;
         instance = new OceanRenderer(canvasRef.current, solar);
         rendererRef.current = instance;
-        if (paused || reducedMotion || document.hidden) {
+        instance.setReducedMotion(reducedMotionRef.current);
+        if (pausedRef.current || reducedMotionRef.current || document.hidden) {
           instance.setPaused(true);
           instance.renderOnce();
         }
@@ -84,6 +96,7 @@ export function OceanCanvas({
   useEffect(() => {
     const instance = rendererRef.current;
     if (!instance) return;
+    instance.setReducedMotion(reducedMotion);
     const shouldPause = paused || reducedMotion || document.hidden;
     instance.setPaused(shouldPause);
     if (shouldPause) {
