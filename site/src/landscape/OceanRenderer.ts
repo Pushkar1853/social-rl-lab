@@ -97,7 +97,7 @@ export class OceanRenderer {
     };
 
     window.addEventListener('pointermove', this.onPointerMove, { passive: true });
-    window.addEventListener('pointerleave', this.onPointerReset, { passive: true });
+    document.documentElement.addEventListener('pointerleave', this.onPointerReset, { passive: true });
     window.addEventListener('blur', this.onPointerReset, { passive: true });
 
     this.resize();
@@ -220,7 +220,7 @@ export class OceanRenderer {
   public dispose(): void {
     this.isDisposed = true;
     window.removeEventListener('pointermove', this.onPointerMove);
-    window.removeEventListener('pointerleave', this.onPointerReset);
+    document.documentElement.removeEventListener('pointerleave', this.onPointerReset);
     window.removeEventListener('blur', this.onPointerReset);
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
