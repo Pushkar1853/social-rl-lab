@@ -138,7 +138,7 @@ void getAtmospherePalette(
   waterScatter = mix(waterScatter, goldScatter, goldenFactor * 0.52);
 }
 
-vec3 evalSky(vec3 rd, vec3 sunDir, bool includeClouds) {
+vec3 evalSky(vec3 rd, vec3 sunDir, bool includeClouds, bool includeSunDisc) {
   vec3 zenithCol, horizonCol, sunCol, waterDeep, waterScatter;
   getAtmospherePalette(zenithCol, horizonCol, sunCol, waterDeep, waterScatter);
 
@@ -151,12 +151,15 @@ vec3 evalSky(vec3 rd, vec3 sunDir, bool includeClouds) {
   float cosTheta = max(dot(rd, sunDir), 0.0);
   float mie = hgPhase(cosTheta, 0.76);
   float sunVis = smoothstep(-0.14, 0.04, sunDir.y);
-  sky += sunCol * mie * 0.22 * (0.45 + 0.55 * sunVis);
+  float mieScale = includeSunDisc ? 0.22 : 0.10;
+  sky += sunCol * mie * mieScale * (0.45 + 0.55 * sunVis);
 
-  // Warm solar bloom + crisp soft disc
-  float bloom = pow(cosTheta, 18.0) * 0.42 + pow(cosTheta, 140.0) * 0.75;
-  float disc = smoothstep(0.99935, 0.99982, cosTheta) * 2.4;
-  sky += sunCol * (bloom + disc) * sunVis;
+  // Warm solar bloom + crisp soft disc (sky only; water uses GGX glints instead)
+  if (includeSunDisc) {
+    float bloom = pow(cosTheta, 18.0) * 0.42 + pow(cosTheta, 140.0) * 0.75;
+    float disc = smoothstep(0.99935, 0.99982, cosTheta) * 2.4;
+    sky += sunCol * (bloom + disc) * sunVis;
+  }
 
   // Two drifting procedural cloud layers with sun-offset self-shadowing
   if (includeClouds && rd.y > 0.015) {
@@ -359,7 +362,7 @@ void evalCapillaryRipples(
 float ggxDistribution(float NdotH, float rough) {
   float a2 = rough * rough;
   float denom = (NdotH * NdotH) * (a2 - 1.0) + 1.0;
-  return a2 / max(PI * denom * denom, 1e-7);
+  return a2 / max(PI * denom * denom, 1e-9);
 }
 
 float smithVisibility(float NdotV, float NdotL, float rough) {
@@ -408,7 +411,7 @@ void main() {
   vec3 col;
 
   if (rd.y >= 0.0) {
-    col = evalSky(rd, sunDir, true);
+    col = evalSky(rd, sunDir, true, true);
   } else {
     // Ray-ocean surface intersection with iterative trochoidal Gerstner refinement
     float tHit = baseT;
@@ -452,10 +455,10 @@ void main() {
     // Physically plausible Schlick Fresnel for seawater (F0 = 0.02, IOR ~ 1.333)
     float fresnel = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0);
 
-    // Crisp sky & cloud reflection along reflect(rd, N)
+    // Crisp sky & cloud reflection along reflect(rd, N) (omit sun disc to avoid double-counting GGX glints)
     vec3 R = reflect(rd, N);
     R.y = max(R.y, 0.004);
-    vec3 reflCol = evalSky(R, sunDir, true);
+    vec3 reflCol = evalSky(R, sunDir, true, false);
 
     vec3 zenithCol, horizonCol, sunCol, waterDeep, waterScatter;
     getAtmospherePalette(zenithCol, horizonCol, sunCol, waterDeep, waterScatter);
@@ -478,7 +481,7 @@ void main() {
     // Combine refracted ocean body and Fresnel-weighted sky reflection
     vec3 waterCol = mix(bodyCol, reflCol, clamp(fresnel, 0.0, 1.0));
 
-    // Synchronized solar specular path + dancing crest glints
+    // Synchronized solar glitter path: subtle broad sheen + fine broken glints on capillary facets
     if (sunVis > 0.001) {
       vec3 H = normalize(sunDir + V);
       float NdotH = max(dot(N, H), 0.0);
@@ -486,30 +489,27 @@ void main() {
       float VdotH = max(dot(V, H), 0.0);
       float Fsun = 0.02 + 0.98 * pow(1.0 - VdotH, 5.0);
 
-      // Distance-adaptive GGX roughness (sub-pixel slope variance anti-aliasing)
-      float roughBroad = clamp(mix(0.055, 0.19, clamp(dist * 0.006, 0.0, 1.0)) + fw * 0.012, 0.05, 0.30);
+      // Subtle broad solar sheen along the reflection corridor (never washes out foreground waves)
+      float roughBroad = clamp(mix(0.085, 0.22, clamp(dist * 0.006, 0.0, 1.0)) + fw * 0.012, 0.08, 0.32);
       float D_broad = ggxDistribution(NdotH, roughBroad);
       float G_broad = smithVisibility(NdotV, max(NdotL, 0.001), roughBroad);
-      float specBroad = D_broad * G_broad * Fsun * NdotL;
+      float specBroad = min(D_broad * G_broad * Fsun * NdotL * 0.032, 0.42);
 
-      // Crisp dancing glints on sunlit wave crests & capillary facets
-      vec3 Nglint = normalize(N - T * glintSlope.x - B * glintSlope.y);
+      // Fine, broken dancing glints on high-frequency capillary facets & wave crests
+      vec3 Nglint = normalize(N - T * (glintSlope.x * 1.55) - B * (glintSlope.y * 1.55));
       float NdotH_g = max(dot(Nglint, H), 0.0);
       float NdotL_g = max(dot(Nglint, sunDir), 0.0);
-      float roughGlint = clamp(mix(0.018, 0.055, clamp(dist * 0.0042, 0.0, 1.0)) + fw * 0.006, 0.018, 0.14);
+      float roughGlint = clamp(mix(0.0085, 0.032, clamp(dist * 0.0045, 0.0, 1.0)) + fw * 0.005, 0.0085, 0.09);
       float D_glint = ggxDistribution(NdotH_g, roughGlint);
-      float glintCrest = 0.45 + 0.95 * smoothstep(-0.05, 0.30, waveH);
-      float glintMask = exp(-dist * 0.0026) * (1.0 - uMist * 0.45);
-      float specGlint = min(D_glint * Fsun * NdotL_g * glintCrest * 0.055, 4.2) * glintMask;
+      float glintCrest = 0.35 + 1.05 * smoothstep(-0.02, 0.30, waveH);
+      float glintMask = exp(-dist * 0.0024) * (1.0 - uMist * 0.48);
+      float specGlint = min(D_glint * Fsun * NdotL_g * glintCrest * 0.0018, 2.2) * glintMask;
 
-      // Soft warm solar path glow along the glitter corridor
-      float sunPath = pow(NdotH, 48.0) * 0.20 * (1.0 - uMist * 0.35);
-
-      waterCol += sunCol * (specBroad * 0.45 + specGlint + sunPath) * sunVis;
+      waterCol += sunCol * (specBroad + specGlint) * sunVis;
     }
 
     // Seamless atmospheric horizon haze matching the exact horizon sky (including solar Mie glow)
-    vec3 horizonSky = evalSky(normalize(vec3(rd.x, 0.002, rd.z)), sunDir, false);
+    vec3 horizonSky = evalSky(normalize(vec3(rd.x, 0.002, rd.z)), sunDir, false, true);
     float fogDensity = mix(0.0034, 0.0115, uMist);
     float fogT = 1.0 - exp(-dist * fogDensity);
     float horizonBand = 1.0 - smoothstep(0.0, 0.020, -rd.y);
