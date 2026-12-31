@@ -13,6 +13,7 @@ export class OceanRenderer {
 
   private rafId: number | null = null;
   private isPaused = false;
+  private isReducedMotion = false;
   private isDisposed = false;
   private elapsedSec = 0;
   private lastFrameMs = 0;
@@ -21,6 +22,16 @@ export class OceanRenderer {
   private renderScale = 1.0;
   private detailLevel = 1.0;
   private avgFrameMs = 16.6;
+
+  // Smoothly damped pointer parallax state
+  private pointerTargetX = 0;
+  private pointerTargetY = 0;
+  private pointerCurrX = 0;
+  private pointerCurrY = 0;
+  private pointerEnergy = 0;
+
+  private readonly onPointerMove: (e: PointerEvent) => void;
+  private readonly onPointerReset: () => void;
 
   constructor(canvas: HTMLCanvasElement, initialSolar: SolarState) {
     this.canvas = canvas;
@@ -55,12 +66,39 @@ export class OceanRenderer {
         uTimeOfDay: { value: initialSolar.timeOfDay },
         uMist: { value: initialSolar.mistAmount },
         uDetailLevel: { value: 1.0 },
+        uPointer: { value: new THREE.Vector2(0, 0) },
+        uPointerEnergy: { value: 0 },
       },
     });
 
     const mesh = new THREE.Mesh(this.geometry, this.material);
     mesh.frustumCulled = false;
     this.scene.add(mesh);
+
+    this.onPointerMove = (e: PointerEvent) => {
+      if (this.isPaused || this.isReducedMotion || this.isDisposed) return;
+      const w = window.innerWidth || 1;
+      const h = window.innerHeight || 1;
+      const nx = Math.max(-1, Math.min(1, (e.clientX / w) * 2 - 1));
+      const ny = Math.max(-1, Math.min(1, 1 - (e.clientY / h) * 2));
+      const dx = nx - this.pointerTargetX;
+      const dy = ny - this.pointerTargetY;
+      this.pointerTargetX = nx;
+      this.pointerTargetY = ny;
+      this.pointerEnergy = Math.min(
+        1,
+        this.pointerEnergy + Math.hypot(dx, dy) * 2.2
+      );
+    };
+
+    this.onPointerReset = () => {
+      this.pointerTargetX = 0;
+      this.pointerTargetY = 0;
+    };
+
+    window.addEventListener('pointermove', this.onPointerMove, { passive: true });
+    document.documentElement.addEventListener('pointerleave', this.onPointerReset, { passive: true });
+    window.addEventListener('blur', this.onPointerReset, { passive: true });
 
     this.resize();
     this.start();
@@ -76,7 +114,7 @@ export class OceanRenderer {
     this.material.uniforms.uTimeOfDay.value = solar.timeOfDay;
     this.material.uniforms.uMist.value = solar.mistAmount;
 
-    if (this.isPaused) {
+    if (this.isPaused || this.isReducedMotion) {
       this.renderOnce();
     }
   }
@@ -98,6 +136,13 @@ export class OceanRenderer {
     this.renderOnce();
   }
 
+  public setReducedMotion(reduced: boolean): void {
+    this.isReducedMotion = reduced;
+    if (reduced) {
+      this.resetPointerState();
+    }
+  }
+
   public setPaused(paused: boolean): void {
     this.isPaused = paused;
     if (paused) {
@@ -105,9 +150,20 @@ export class OceanRenderer {
         cancelAnimationFrame(this.rafId);
         this.rafId = null;
       }
-    } else {
+      this.resetPointerState();
+    } else if (!this.isReducedMotion) {
       this.start();
     }
+  }
+
+  private resetPointerState(): void {
+    this.pointerTargetX = 0;
+    this.pointerTargetY = 0;
+    this.pointerCurrX = 0;
+    this.pointerCurrY = 0;
+    this.pointerEnergy = 0;
+    this.material.uniforms.uPointer.value.set(0, 0);
+    this.material.uniforms.uPointerEnergy.value = 0;
   }
 
   public renderOnce(): void {
@@ -116,16 +172,17 @@ export class OceanRenderer {
   }
 
   private start(): void {
-    if (this.isPaused || this.isDisposed || this.rafId !== null) return;
+    if (this.isPaused || this.isReducedMotion || this.isDisposed || this.rafId !== null) return;
     this.lastFrameMs = performance.now();
 
     const loop = (now: number) => {
       this.rafId = null;
-      if (this.isPaused || this.isDisposed) return;
+      if (this.isPaused || this.isReducedMotion || this.isDisposed) return;
 
       const dtMs = Math.min(now - this.lastFrameMs, 60);
       this.lastFrameMs = now;
-      this.elapsedSec += dtMs / 1000;
+      const dtSec = dtMs / 1000;
+      this.elapsedSec += dtSec;
 
       // Rolling frame-time budget adaptation
       this.avgFrameMs = this.avgFrameMs * 0.92 + dtMs * 0.08;
@@ -140,6 +197,17 @@ export class OceanRenderer {
         this.material.uniforms.uDetailLevel.value = 1.0;
       }
 
+      // Smooth frame-rate-independent damping for pointer parallax & wind energy
+      const smooth = 1 - Math.exp(-dtSec * 4.5);
+      this.pointerCurrX += (this.pointerTargetX - this.pointerCurrX) * smooth;
+      this.pointerCurrY += (this.pointerTargetY - this.pointerCurrY) * smooth;
+      this.pointerEnergy *= Math.exp(-dtSec * 2.2);
+
+      this.material.uniforms.uPointer.value.set(
+        this.pointerCurrX,
+        this.pointerCurrY
+      );
+      this.material.uniforms.uPointerEnergy.value = this.pointerEnergy;
       this.material.uniforms.uTime.value = this.elapsedSec;
       this.renderer.render(this.scene, this.camera);
 
@@ -151,6 +219,9 @@ export class OceanRenderer {
 
   public dispose(): void {
     this.isDisposed = true;
+    window.removeEventListener('pointermove', this.onPointerMove);
+    document.documentElement.removeEventListener('pointerleave', this.onPointerReset);
+    window.removeEventListener('blur', this.onPointerReset);
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
