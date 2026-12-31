@@ -357,15 +357,13 @@ void evalCapillaryRipples(
 
 // GGX normal distribution + Smith height-correlated geometry visibility
 float ggxDistribution(float NdotH, float rough) {
-  float a = rough * rough;
-  float a2 = a * a;
+  float a2 = rough * rough;
   float denom = (NdotH * NdotH) * (a2 - 1.0) + 1.0;
-  return a2 / (PI * denom * denom + 0.0001);
+  return a2 / max(PI * denom * denom, 1e-7);
 }
 
 float smithVisibility(float NdotV, float NdotL, float rough) {
-  float a = rough * rough;
-  float a2 = a * a;
+  float a2 = rough * rough;
   float visV = NdotL * sqrt(NdotV * NdotV * (1.0 - a2) + a2);
   float visL = NdotV * sqrt(NdotL * NdotL * (1.0 - a2) + a2);
   return 0.5 / max(visV + visL, 0.0001);
@@ -489,7 +487,7 @@ void main() {
       float Fsun = 0.02 + 0.98 * pow(1.0 - VdotH, 5.0);
 
       // Distance-adaptive GGX roughness (sub-pixel slope variance anti-aliasing)
-      float roughBroad = clamp(mix(0.042, 0.17, clamp(dist * 0.006, 0.0, 1.0)) + fw * 0.012, 0.04, 0.30);
+      float roughBroad = clamp(mix(0.055, 0.19, clamp(dist * 0.006, 0.0, 1.0)) + fw * 0.012, 0.05, 0.30);
       float D_broad = ggxDistribution(NdotH, roughBroad);
       float G_broad = smithVisibility(NdotV, max(NdotL, 0.001), roughBroad);
       float specBroad = D_broad * G_broad * Fsun * NdotL;
@@ -498,16 +496,16 @@ void main() {
       vec3 Nglint = normalize(N - T * glintSlope.x - B * glintSlope.y);
       float NdotH_g = max(dot(Nglint, H), 0.0);
       float NdotL_g = max(dot(Nglint, sunDir), 0.0);
-      float roughGlint = clamp(mix(0.011, 0.044, clamp(dist * 0.0042, 0.0, 1.0)) + fw * 0.006, 0.011, 0.12);
+      float roughGlint = clamp(mix(0.018, 0.055, clamp(dist * 0.0042, 0.0, 1.0)) + fw * 0.006, 0.018, 0.14);
       float D_glint = ggxDistribution(NdotH_g, roughGlint);
       float glintCrest = 0.45 + 0.95 * smoothstep(-0.05, 0.30, waveH);
       float glintMask = exp(-dist * 0.0026) * (1.0 - uMist * 0.45);
-      float specGlint = min(D_glint * Fsun * NdotL_g * glintCrest * 0.11, 5.2) * glintMask;
+      float specGlint = min(D_glint * Fsun * NdotL_g * glintCrest * 0.055, 4.2) * glintMask;
 
       // Soft warm solar path glow along the glitter corridor
-      float sunPath = pow(NdotH, 48.0) * 0.24 * (1.0 - uMist * 0.35);
+      float sunPath = pow(NdotH, 48.0) * 0.20 * (1.0 - uMist * 0.35);
 
-      waterCol += sunCol * (specBroad * 0.85 + specGlint + sunPath) * sunVis;
+      waterCol += sunCol * (specBroad * 0.45 + specGlint + sunPath) * sunVis;
     }
 
     // Seamless atmospheric horizon haze matching the exact horizon sky (including solar Mie glow)
